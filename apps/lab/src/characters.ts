@@ -1,0 +1,114 @@
+import { FINISH, glossy } from "@jade/gloss";
+import * as THREE from "three";
+import blob from "./assets/models/blob.webp";
+import builder from "./assets/models/builder.webp";
+import cat from "./assets/models/cat.webp";
+import rabbit from "./assets/models/rabbit.webp";
+import windigo from "./assets/models/windigo.webp";
+import { toys } from "./workshop";
+
+// All motion is parallel to the chamber glass. Sculpt the visible surface in
+// texture space so the face, chest and limbs catch light independently as they turn.
+// Each relief uses [center x, center y from top, radius x, radius y, depth].
+type Relief = [number, number, number, number, number];
+const cast = {
+	builder: {
+		url: builder,
+		width: 1.08,
+		forms: [
+			[0.5, 0.16, 0.32, 0.15, 0.23],
+			[0.5, 0.47, 0.38, 0.24, 0.19],
+			[0.28, 0.81, 0.2, 0.24, 0.13],
+			[0.72, 0.81, 0.2, 0.24, 0.13],
+			[0.1, 0.55, 0.13, 0.2, 0.12],
+			[0.9, 0.55, 0.13, 0.2, 0.12],
+		],
+	},
+	windigo: {
+		url: windigo,
+		width: 1.91,
+		forms: [
+			[0.5, 0.32, 0.23, 0.18, 0.39],
+			[0.5, 0.58, 0.34, 0.36, 0.3],
+			[0.16, 0.6, 0.17, 0.27, 0.21],
+			[0.84, 0.6, 0.17, 0.27, 0.21],
+			[0.32, 0.87, 0.15, 0.16, 0.16],
+			[0.68, 0.87, 0.15, 0.16, 0.16],
+		],
+	},
+	blob: { url: blob, width: 1.5, forms: [[0.5, 0.56, 0.46, 0.58, 0.38]] },
+	cat: {
+		url: cat,
+		width: 1.11,
+		forms: [
+			[0.57, 0.35, 0.37, 0.24, 0.26],
+			[0.57, 0.73, 0.35, 0.29, 0.23],
+			[0.43, 0.93, 0.14, 0.09, 0.11],
+			[0.72, 0.93, 0.14, 0.09, 0.11],
+		],
+	},
+	rabbit: {
+		url: rabbit,
+		width: 0.92,
+		forms: [
+			[0.5, 0.48, 0.45, 0.23, 0.27],
+			[0.5, 0.78, 0.43, 0.24, 0.21],
+			[0.24, 0.19, 0.16, 0.24, 0.085],
+			[0.76, 0.19, 0.16, 0.24, 0.085],
+			[0.23, 0.94, 0.18, 0.08, 0.11],
+			[0.77, 0.94, 0.18, 0.08, 0.11],
+		],
+	},
+} satisfies Record<string, { url: string; width: number; forms: Relief[] }>;
+export type Character = keyof typeof cast;
+export function isCharacter(kind: string): kind is Character {
+	return Object.hasOwn(cast, kind);
+}
+
+export function portraitUrl(kind: Character) {
+	return cast[kind].url;
+}
+
+const loader = new THREE.TextureLoader();
+const materials = new Map<string, THREE.Material>();
+export const charactersReady = Promise.all(
+	Object.entries(cast).map(async ([name, { url }]) => {
+		const map = await loader.loadAsync(url);
+		map.colorSpace = THREE.SRGBColorSpace;
+		// Preserve studio fill in the dark corners of the room. Alpha coverage
+		// keeps fine fur and antlers without sorting transparent meshes over gear.
+		const surface = new THREE.MeshLambertMaterial({
+			map,
+			emissiveMap: map,
+			emissive: 0xffffff,
+			emissiveIntensity: 0.78,
+			color: 0x494949,
+			alphaTest: 0.35,
+			alphaToCoverage: true,
+		});
+		materials.set(name, glossy(surface, name === "blob" ? FINISH.satin : FINISH.matte));
+	}),
+);
+
+export function character(kind: Character) {
+	const { width, forms } = cast[kind];
+	const group = new THREE.Group();
+	group.name = kind;
+	// Compensate for the transparent texel gutter around each cutout.
+	const geometry = new THREE.PlaneGeometry(width * 1.04, toys[kind][2] * 1.03, 24, 32);
+	const position = geometry.getAttribute("position"),
+		uv = geometry.getAttribute("uv");
+	for (let i = 0; i < position.count; i++) {
+		const u = uv.getX(i),
+			v = 1 - uv.getY(i);
+		let z = 0;
+		for (const [x, y, rx, ry, depth] of forms) {
+			const dome = Math.max(0, 1 - ((u - x) / rx) ** 2 - ((v - y) / ry) ** 2);
+			z = Math.max(z, dome * depth);
+		}
+		position.setZ(i, z);
+	}
+	geometry.computeVertexNormals();
+	group.add(new THREE.Mesh(geometry, materials.get(kind)));
+	return group;
+}

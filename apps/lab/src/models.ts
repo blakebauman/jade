@@ -2,19 +2,14 @@ import { FINISH, glossy } from "@jade/gloss";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import helmetUrl from "./assets/models/helmet.webp?url";
+import { character, charactersReady, isCharacter } from "./characters";
+import { helmetReady, robot } from "./robot";
 
 const templates = new Map<string, THREE.Group>();
 // Enamel: the studio's reflections (`@jade/gloss`) over soft metal.
 const shell = glossy(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.12, roughness: 0.38 }), FINISH.wet);
 const light = new THREE.MeshBasicMaterial({ vertexColors: true });
-// The helmet's picture is already lit, so it only gets a little more light from the room and the visor's shine.
-const face = glossy(new THREE.MeshLambertMaterial({ color: 0x5a5a5a, emissive: 0xffffff, emissiveIntensity: 0.62 }), FINISH.wet);
-export const modelsReady = new THREE.TextureLoader().loadAsync(helmetUrl).then((texture) => {
-	texture.colorSpace = THREE.SRGBColorSpace;
-	face.map = face.emissiveMap = texture;
-	face.needsUpdate = true;
-});
+export const modelsReady = Promise.all([helmetReady, charactersReady]);
 
 const ink = 0x101a24,
 	black = 0x060d16,
@@ -32,6 +27,7 @@ const sides = [-1, 1],
 // Individual rigid parts rotate around their collider centers. Bake every
 // detail into a shared geometry once, keeping one draw per surface type.
 function build(kind: string) {
+	if (isCharacter(kind)) return character(kind);
 	const group = new THREE.Group();
 	const opaque: THREE.BufferGeometry[] = [],
 		luminous: THREE.BufferGeometry[] = [];
@@ -57,56 +53,11 @@ function build(kind: string) {
 		disk(edge, 0.028, 0.017, x, y, z + 0.005, 6);
 	}
 	switch (kind) {
-		case "head": {
-			const helmet = new RoundedBoxGeometry(0.7, 0.62, 0.53, 4, 0.205);
-			const position = helmet.getAttribute("position"),
-				uv = helmet.getAttribute("uv");
-			// Orthographic projection keeps the eyes undistorted around the bevel.
-			for (let i = 0; i < position.count; i++) uv.setXY(i, 0.5 + position.getX(i) / 0.7, 0.5 + position.getY(i) / 0.62);
-			group.add(new THREE.Mesh(helmet, face));
-			for (const s of sides) {
-				box(steel, 0.066, 0.24, 0.21, s * 0.332, 0, 0, 0.026);
-				box(orange, 0.042, 0.13, 0.16, s * 0.35, 0, 0.036, 0.012);
-			}
-			break;
-		}
-		case "torso":
-			box(ink, 0.56, 0.89, 0.4, 0, 0, 0, 0.12);
-			box(steel, 0.28, 0.14, 0.22, 0, 0.44, 0, 0.04);
-			box(ink, 0.93, 0.15, 0.15, 0, 0.27, 0, 0.04);
-			for (const s of sides) {
-				disk(steel, 0.118, 0.29, s * 0.27, 0.245, 0);
-				box(ink, 0.16, 0.14, 0.19, s * 0.19, -0.43, 0, 0.035);
-				disk(ink, 0.096, 0.31, s * 0.27, 0.245, 0);
-				box(orange, 0.095, 0.18, 0.28, s * 0.305, 0.245, 0.055, 0.04);
-			}
-			for (let i = 0; i < 3; i++) box(steel, 0.47, 0.036, 0.427, 0, -0.135 - i * 0.063, 0, 0.012);
-			box(white, 0.685, 0.49, 0.47, 0, 0.153, 0, 0.122);
-			box(white, 0.61, 0.16, 0.45, 0, -0.35, 0, 0.07);
-			box(ink, 0.2, 0.09, 0.036, 0, -0.325, 0.224, 0.018);
-			disk(ink, 0.165, 0.045, 0, 0.148, 0.234);
-			disk(steel, 0.136, 0.048, 0, 0.148, 0.241);
-			disk(black, 0.119, 0.052, 0, 0.148, 0.248);
-			disk(cyan, 0.082, 0.055, 0, 0.148, 0.255);
-			disk(ice, 0.053, 0.058, 0, 0.148, 0.26);
-			for (const s of sides) box(steel, 0.043, 0.08, 0.012, s * 0.233, 0.2, 0.234, 0.004, s * -0.24);
-			break;
+		case "head":
 		case "arm":
-		case "leg": {
-			const leg = kind === "leg",
-				w = leg ? 0.31 : 0.247,
-				half = leg ? 0.36 : 0.325;
-			box(ink, w * 0.59, half * 1.8, 0.185, 0, 0, 0, 0.055);
-			disk(steel, w * 0.4, 0.2, 0, half - 0.11, 0, 12);
-			box(white, w, half * 0.79, 0.275, 0, half - 0.14, 0, 0.075);
-			disk(ink, w * 0.4, 0.21, 0, 0, 0, 12);
-			disk(steel, w * 0.23, 0.22, 0, 0, 0, 8);
-			box(white, w * 0.9, half * 0.58, 0.25, 0, -0.155, 0, 0.057);
-			box(leg ? steel : orange, w * 0.897, 0.042, 0.256, 0, -0.119, 0, 0.013);
-			box(ink, w, leg ? 0.132 : 0.115, 0.31, 0, -half + 0.055, 0.027, 0.05);
-			box(leg ? edge : steel, w * 0.8, 0.056, 0.046, 0, -half + 0.067, 0.17, 0.019);
-			break;
-		}
+		case "leg":
+		case "torso":
+			return robot(kind);
 		case "barrel": {
 			function drum(c: number, r: number, h: number, y: number) {
 				add(new THREE.CylinderGeometry(r, r, h, 28), c, 0, y, 0);
@@ -302,63 +253,6 @@ function build(kind: string) {
 			box(glow, 0.18, 1.51, 0.04, 0, 0.18, 0.086);
 			box(edge, 0.89, 0.15, 0.29, 0, -0.54, 0, 0.045);
 			disk(glow, 0.15, 0.1, 0, -0.54, 0.17, 6);
-			break;
-		}
-		case "builder":
-			box(0x197661, 0.74, 0.75, 0.5, 0, -0.16, 0);
-			box(0x8f5037, 0.84, 0.69, 0.66, 0, 0.55, 0);
-			box(orange, 0.95, 0.28, 0.79, 0, 0.91, 0, 0.03);
-			box(0xff9752, 1.1, 0.09, 0.9, 0, 0.78, 0);
-			box(ink, 0.8, 0.28, 0.07, 0, 0.54, 0.35);
-			for (const s of sides) {
-				box(ice, 0.18, 0.12, 0.08, s * 0.19, 0.54, 0.4);
-				box(orange, 0.12, 0.64, 0.06, s * 0.24, -0.12, 0.27);
-				box(0x203242, 0.3, 0.54, 0.45, s * 0.2, -0.78, 0);
-				box(0x773c27, 0.36, 0.19, 0.59, s * 0.2, -0.95, 0);
-				box(0x27a888, 0.24, 0.55, 0.4, s * 0.49, -0.13, 0);
-				box(orange, 0.25, 0.26, 0.41, s * 0.49, -0.5, 0);
-			}
-			break;
-		case "windigo":
-			box(0x25374d, 1.05, 1.34, 0.72, 0, -0.41, 0, 0.3);
-			for (const s of sides) {
-				box(ink, 0.39, 0.51, 0.55, s * 0.31, -1.145, 0, 0.14);
-				box(0x435571, 0.36, 1.21, 0.53, s * 0.64, -0.48, 0, 0.16, s * 0.13);
-				box(0xf9e4bf, 0.14, 1, 0.2, s * 0.62, 0.91, 0, 0.06, -s * 0.48);
-				box(0xf9e4bf, 0.115, 0.47, 0.15, s * 0.49, 1.1, 0, 0.045, s * 0.18);
-				box(0xf9e4bf, 0.12, 0.46, 0.17, s * 0.79, 0.83, 0, 0.05, -s * 1.18);
-			}
-			box(0xe7dac2, 1.13, 0.89, 0.72, 0, 0.35, 0.3, 0.23);
-			box(0xe7dac2, 0.59, 0.53, 0.4, 0, 0.04, 0.57, 0.12);
-			for (const s of sides) {
-				box(ink, 0.39, 0.28, 0.1, s * 0.265, 0.4, 0.67, 0.1, s * 0.26);
-				disk(cyan, 0.081, 0.07, s * 0.255, 0.4, 0.73);
-			}
-			box(ink, 0.2, 0.14, 0.08, 0, 0.055, 0.79, 0.05);
-			break;
-		case "blob":
-			box(0x82db4d, 1.5, 1.15, 0.9, 0, 0, 0, 0.44);
-			for (const s of sides) disk(black, 0.105, 0.08, s * 0.31, 0.04, 0.46);
-			box(ink, 0.22, 0.065, 0.07, 0, -0.12, 0.46, 0.025);
-			disk(white, 0.09, 0.055, -0.36, 0.32, 0.42);
-			break;
-		case "cat":
-		case "rabbit": {
-			const bunny = kind === "rabbit",
-				fur = bunny ? 0xffeedb : 0xed8236;
-			box(fur, bunny ? 0.85 : 1, 0.8, 0.65, 0, -0.22, 0, 0.27);
-			for (const s of sides) {
-				box(fur, 0.29, bunny ? 0.74 : 0.45, 0.23, s * 0.33, bunny ? 0.37 : 0.4, 0, 0.12, -s * 0.18);
-				box(0xff91b5, 0.14, bunny ? 0.55 : 0.28, 0.1, s * 0.33, bunny ? 0.37 : 0.4, 0.12, 0.06, -s * 0.18);
-				box(white, 0.33, 0.22, 0.45, s * 0.28, bunny ? -0.61 : -0.53, 0.15, 0.09);
-			}
-			box(fur, bunny ? 0.96 : 1.17, 0.77, 0.67, 0, bunny ? -0.12 : 0.035, 0.16, 0.25);
-			for (const s of sides) {
-				disk(ink, 0.089, 0.08, s * 0.25, bunny ? -0.1 : 0.06, 0.495);
-				disk(white, 0.026, 0.05, s * 0.25 - 0.019, bunny ? -0.072 : 0.088, 0.533);
-				disk(white, 0.115, 0.08, s * 0.081, bunny ? -0.27 : -0.11, 0.5);
-			}
-			disk(0x77364f, 0.062, 0.06, 0, bunny ? -0.2 : -0.04, 0.55);
 			break;
 		}
 		case "bomb":

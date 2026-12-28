@@ -20,6 +20,16 @@ try {
 	const shot = (name) => page.screenshot({ path: "artifacts/run/life-" + name + ".png" });
 	await trial("chase");
 	await shot("start");
+	await tap("toolbox");
+	for (const name of ["builder", "windigo", "blob", "cat", "rabbit"]) {
+		const portrait = page.locator(`#${name} img`);
+		await portrait.evaluate(async (image) => image.decode());
+		const size = await portrait.evaluate((image) => [image.naturalHeight, image.height]);
+		assert(size[0] >= 512 && size[1] >= 80, `Missing or undersized ${name} portrait`);
+	}
+	await page.locator("#rabbit").scrollIntoViewIfNeeded();
+	await shot("characters");
+	await tap("done");
 	const wear = async (id) => {
 		await tap("toolbox");
 		await tap("wear_" + id);

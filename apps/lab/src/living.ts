@@ -137,7 +137,11 @@ export function decorate(p: Part, a: Life, time: number) {
 			const angle = 0.5 + a.swing * 3.6;
 			item.rotation.z = -a.facing * angle;
 			item.scale.setScalar(0.76);
-			item.position.set(a.facing * (0.52 + 0.6 * Math.sin(angle)), 0.6 * Math.cos(angle) - 0.12, 0.78);
+			// Pivot around the glove, keeping the grip in the hand through a swing.
+			const handX = p.kind === "windigo" ? 0.72 : p.kind === "builder" ? 0.43 : 0.54;
+			const handY = p.kind === "windigo" ? -0.63 : p.kind === "builder" ? -0.31 : -0.19;
+			const grip = name === "mallet" ? 0.57 : 0.65;
+			item.position.set(a.facing * (handX + grip * Math.sin(angle)), handY + grip * Math.cos(angle), 0.78);
 		} else if (name === "radium") {
 			item.scale.x = 1 + 0.13 * Math.sin(8 * time);
 			item.position.z = -0.38;
