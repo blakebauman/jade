@@ -39,7 +39,7 @@ it("sends its own numbers, takes in the others', and hands the games the account
 	await syncRecords("k");
 	expect(JSON.parse(fetch.mock.calls[0]![1].body as string).records).toEqual({ "jelly.rows": 10, "jelly.best": 900 });
 	expect(store.get("jade.jelly.best.k")).toBe("4000");
-	expect(record("k", { "jelly.rows": 1 }).map((t) => t.id)).toEqual([]);
+	expect(record("k", { "jelly.rows": 1 }).trophies.map((t) => t.id)).toEqual([]);
 	// The account's best isn't this device's doing, but sending it as a best again changes nothing.
 	expect(saved().own["jelly.rows"]).toBe(11);
 });
@@ -53,5 +53,13 @@ it("keeps what was counted while it was sending, and gets back what a cleared de
 });
 
 it("says what was finished in one line", () => {
-	expect(newsOf(played("k", { game: "studio", item: "hat" }, false))).toMatch(/^New trophy: New look!/);
+	expect(newsOf(played("k", { game: "studio", item: "hat" }, false))).toMatch(/^New trophy: New look! Level 2!/);
+});
+
+it("fills the level, and says when it goes up", () => {
+	const first = record("k", { "jelly.goes": 1 }).level!;
+	expect([first.was.level, first.now.level, first.points]).toEqual([1, 2, 110]);
+	const next = record("k", { "jelly.goes": 1 });
+	expect(next.level).toMatchObject({ was: { level: 2, into: 10 }, now: { level: 2, into: 20 }, points: 10 });
+	expect(newsOf(next)).toBe("");
 });

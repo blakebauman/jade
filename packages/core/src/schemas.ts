@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FRAME_IDS, TITLE_IDS } from "./level.ts";
 
 export const SPELLING_MODES = ["bee", "learn", "tiles", "review"] as const;
 /** Math modes are the parent-facing topics, plus a review round of due facts. */
@@ -81,6 +82,9 @@ export const childPatchSchema = z
 	.object({
 		name: z.string().trim().min(1).max(40),
 		avatar: z.enum(AVATARS),
+		/** The ring and title the kid wears, opened by their level in the games. */
+		frame: z.enum(FRAME_IDS).nullable(),
+		title: z.enum(TITLE_IDS).nullable(),
 		grade: z.number().int().min(0).max(8).nullable(),
 		settings: childSettingsPatchSchema,
 	})

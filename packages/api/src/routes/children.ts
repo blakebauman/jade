@@ -21,7 +21,15 @@ import { ownedChild } from "../lib/owned.ts";
 
 function present(row: typeof schema.children.$inferSelect) {
 	const parsed = childSettingsSchema.safeParse(JSON.parse(row.settingsJson || "{}"));
-	return { id: row.id, name: row.name, avatar: row.avatar, grade: row.grade, settings: parsed.success ? parsed.data : DEFAULT_SETTINGS };
+	return {
+		id: row.id,
+		name: row.name,
+		avatar: row.avatar,
+		frame: row.frame,
+		title: row.title,
+		grade: row.grade,
+		settings: parsed.success ? parsed.data : DEFAULT_SETTINGS,
+	};
 }
 
 /**
@@ -114,6 +122,8 @@ export const childrenRoutes = new Hono<AppEnv>()
 			.set({
 				name: input.name,
 				avatar: input.avatar,
+				frame: input.frame,
+				title: input.title,
 				grade: input.grade,
 				settingsJson: settings ? JSON.stringify(settings) : undefined,
 			})

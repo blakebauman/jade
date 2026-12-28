@@ -1,12 +1,17 @@
 import {
 	addRecords,
+	type Level,
+	levelAt,
+	levelPoints,
 	type PlayGame,
 	type PlayRecords,
 	type Quest,
 	type QuestEvent,
 	RECORD_KEYS,
 	type RecordKey,
+	type Reward,
 	recordsOf,
+	rewardsBetween,
 	type Trophy,
 	trophiesEarned,
 } from "@jade/core";
@@ -20,7 +25,11 @@ import { questEvent } from "./quests.ts";
  * says everything else has (`others`). They show and earn trophies offline; the account gets this device's totals soon
  * after, and as it only ever keeps the higher number, sending them again changes nothing.
  */
-type Saved = { own: PlayRecords; others: PlayRecords /** Trophies the kid has seen on their page. */; seen: string[] };
+type Saved = {
+	own: PlayRecords;
+	others: PlayRecords /** Trophies, and what their level opened, that the kid has seen on their page. */;
+	seen: string[];
+};
 
 const CHANGED = "jade:records";
 const storeKey = (childId: string) => `jade.records.${childId}`;
@@ -102,8 +111,12 @@ export async function syncRecords(childId: string) {
 const SOON_MS = 20_000;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
-/** Counts something done, and returns the trophies it earned. */
-export function record(childId: string, more: PlayRecords): Trophy[] {
+/** What something done in a game finished, and how far it took the kid's level. */
+export type Finished = { quests: Quest[]; trophies: Trophy[]; level: { was: Level; now: Level; points: number } | null };
+export const NOTHING: Finished = { quests: [], trophies: [], level: null };
+
+/** Counts something done, and returns the trophies and level it earned. */
+export function record(childId: string, more: PlayRecords): Finished {
 	const was = read(childId);
 	const next = { ...was, own: addRecords(was.own, more) };
 	const before = new Set(trophiesEarned(total(was)).map((t) => t.id));
@@ -113,26 +126,35 @@ export function record(childId: string, more: PlayRecords): Trophy[] {
 			childId,
 			setTimeout(() => void syncRecords(childId), SOON_MS),
 		);
-	return trophiesEarned(total(next)).filter((t) => !before.has(t.id));
+	const [from, to] = [levelPoints(total(was)), levelPoints(total(next))];
+	return {
+		quests: [],
+		trophies: trophiesEarned(total(next)).filter((t) => !before.has(t.id)),
+		level: { was: levelAt(from), now: levelAt(to), points: to - from },
+	};
 }
 
-/** What something done in a game finished. */
-export type Finished = { quests: Quest[]; trophies: Trophy[] };
-export const NOTHING: Finished = { quests: [], trophies: [] };
-
-/** A game reports something: counts it toward today's quests and the kid's trophies. Returns what it finished. */
+/** A game reports something: counts it toward today's quests, and the kid's trophies and level. Returns what it finished. */
 export function played(childId: string, e: QuestEvent, free: boolean): Finished {
-	return { quests: questEvent(childId, e, free), trophies: record(childId, recordsOf(e)) };
+	return { ...record(childId, recordsOf(e)), quests: questEvent(childId, e, free) };
 }
 
 /** What `played` finished, in a line for a game that has no results screen. */
-export const newsOf = ({ quests, trophies }: Finished) =>
-	[...trophies.map((t) => `New trophy: ${t.label}!`), ...quests.map((q) => `Quest done: ${q.label}!`)].join(" ");
+export const newsOf = ({ quests, trophies, level }: Finished) =>
+	[
+		...trophies.map((t) => `New trophy: ${t.label}!`),
+		...(level && level.now.level > level.was.level ? [`Level ${level.now.level}!`] : []),
+		...quests.map((q) => `Quest done: ${q.label}!`),
+	].join(" ");
 
-/** Remembers that the kid has seen every trophy they have. */
+/** What a kid's level has opened, by the name it's remembered as seen under. */
+const rewardKey = (r: Reward) => `${r.kind}:${r.id}`;
+const opened = (records: PlayRecords) => rewardsBetween(1, levelAt(levelPoints(records)).level);
+
+/** Remembers that the kid has seen every trophy they have, and everything their level has opened. */
 export function seeTrophies(childId: string) {
 	const s = read(childId);
-	const ids = trophiesEarned(total(s)).map((t) => t.id);
+	const ids = [...trophiesEarned(total(s)).map((t) => t.id), ...opened(total(s)).map(rewardKey)];
 	if (ids.some((id) => !s.seen.includes(id))) write(childId, { ...s, seen: ids });
 }
 
@@ -145,7 +167,7 @@ const subscribe = (cb: () => void) => {
 	};
 };
 
-/** The kid's numbers from every device, and the trophies they haven't looked at yet. Brings the account up to date. */
+/** The kid's numbers from every device, their level, and the trophies and rewards they haven't looked at yet. Brings the account up to date. */
 export function useRecords(childId: string) {
 	const raw = useSyncExternalStore(
 		subscribe,
@@ -155,7 +177,12 @@ export function useRecords(childId: string) {
 	return useMemo(() => {
 		const s = read(childId);
 		const records = total(s);
-		return { records, fresh: trophiesEarned(records).filter((t) => !s.seen.includes(t.id)) };
+		return {
+			records,
+			level: levelAt(levelPoints(records)),
+			fresh: trophiesEarned(records).filter((t) => !s.seen.includes(t.id)),
+			freshRewards: opened(records).filter((r) => !s.seen.includes(rewardKey(r))),
+		};
 	}, [childId, raw]);
 }
 
