@@ -1,13 +1,17 @@
+import { DEFAULT_NAME } from "@jade/core/roxy";
 import { Tile } from "@jade/ui/components/tile";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { z } from "zod";
 import { Brand } from "#/components/Brand.tsx";
+import { TileLogo } from "#/components/home/GameLogo.tsx";
+import { TileArt } from "#/components/home/TileArt.tsx";
 import { fitTile } from "#/components/round/AnswerRow.tsx";
 import { authClient, signIn, signUp } from "#/lib/auth.ts";
 import { rememberedUser } from "#/lib/device.ts";
 import { useElementWidth } from "#/lib/hooks.ts";
 import { flushPending } from "#/lib/offline.ts";
+import type { GameId } from "#/lib/wall.ts";
 
 export const Route = createFileRoute("/")({
 	validateSearch: z.object({ next: z.string().optional() }),
@@ -50,36 +54,17 @@ function DemoRow() {
 	);
 }
 
-/** The home shelf as a kid sees it, lit on a game: real art from each game, one tile with words waiting. */
-const DEMO: { name: string; art: React.ReactNode; count?: number }[] = [
-	{
-		name: "Gobble Town",
-		art: <img src="/tiles/gobble.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
-	},
-	{
-		name: "Spelling",
-		art: <img src="/tiles/spelling.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
-		count: 6,
-	},
-	{
-		name: "Jelly Blocks",
-		art: <img src="/tiles/jelly.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
-	},
-	{ name: "Math", art: <img src="/tiles/math.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" /> },
-];
+/** Some of the wall as a kid sees it, one game double size, in two whole rows. */
+const DEMO: GameId[] = ["havoc", "town", "gobble", "woods", "jelly"];
 
-/** Ends on whole tiles: four across the column (three on a phone), each a quarter of it, the first one lit. */
-function DemoShelf() {
+function DemoWall() {
 	return (
-		<ul className="grid grid-cols-3 gap-3 pt-12 sm:grid-cols-4 md:gap-4" aria-hidden>
-			{DEMO.map((t, i) => (
-				<li key={t.name} className={`shelf-slot [container-type:inline-size] ${i === 3 ? "max-sm:hidden" : ""}`}>
-					<span className="shelf-name" data-lit={i === 0 || undefined}>
-						{t.name}
-					</span>
-					<span className="shelf-tile" data-lit={i === 0 || undefined} style={{ "--tile": "100cqi" } as React.CSSProperties}>
-						{t.art}
-						{t.count && <span className="shelf-count">{t.count}</span>}
+		<ul className="grid grid-cols-4 gap-2.5 md:gap-3.5" aria-hidden>
+			{DEMO.map((id, i) => (
+				<li key={id} className={i === 0 ? "col-span-2 row-span-2" : ""}>
+					<span className="game-tile">
+						<TileArt id={id} sizes={i === 0 ? "(max-width: 48rem) 50vw, 20rem" : "(max-width: 48rem) 25vw, 10rem"} />
+						<TileLogo id={id} name={DEFAULT_NAME} />
 					</span>
 				</li>
 			))}
@@ -131,14 +116,12 @@ function Landing() {
 						Sign in
 					</button>
 				</div>
-				<h1 className="text-5xl leading-[1.05] font-semibold text-balance md:text-6xl">
-					Every game your kid loves, plus spelling and math, on one shelf.
-				</h1>
+				<h1 className="text-5xl leading-[1.05] font-semibold text-balance md:text-6xl">A game center of their own.</h1>
 				<p className="max-w-[48ch] text-lg text-pretty text-page-muted">
-					A games portal for 8–11 year olds with practice built in. Roxy, her town, Gobble Town, Jelly Blocks and Campfire Woods sit beside
-					Spelling and Math, the one they played last first, and you decide how play and practice meet.
+					Build wild machines in Havoc Lab, explore Roxy’s town or dig into Campfire Woods. Spelling, Math and Code are there when it’s time
+					to practice.
 				</p>
-				<DemoShelf />
+				<DemoWall />
 			</section>
 
 			<section id="account" className="patch min-w-0 scroll-mt-6 self-start p-6 md:p-8">
@@ -198,20 +181,20 @@ function Landing() {
 						{busy ? "One moment…" : mode === "signup" ? "Create family account" : "Sign in"}
 					</button>
 					<p className="text-xs text-page-muted">
-						The account belongs to a parent. Kids pick their own sticker to play. No child email or password.
+						The account belongs to a parent. Each kid gets their own sticker and games. No child email or password.
 					</p>
 				</form>
 			</section>
 
 			<section aria-labelledby="inside" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 md:col-span-2 md:grid-cols-3">
 				<h2 id="inside" className="sr-only">
-					What’s on the shelf
+					What’s inside
 				</h2>
 				<div className="space-y-2">
 					<h3 className="text-2xl font-semibold">The games</h3>
 					<p className="text-pretty text-page-muted">
-						Dress Roxy and explore her town, then Gobble Town, Jelly Blocks and Campfire Woods: a block island the family builds on
-						together, with friends you link. Games pay their own tickets, so practice stars stay a record of practice.
+						Run experiments in Havoc Lab, dress Roxy, explore town, play Gobble Town and Jelly Blocks, DJ a rooftop party, or build a family
+						island in Campfire Woods. Games pay their own tickets, so practice stars stay a record of practice.
 					</p>
 				</div>
 				<div className="space-y-3">

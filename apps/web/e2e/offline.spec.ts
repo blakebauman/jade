@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { openLanding, shelfTile } from "./helpers.ts";
+import { homeTile, openLanding } from "./helpers.ts";
 
 test("cold start with no connection; offline sign-out is refused", async ({ page, context }) => {
 	test.setTimeout(90_000);
 	await openLanding(page);
-	// Better Auth trusts the dev origin (5190); cookies on localhost aren't port-scoped, so the session carries over.
-	const h = { Origin: "http://localhost:5190" };
+	// Better Auth trusts the dev origin (5190, or E2E_PORT as in .dev.vars); cookies on localhost aren't port-scoped, so the session carries over.
+	const h = { Origin: `http://localhost:${process.env.E2E_PORT ?? 5190}` };
 	const signUp = await page.request.post("/api/auth/sign-up/email", {
 		headers: h,
 		data: { email: `off-${Date.now()}@example.com`, password: "spelling-bee-1", name: "P" },
@@ -21,9 +21,8 @@ test("cold start with no connection; offline sign-out is refused", async ({ page
 	await page.goto("/profiles");
 	await page.evaluate(() => navigator.serviceWorker.ready);
 	await page.reload(); // now controlled by the service worker
-	await expect(page.getByRole("heading", { name: "Who’s playing?" })).toBeVisible();
-	await page.goto(`/play/${child.id}`);
-	await expect(shelfTile(page, "Spelling")).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`/play/${child.id}$`));
+	await expect(homeTile(page, "Spelling")).toBeVisible();
 	await page.goto(`/play/${child.id}/spelling`);
 	await expect(page.getByRole("heading", { name: "Week 6" })).toBeVisible();
 	await page.waitForTimeout(800); // list prefetch
@@ -35,9 +34,15 @@ test("cold start with no connection; offline sign-out is refused", async ({ page
 	await page.close();
 	await context.setOffline(true);
 	await offlinePage.goto("/");
-	await expect(offlinePage.getByRole("heading", { name: "Who’s playing?" })).toBeVisible({ timeout: 10_000 });
-	await offlinePage.getByRole("link", { name: /Maya/ }).click();
-	await shelfTile(offlinePage, "Math").click();
+	await expect(homeTile(offlinePage, "Havoc Lab")).toBeVisible({ timeout: 10_000 });
+	await homeTile(offlinePage, "Havoc Lab").click();
+	await expect(offlinePage.getByRole("button", { name: "Detonate" })).toBeVisible({ timeout: 15000 });
+	await offlinePage.getByRole("button", { name: "Detonate" }).click();
+	await expect
+		.poll(() => offlinePage.evaluate((key) => Number(localStorage.getItem(key)), `jade.havoc.best.${child.id}`))
+		.toBeGreaterThan(0);
+	await offlinePage.getByRole("link", { name: "Back to Games" }).click();
+	await homeTile(offlinePage, "Math").click();
 	await offlinePage.getByRole("link", { name: "Play" }).first().click();
 	await offlinePage.getByRole("button", { name: "Start" }).click();
 	await offlinePage.getByRole("button", { name: "1", exact: true }).click();

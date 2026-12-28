@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { shelfTile, stubVoice, stubWords } from "./helpers.ts";
+import { homeTile, stubVoice, stubWords } from "./helpers.ts";
 
 const WORDS = ["believe", "rhythm"];
 
@@ -10,7 +10,7 @@ test("parent sets up a list, speller plays a Bee round and sees missed words", a
 
 	// Parent signs up.
 	await page.goto("/");
-	await expect(page.getByRole("heading", { name: "Every game your kid loves, plus spelling and math, on one shelf." })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "A game center of their own." })).toBeVisible();
 	await page.screenshot({ path: `test-results/${info.project.name}-landing.png` });
 	await page.getByLabel("Your name").fill("Test Parent");
 	await page.getByLabel("Email").fill(email);
@@ -38,12 +38,11 @@ test("parent sets up a list, speller plays a Bee round and sees missed words", a
 	await expect(page.getByRole("link", { name: /Week 6/ })).toBeVisible();
 	await expect(page.getByText("Jade can practice it now", { exact: false })).toBeVisible();
 
-	// Speller picks their tile and starts a Bee round.
-	await page.getByRole("link", { name: "Who’s playing?", exact: true }).click();
-	await page.screenshot({ path: `test-results/${info.project.name}-profiles.png` });
-	await page.getByRole("link", { name: "Jade" }).click();
-	// Home shelf → Spelling → Bee.
-	await shelfTile(page, "Spelling").click();
+	// Speller starts a Bee round.
+	// The only kid, so there is nobody to pick: straight to the games.
+	await page.getByRole("link", { name: "Back to games", exact: true }).click();
+	// Home → Spelling → Bee.
+	await homeTile(page, "Spelling").click();
 	await page.getByRole("link", { name: "Bee" }).click();
 	await page.getByRole("button", { name: "Start" }).click();
 

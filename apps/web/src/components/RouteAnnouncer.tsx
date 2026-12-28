@@ -19,7 +19,7 @@ function heading() {
 
 /**
  * Names every page. The tab's title follows the page's h1, and after a navigation a polite live region says it, so a
- * screen reader hears that the page changed. Focus is left where it was: the shelf's arrows and Enter, and a round's
+ * screen reader hears that the page changed. Focus is left where it was: the home's arrows and Enter, and a round's
  * typing, must keep working without a tab back.
  */
 export function RouteAnnouncer() {

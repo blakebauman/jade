@@ -22,7 +22,7 @@ export default defineConfig({
 				name: "Jade's World",
 				short_name: "Jade's World",
 				description:
-					"Spelling bee and math practice for 8–11 year olds, and a world to play in: Roxy’s studio and town, Gobble Town, Jelly Blocks and Campfire Woods.",
+					"Play Havoc Lab, Roxy’s studio and town, Gobble Town, Jelly Blocks, Campfire Woods and Phoenix DJ Party, with Spelling, Math and Code to practice.",
 				theme_color: "#212224",
 				background_color: "#212224",
 				display: "standalone",

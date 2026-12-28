@@ -1,0 +1,317 @@
+import R from "@dimforge/rapier2d-compat";
+import * as T from "three";
+import { model } from "./models";
+import { rig } from "./rig";
+
+type Point = { x: number; y: number };
+type Part = { body: R.RigidBody; kind: string; mesh: T.Group; id: number; until: number; speed: number; fuse: number };
+const zero = { x: 0, y: 0 };
+const size: Record<string, [number, number]> = {
+	head: [0.72, 0.62],
+	torso: [0.78, 0.9],
+	arm: [0.27, 0.65],
+	leg: [0.34, 0.72],
+	crate: [1.35, 1.35],
+	barrel: [1, 1.45],
+	beam: [3, 0.34],
+	wheel: [1.2, 1.2],
+	spring: [1.8, 0.44],
+	bomb: [0.8, 0.8],
+};
+export type Cue = "blast" | "hit" | "launch" | "add" | "click";
+export class Game {
+	world = new R.World({ x: 0, y: -16 });
+	queue = new R.EventQueue(true);
+	parts = new Map<number, Part>();
+	links: { a: Part; b: Part; line: T.Mesh }[] = [];
+	serial = 0;
+	time = 0;
+	score = 0;
+	combo = 0;
+	last = -10;
+	drag?: Part;
+	first?: Part;
+	target = zero;
+	crane = rig();
+	held?: Part;
+	width = 11.95;
+	height = 10;
+	rod = new T.BoxGeometry(1, 0.09, 0.09);
+	material = new T.MeshBasicMaterial({ color: 0xc4ff34 });
+	constructor(
+		public scene: T.Scene,
+		public cue: (event: Cue, p: Point) => void,
+	) {
+		scene.add(this.crane);
+	}
+	clear() {
+		this.drag = this.first = undefined;
+		for (const p of [...this.parts.values()]) this.remove(p);
+		this.world.free();
+		this.world = new R.World({ x: 0, y: -16 });
+		this.world.timestep = 1 / 90;
+		this.world.numSolverIterations = 8;
+		this.walls = [];
+		this.bounds(this.width, this.height);
+		this.score = this.combo = this.time = 0;
+		this.last = -10;
+	}
+	reset() {
+		this.clear();
+		this.spawn("crate", -7, 0.68);
+		this.spawn("crate", -5.6, 0.68);
+		this.spawn("crate", -6.3, 2.04);
+		this.spawn("barrel", -4.3, 0.74);
+		this.spawn("bot", -2.25, 1.18);
+		this.spawn("spring", 0, 0.23);
+		this.spawn("barrel", 2, 0.74);
+		this.spawn("crate", 4, 0.68);
+		this.spawn("bot", 4, 2.54);
+		this.spawn("barrel", 6, 0.74);
+		this.spawn("wheel", 7.45, 0.61);
+		this.spawn("bot", 0.55, this.height * 0.6);
+		this.held = [...this.parts.values()].find((p) => p.id === this.serial && p.kind === "head");
+		this.held?.body.setBodyType(R.RigidBodyType.Fixed, true);
+	}
+	walls: R.Collider[] = [];
+	bounds(width: number, height: number) {
+		this.width = width;
+		this.height = height;
+		for (const wall of this.walls) this.world.removeCollider(wall, true);
+		this.walls = [];
+		for (const [x, y, w, h] of [
+			[0, -1, 100, 1],
+			[0, height + 1, 100, 1],
+			[-width - 1, 5, 1, 100],
+			[width + 1, 5, 1, 100],
+		] as const)
+			this.walls.push(this.world.createCollider(R.ColliderDesc.cuboid(w, h).setTranslation(x, y)));
+		// Preserve the suspended robot's pose when rotating a phone.
+		const offset = this.held ? height * 0.6 + 0.77 - this.held.body.translation().y : 0;
+		for (const { body, id } of this.parts.values()) {
+			const t = body.translation();
+			const x = T.MathUtils.clamp(t.x, -width + 0.5, width - 0.5),
+				y = Math.min(height - 0.6, t.y + (id === this.held?.id ? offset : 0));
+			if (x !== t.x || y !== t.y) body.setTranslation({ x, y }, true);
+		}
+	}
+	release() {
+		if (!this.held) return;
+		this.held.body.setBodyType(R.RigidBodyType.Dynamic, true);
+		this.cue("launch", this.held.body.translation());
+		this.held = undefined;
+	}
+	spawn(kind: string, x: number, y: number) {
+		if (this.parts.size > 112) return false;
+		const id = ++this.serial;
+		const part = (name: string, dx = 0, dy = 0) => {
+			const [w, h] = size[name]!;
+			const body = this.world.createRigidBody(
+				R.RigidBodyDesc.dynamic()
+					.setTranslation(x + dx, y + dy)
+					.setCcdEnabled(true)
+					.setAngularDamping(0.65)
+					.setLinearDamping(0.12),
+			);
+			if (name === "spring") body.setBodyType(R.RigidBodyType.Fixed, true);
+			const shape =
+				name === "wheel" || name === "bomb" ? R.ColliderDesc.ball(w / 2) : R.ColliderDesc.roundCuboid(w / 2 - 0.035, h / 2 - 0.035, 0.035);
+			const collider = this.world.createCollider(
+				shape.setFriction(0.85).setRestitution(0.09).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS),
+				body,
+			);
+			const mesh = model(name);
+			this.scene.add(mesh);
+			const p = { body, kind: name, id, mesh, until: 0, speed: 0, fuse: name === "bomb" ? this.time + 1.6 : Infinity };
+			this.parts.set(collider.handle, p);
+			return p;
+		};
+		if (kind !== "bot") {
+			part(kind);
+			return true;
+		}
+		const torso = part("torso");
+		const hinge = (name: string, dx: number, dy: number, ax: number, ay: number, limit: number) => {
+			const limb = part(name, dx, dy);
+			const j = this.world.createImpulseJoint(
+				R.JointData.revolute({ x: ax, y: ay }, { x: ax - dx, y: ay - dy }),
+				torso.body,
+				limb.body,
+				true,
+			) as R.RevoluteImpulseJoint;
+			j.setContactsEnabled(false);
+			j.setLimits(-limit, limit);
+			j.configureMotorPosition(0, name === "leg" ? 12 : 1, 0.6);
+		};
+		hinge("head", 0, 0.77, 0, 0.45, 0.5);
+		for (const s of [-1, 1]) {
+			hinge("leg", s * 0.19, -0.81, s * 0.19, -0.45, 1.3);
+			hinge("arm", s * 0.54, 0.08, s * 0.54, 0.35, 2.7);
+		}
+		return true;
+	}
+	pick(point: Point) {
+		let found: Part | undefined;
+		let dist = 0.32;
+		for (const p of this.parts.values()) {
+			const hit = p.body.collider(0).projectPoint(point, true);
+			if (!hit) continue;
+			const d = hit.point;
+			const r = Math.hypot(point.x - d.x, point.y - d.y);
+			if (r < dist) {
+				dist = r;
+				found = p;
+			}
+		}
+		return found;
+	}
+	link(p: Part) {
+		const a = this.first;
+		if (!a) {
+			this.first = p;
+			return;
+		}
+		this.first = undefined;
+		if (a === p || this.links.length >= 50 || this.links.some((l) => (l.a === a && l.b === p) || (l.a === p && l.b === a))) return;
+		const [base, end] = a.kind === "wheel" ? [p, a] : [a, p];
+		const A = base.body.translation(),
+			B = end.body.translation(),
+			r = base.body.rotation();
+		const dx = B.x - A.x,
+			dy = B.y - A.y;
+		const anchor = { x: dx * Math.cos(r) + dy * Math.sin(r), y: dy * Math.cos(r) - dx * Math.sin(r) };
+		const motor = end.kind === "wheel";
+		const joint = this.world.createImpulseJoint(
+			motor ? R.JointData.revolute(anchor, zero) : R.JointData.fixed(anchor, 0, zero, r - end.body.rotation()),
+			base.body,
+			end.body,
+			true,
+		);
+		joint.setContactsEnabled(false);
+		if (motor) (joint as R.RevoluteImpulseJoint).configureMotorVelocity(-9, 4);
+		const line = new T.Mesh(this.rod, this.material);
+		this.scene.add(line);
+		this.links.push({ a, b: p, line });
+	}
+	remove(p: Part) {
+		if (this.held?.id === p.id) this.held = undefined;
+		for (const q of this.parts.values())
+			if (q.id === p.id) {
+				this.parts.delete(q.body.collider(0).handle);
+				this.scene.remove(q.mesh);
+				this.world.removeRigidBody(q.body);
+				if (this.drag === q) this.drag = undefined;
+				if (this.first === q) this.first = undefined;
+				this.links = this.links.filter((l) => {
+					if (l.a !== q && l.b !== q) return true;
+					this.scene.remove(l.line);
+					return false;
+				});
+			}
+	}
+	blast(origin: Point) {
+		this.cue("blast", origin);
+		this.award(100);
+		for (const q of this.parts.values()) {
+			const v = q.body.translation(),
+				dx = v.x - origin.x,
+				dy = v.y - origin.y;
+			const d = Math.hypot(dx, dy);
+			if (d > 6) continue;
+			if (q.kind === "barrel" || q.kind === "bomb") q.fuse = Math.min(q.fuse, this.time + 0.15 + d * 0.045);
+			const f = (6 - d) * 4;
+			q.body.setLinvel({ x: (f * dx) / (d + 0.35), y: f * (0.83 + dy / (d + 0.5)) }, true);
+			q.body.setAngvel(dx * 3, true);
+		}
+	}
+	detonate() {
+		this.release();
+		let i = 0;
+		for (const p of this.parts.values())
+			if (p.kind === "barrel" || p.kind === "bomb") p.fuse = Math.min(p.fuse, this.time + 0.1 + 0.23 * i++);
+		if (!i) this.blast({ x: 0, y: 0.5 });
+	}
+	award(n: number) {
+		this.combo = Math.min(12, this.combo + 1);
+		this.score += n * this.combo;
+		this.last = this.time;
+	}
+	step() {
+		this.time += this.world.timestep;
+		if (this.time - this.last > 3) this.combo = 0;
+		if (this.drag) {
+			const b = this.drag.body,
+				t = b.translation();
+			const v = { x: (this.target.x - t.x) * 18, y: (this.target.y - t.y) * 18 };
+			const s = Math.max(1, Math.hypot(v.x, v.y) / 32);
+			b.setLinvel({ x: v.x / s, y: v.y / s }, true);
+		}
+		for (const p of this.parts.values()) {
+			const v = p.body.linvel();
+			p.speed = Math.hypot(v.x, v.y);
+		}
+		this.world.step(this.queue);
+		this.queue.drainCollisionEvents((i, j, start) => {
+			if (!start) return;
+			for (const [q, o] of [
+				[this.parts.get(i), this.parts.get(j)],
+				[this.parts.get(j), this.parts.get(i)],
+			]) {
+				if (!q || q.until > this.time || q.id === o?.id) continue;
+				const b = q.body,
+					v = b.linvel(),
+					speed = q.speed;
+				if (o?.kind === "spring" && b.translation().y > o.body.translation().y) {
+					b.setLinvel({ x: v.x + 2, y: 16 }, true);
+					q.until = this.time + 0.45;
+					this.cue("launch", b.translation());
+					this.award(30);
+				} else if (speed > 6) {
+					q.until = this.time + 0.28;
+					this.cue("hit", b.translation());
+					this.award(10);
+					if (q.kind === "barrel" && speed > 11) q.fuse = this.time + 0.08;
+				}
+			}
+		});
+		for (const p of this.parts.values())
+			if (this.time >= p.fuse) {
+				const t = p.body.translation();
+				this.remove(p);
+				this.blast(t);
+			}
+	}
+	move(point: Point, paused: boolean) {
+		const q = this.drag;
+		if (!q) return;
+		this.target = point;
+		if (paused || q.kind === "spring") {
+			const t = q.body.translation();
+			for (const p of this.parts.values())
+				if (p.id === q.id) {
+					const v = p.body.translation();
+					p.body.setTranslation({ x: v.x + point.x - t.x, y: v.y + point.y - t.y }, true);
+					p.body.setLinvel(zero, true);
+				}
+		}
+	}
+	sync(dt: number) {
+		if (this.held) {
+			const t = this.held.body.translation();
+			this.crane.position.set(t.x, t.y + 0.31, -0.15);
+		} else this.crane.position.y = Math.min(this.height + 4, this.crane.position.y + dt * 17);
+		for (const p of this.parts.values()) {
+			const t = p.body.translation();
+			p.mesh.position.set(t.x, t.y, 0);
+			p.mesh.rotation.z = p.body.rotation();
+			p.mesh.scale.setScalar(p === this.first ? 1.12 : p.fuse < Infinity ? 1 + 0.065 * Math.sin(30 * this.time) : 1);
+		}
+		for (const { a, b, line } of this.links) {
+			const A = a.body.translation(),
+				B = b.body.translation();
+			line.position.set((A.x + B.x) / 2, (A.y + B.y) / 2, 1);
+			line.rotation.z = Math.atan2(B.y - A.y, B.x - A.x);
+			line.scale.x = Math.hypot(B.x - A.x, B.y - A.y);
+		}
+	}
+}

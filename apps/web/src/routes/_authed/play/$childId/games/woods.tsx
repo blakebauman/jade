@@ -26,6 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Flame, Hand, Heart, Pause, PawPrint, Play, Star, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { Tickets } from "#/components/play/PlayBits.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
@@ -660,12 +661,9 @@ function WoodsScreen() {
 				</Link>
 			}
 			eyebrow="Games"
-			title={
-				// On the masthead's glass, so it reads by day and by night ("Woods" stays berry).
-				<b className="font-[inherit] [&>span]:text-roxy">
-					Campfire <span>Woods</span>
-				</b>
-			}
+			title="Campfire Woods"
+			logo={<GameLogo id="woods" />}
+			splash={phase === "ready"}
 			orbs={
 				<>
 					<button
