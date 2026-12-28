@@ -98,7 +98,8 @@ export class Game {
 		const offset = this.held ? height * 0.6 + 0.77 - this.held.body.translation().y : 0;
 		for (const { body, id, kind } of this.parts.values()) {
 			const t = body.translation();
-			if (kind === "wall") {
+			// Older Windigo saves use a shorter body. Keep the new silhouette inside the chamber.
+			if (kind === "wall" || kind === "windigo") {
 				body.setTranslation(this.placement(kind, t, body.rotation()), true);
 				continue;
 			}

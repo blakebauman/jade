@@ -11,7 +11,7 @@ export const toys = {
 	sword: ["Ice sword", 0.42, 2.4, "Hit a linked part to cut its links."],
 	saber: ["Sun sword", 0.42, 2.4, "Hit a linked part to cut its links."],
 	builder: ["Brick", 1.2, 2.1, "A block builder. Give Brick a sword or mallet."],
-	windigo: ["Windigo", 1.7, 2.8, "Chases Brick, bots and balls. Runs from bombs."],
+	windigo: ["Windigo", 1.5, 3.6, "Chases Brick, bots and balls. Runs from bombs."],
 	blob: ["Slime", 1.5, 1.15, "Chases bots and balls. Runs from bombs."],
 	rabbit: ["Bunny", 1, 1.45, "Chases balls and naps. Grab to wake."],
 	cat: ["Cat", 1.18, 1.3, "Pounces on balls and flees monsters."],
