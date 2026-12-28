@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openLanding } from "./helpers.ts";
+import { negativeTouchIds, openLanding } from "./helpers.ts";
 
 async function setup(page: Page) {
 	await openLanding(page);
@@ -59,6 +59,7 @@ test("a finger held on the town keeps steering", async ({ browser, browserName }
 	test.skip(browserName !== "chromium" || info.project.name !== "laptop", "touch events are sent through Chromium's protocol");
 	const context = await browser.newContext({ viewport: { width: 834, height: 1194 }, hasTouch: true, isMobile: true });
 	const page = await context.newPage();
+	await negativeTouchIds(page);
 	const id = await setup(page);
 	// The debug panel says whether the drag is steering (and with what), not just whether the stick shows.
 	await page.goto(`/play/${id}/games/gobble?debug=touch`);
@@ -68,7 +69,7 @@ test("a finger held on the town keeps steering", async ({ browser, browserName }
 	const cdp = await context.newCDPSession(page);
 	const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, y?: number) =>
 		// A negative identifier, as iOS can send: it once showed the stick but never moved the hole.
-		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: -7 }] });
+		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 7 }] });
 	// Hold the finger off to one side: the drag must still be alive a moment later (it used to end as it began). Kept
 	// to a few events: on a runner without a graphics chip each one waits for a slow frame.
 	await touch("touchStart", 417, 850);

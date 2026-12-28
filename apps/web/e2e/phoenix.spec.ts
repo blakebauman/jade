@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openLanding, shelfTile } from "./helpers.ts";
+import { negativeTouchIds, openLanding, shelfTile } from "./helpers.ts";
 
 async function setup(page: Page) {
 	await openLanding(page);
@@ -118,6 +118,7 @@ test("two fingers press two pads at once", async ({ browser, browserName }, info
 	test.slow();
 	const context = await browser.newContext({ viewport: { width: 600, height: 860 }, hasTouch: true, isMobile: true });
 	const page = await context.newPage();
+	await negativeTouchIds(page);
 	const id = await setup(page);
 	await page.goto(`/play/${id}/games/phoenix`);
 	await page.getByRole("button", { name: "Start the party" }).tap();
@@ -128,8 +129,8 @@ test("two fingers press two pads at once", async ({ browser, browserName }, info
 	const judged = (p: Peek) => p.counts.perfect + p.counts.good + p.counts.extra;
 	const cdp = await context.newCDPSession(page);
 	const points = [
-		{ x: flame.x + flame.width / 2, y: flame.y + flame.height / 2, id: -3 },
-		{ x: heart.x + heart.width / 2, y: heart.y + heart.height / 2, id: -9 },
+		{ x: flame.x + flame.width / 2, y: flame.y + flame.height / 2, id: 3 },
+		{ x: heart.x + heart.width / 2, y: heart.y + heart.height / 2, id: 9 },
 	];
 	await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points });
 	await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });

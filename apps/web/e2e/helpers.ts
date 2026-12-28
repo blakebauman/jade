@@ -65,3 +65,19 @@ export const shelfTile = (page: Page, name: string) =>
 	page
 		.getByRole("list", { name: "Games, Spelling, Math and Code" })
 		.getByRole("button", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(,|$)`) });
+
+/**
+ * Makes the page read every finger's identifier as negative, as iOS can send. Chromium's DevTools protocol refuses
+ * negative ids, so tests send `id: 7` and the page sees -7. Call it before opening the page under test.
+ */
+export async function negativeTouchIds(page: Page) {
+	await page.addInitScript(() => {
+		const read = Object.getOwnPropertyDescriptor(Touch.prototype, "identifier")!.get!;
+		Object.defineProperty(Touch.prototype, "identifier", {
+			configurable: true,
+			get(this: Touch) {
+				return -read.call(this);
+			},
+		});
+	});
+}
