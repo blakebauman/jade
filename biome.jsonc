@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
 	"vcs": {
 		"enabled": true,
 		"clientKind": "git",
@@ -15,16 +15,18 @@
 			"!packages/db/migrations/meta",
 			"!**/.turbo",
 			"!**/.wrangler",
+			"!**/.cloudflare",
 			"!**/.tanstack",
 			"!**/node_modules",
 			"!**/.claude",
 			"!**/coverage",
 			"!**/*.tsbuildinfo",
-			"!**/worker-configuration.d.ts",
 			"!**/routeTree.gen.ts",
 			"!apps/web/src/styles.css",
 			"!packages/ui/src/styles/**/*.css",
-			"!pnpm-lock.yaml"
+			"!pnpm-lock.yaml",
+			// Biome formats Markdown since 2.6; the docs keep their own hand-wrapped layout.
+			"!**/*.md"
 		]
 	},
 	"formatter": {
@@ -54,7 +56,7 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true,
+			"preset": "recommended",
 			"style": {
 				"noNonNullAssertion": "off"
 			},

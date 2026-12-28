@@ -32,6 +32,10 @@ Open the folder and choose **Try an experiment**. Each setup replaces the curren
 - **Break a stack.** Place crates on barrels, drop a bot on top, then press D or Detonate. Without explosives the button emits a floor shockwave.
 - **Test gravity.** Use the orbit icon for zero gravity. Set the speed to quarter time, then drag and release a robot. Escape selects Grab. Erasing one limb removes the whole bot. Reset restores the original setup.
 
+## Dependencies
+
+`@dimforge/rapier2d-compat` stays on 0.19. From 0.20 its inlined WebAssembly takes the lab's bundle over the 2 MiB the service worker will precache, and Jade's World's production build fails.
+
 ## Verification
 
 Run `LAB_URL=http://localhost:4190 pnpm --filter @jade/lab test:browser` against the preview. Playwright Chromium exercises the tools on desktop, touch portrait and landscape, then rotates a running chamber and measures frame times. Captures and metrics go under `apps/lab/artifacts/run`. A repeatable canvas inspector can use `?inspect` for active-play and stress setup. The query enables test hooks on this page only.

@@ -7,7 +7,7 @@ import { seedFrom } from "./roxy/look.ts";
  * progress is counted from what the games report as they're played.
  */
 
-export const QUEST_GAMES = ["gobble", "jelly", "town", "studio", "woods", "phoenix"] as const;
+export const QUEST_GAMES = ["gobble", "jelly", "town", "studio", "woods", "phoenix", "havoc"] as const;
 export type QuestGame = (typeof QUEST_GAMES)[number];
 
 /** What a game reports: the end of a go, a place visited, something tried on. */
@@ -19,7 +19,9 @@ export type QuestEvent =
 	/** Campfire Woods reports each thing done as it happens. */
 	| { game: "woods"; did: "dug" | "built" | "fed" | "rescued" | "crafted"; n: number }
 	/** Phoenix DJ Party reports a set as it ends: how often the Phoenix rose, the best streak, requests met, flames. */
-	| { game: "phoenix"; rises: number; streak: number; requests: number; flames: number };
+	| { game: "phoenix"; rises: number; streak: number; requests: number; flames: number }
+	/** Havoc Lab reports chaos points as they're scored, and the combo they were scored at. */
+	| { game: "havoc"; points: number; combo: number };
 
 /**
  * One quest. `sum` adds up across goes, `best` keeps the best single go, `distinct` counts different things (places,
@@ -39,6 +41,7 @@ const gobble = (f: (e: Extract<QuestEvent, { game: "gobble" }>) => number) => (e
 const jelly = (f: (e: Extract<QuestEvent, { game: "jelly" }>) => number) => (e: QuestEvent) => (e.game === "jelly" ? f(e) : null);
 const woods = (did: Extract<QuestEvent, { game: "woods" }>["did"]) => (e: QuestEvent) => (e.game === "woods" && e.did === did ? e.n : null);
 const phoenix = (f: (e: Extract<QuestEvent, { game: "phoenix" }>) => number) => (e: QuestEvent) => (e.game === "phoenix" ? f(e) : null);
+const havoc = (f: (e: Extract<QuestEvent, { game: "havoc" }>) => number) => (e: QuestEvent) => (e.game === "havoc" ? f(e) : null);
 const place = (id?: string) => (e: QuestEvent) => (e.game === "town" && (!id || e.place === id) ? e.place : null);
 
 export const QUESTS: readonly Quest[] = [
@@ -129,6 +132,33 @@ export const QUESTS: readonly Quest[] = [
 		value: phoenix((e) => e.requests),
 	},
 	{ id: "woods-rescue", game: "woods", label: "Bring a lost animal home", need: 1, tickets: 10, mode: "sum", value: woods("rescued") },
+	{
+		id: "havoc-play",
+		game: "havoc",
+		label: "Score 1,000 chaos in Havoc Lab",
+		need: 1_000,
+		tickets: 5,
+		mode: "sum",
+		value: havoc((e) => e.points),
+	},
+	{
+		id: "havoc-points",
+		game: "havoc",
+		label: "Score 40,000 chaos in Havoc Lab",
+		need: 40_000,
+		tickets: 10,
+		mode: "sum",
+		value: havoc((e) => e.points),
+	},
+	{
+		id: "havoc-combo",
+		game: "havoc",
+		label: "Set off a ×12 chain in Havoc Lab",
+		need: 12,
+		tickets: 8,
+		mode: "best",
+		value: havoc((e) => e.combo),
+	},
 ];
 
 export const QUEST_BY_ID: Record<string, Quest> = Object.fromEntries(QUESTS.map((q) => [q.id, q]));

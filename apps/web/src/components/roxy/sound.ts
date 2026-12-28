@@ -1,5 +1,8 @@
+import { isMuted, onMute, setMuted } from "#/lib/gameSound.ts";
 import { musicLoop } from "#/lib/music.ts";
 import { LOOPS, type Loop, loadSamples, loopBuffer, onLoop, type Shot, shotBuffer } from "./samples.ts";
+
+export { isMuted, setMuted };
 
 /**
  * Roxy's sounds, for the studio, home, the town and its places (recordings, `samples.ts`). Until a one-shot or a
@@ -12,7 +15,6 @@ import { LOOPS, type Loop, loadSamples, loopBuffer, onLoop, type Shot, shotBuffe
  * device.
  */
 
-const MUTE_KEY = "jade.roxy.muted";
 const LEVEL = 0.5;
 const MUSIC_LEVEL = 0.2;
 const AMBIENCE_LEVEL = 0.35;
@@ -32,7 +34,7 @@ const SCENES: Record<Scene, Loop[]> = {
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
-let muted = readMuted();
+let muted = isMuted();
 const loops = Object.fromEntries(
 	(Object.keys(LOOPS) as Loop[]).map((id) => [
 		id,
@@ -45,23 +47,10 @@ let leaving: ReturnType<typeof setTimeout> | undefined;
 let armed = false;
 let lastStep = 0;
 
-function readMuted() {
-	try {
-		return localStorage.getItem(MUTE_KEY) === "1";
-	} catch {
-		return false;
-	}
-}
-
-export const isMuted = () => muted;
-
-export function setMuted(m: boolean) {
+onMute((m) => {
 	muted = m;
-	try {
-		localStorage.setItem(MUTE_KEY, m ? "1" : "0");
-	} catch {}
 	if (ctx && out) out.gain.setTargetAtTime(m ? 0 : LEVEL, ctx.currentTime, 0.05);
-}
+});
 
 /** Call from a tap or key press: browsers only let sound begin from one. */
 export function unlock() {

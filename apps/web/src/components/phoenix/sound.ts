@@ -1,5 +1,8 @@
+import { isMuted, onMute, setMuted } from "#/lib/gameSound.ts";
 import { samples } from "#/lib/samples.ts";
 import { CROWD_LOOP, TRACKS, type Track } from "./tracks.ts";
+
+export { isMuted, setMuted };
 
 /**
  * Phoenix DJ Party's sound, and its clock. The song playing *is* the game's clock: a note is judged against where the
@@ -13,7 +16,6 @@ import { CROWD_LOOP, TRACKS, type Track } from "./tracks.ts";
  * still runs.
  */
 
-const MUTE_KEY = "jade.phoenix.muted";
 const MASTER = 0.6;
 const MUSIC_LEVEL = 0.85;
 const HIT_LEVEL = 0.3;
@@ -39,25 +41,12 @@ export const LOOP_URLS = recorded.loopUrls;
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
 let musicBus: GainNode | null = null;
-let muted = readMuted();
+let muted = isMuted();
 
-function readMuted() {
-	try {
-		return localStorage.getItem(MUTE_KEY) === "1";
-	} catch {
-		return false;
-	}
-}
-
-export const isMuted = () => muted;
-
-export function setMuted(m: boolean) {
+onMute((m) => {
 	muted = m;
-	try {
-		localStorage.setItem(MUTE_KEY, m ? "1" : "0");
-	} catch {}
 	if (out) out.gain.value = m ? 0 : MASTER;
-}
+});
 
 /** Call from a tap or key press: browsers only let sound begin from one. */
 export function unlock() {

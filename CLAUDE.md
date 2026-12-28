@@ -19,8 +19,8 @@ It runs as one Cloudflare Worker that serves a React SPA and a Hono API.
 pnpm dev                 # Apply local D1 migrations, then Vite + Worker on http://localhost:5190
                          # (5190, not 5173: another local project owns 5173 on this machine).
                          # Workers AI (TTS, OCR, sentences) always calls Cloudflare, even in dev, so
-                         # `wrangler login` is required and usage is billed (fractions of a cent).
-pnpm test                # All unit tests: core (vitest), api (vitest-pool-workers + miniflare D1/R2), web (jsdom)
+                         # `pnpm --filter @jade/web exec cf auth login` is required and usage is billed (fractions of a cent).
+pnpm test                # All unit tests: core (vitest), api (@cloudflare/vitest-plugin + miniflare D1/R2), web (jsdom)
 pnpm test:e2e            # Playwright: laptop (Chromium), iPad Pro 11 (WebKit), iPhone 15. Starts `pnpm dev` if needed.
                           # E2E_GROUP=games runs only the 3D games' specs (one at a time), E2E_GROUP=other the rest;
                           # CI runs the laptop as those two jobs side by side, and stops a job after 3 failures.
@@ -31,10 +31,10 @@ pnpm --filter @jade/api test -- -t "tts"   # One API test by name
 pnpm typecheck           # tsc across packages
 pnpm check               # Biome format + lint (write)
 pnpm db:generate         # Drizzle: schema.ts → new SQL migration in packages/db/migrations
-pnpm db:migrate:local    # Apply migrations to local D1 (miniflare state in apps/web/.wrangler)
+pnpm db:migrate:local    # Apply migrations to local D1 (kept in apps/web/.cloudflare/state)
 pnpm db:migrate:remote   # Apply to the real D1 database
 pnpm run deploy          # NOT `pnpm deploy`; pnpm's built-in shadows it (same as memoturn)
-pnpm --filter @jade/web cf-typegen   # Regenerate worker-configuration.d.ts after editing wrangler.jsonc
+pnpm --filter @jade/web cf-typegen   # Regenerate .cloudflare/types after editing cloudflare.config.ts (typecheck and dev do it too)
 ```
 
 ## Architecture
@@ -47,12 +47,12 @@ apps/web            Vite 8 + TanStack Router (file routes, SPA) + @cloudflare/vi
 packages/api        Hono app: auth (Better Auth), children, lists, words, tts, import (OCR), sessions, parent
 packages/core       Pure logic shared by client and server: gradeAttempt (letter alignment), Leitner SRS,
                     stars, streaks, badges, syllables, parseWordList, zod schemas, grade packs
-packages/db         Drizzle sqlite schema for D1 + migrations (wrangler reads migrations_dir from here)
+packages/db         Drizzle sqlite schema for D1 + migrations (the db:migrate scripts pass this folder to `cf d1 migrations apply`)
 packages/ui         Tile/Square/Pips/KidTile components + the design tokens (src/styles/index.css)
 packages/tsconfig   base / worker / library / spa presets (copied from memoturn)
 ```
 
-### Bindings (`apps/web/wrangler.jsonc`)
+### Bindings (`apps/web/cloudflare.config.ts`)
 
 | Binding | Type | Holds |
 |---|---|---|
@@ -123,7 +123,7 @@ Secrets:
   - The service worker's `jade-data` cache (NetworkFirst) holds children, lists, list words, progress, `/api/parent` and word info. The spelling home prefetches every list's words.
   - Round loaders use `roundProgress` (fresh, else cached).
   - Sign-out forgets the device (user, `jade-data`, query cache) only after the server confirms it; offline it says it couldn't.
-  - `pnpm test:e2e:offline` checks all this against a production build on port 4173. The build copies `.dev.vars` into `dist/jade/`, so the preview trusts `BETTER_AUTH_URL` from it (5190).
+  - `pnpm test:e2e:offline` checks all this against a production build on port 4173. It builds with `--mode preview`, so the preview trusts `BETTER_AUTH_URL` from `.dev.vars` (5190), not the production origin.
 
 **Parent PIN** (optional, `parent_settings.pin_hash`):
 - It's a speed bump for kids, not a security boundary. Only `POST /api/parent/verify-pin` checks it; the parent APIs don't.
@@ -143,9 +143,17 @@ Secrets:
 - Turning Free off runs `keepWhatsUsed`: anything worn, in a saved look or placed at home becomes an unlock (cost 0).
 - `GET …/play?day=` returns settings, wallet, today, time and `shut`/`outOfTime`/`open` (in `jade-data` with `ignoreSearch`). `games/route.tsx` sends a closed kid from any game back to the home (through `games/`, which redirects) (a speed bump, like the PIN) and runs `usePlayClock`: seconds count only while a game screen is visible, kept in `jade.playtime.{childId}`, sent every 30s/on hide to `POST …/play/time/used` (only ever moves forward, capped at what was bought). GameScreen shows minutes left (never seconds); at zero `TimeUp` covers the screen, unless a game passes `goInProgress` (it finishes the go first).
 - Existing kids were migrated linked (`stars` on), so nothing they owned or saved for changed; new kids start unlinked.
-- **Daily quests** (`core/src/quests.ts`, `lib/quests.ts`, `components/play/QuestBoard.tsx`): three a day, in the home's Quests sheet, one from each of three games, seeded by kid and day (`questsFor`). They're play only: nothing about spelling or math. Games report `questEvent` (Gobble and Jelly at the end of a go, a town place on arrival, the studio on each try-on, Campfire Woods as each thing is done); progress lives on the device in `jade.quests.{childId}` and starts over each day. Collecting pays through `earnTickets` with key `quest:<day>-<id>`, so the server pays it once. A quest finished while Free is marked `unpaid` (just Done) and never pays, even after Free is turned off, as a go played on Free never does (#27).
+- **Daily quests** (`core/src/quests.ts`, `lib/quests.ts`, `components/play/QuestBoard.tsx`): three a day, in the home's Quests sheet, one from each of three games, seeded by kid and day (`questsFor`). They're play only: nothing about spelling or math. Games report `questEvent` (Havoc Lab as chaos is scored, Gobble and Jelly at the end of a go, a town place on arrival, the studio on each try-on, Campfire Woods as each thing is done); progress lives on the device in `jade.quests.{childId}` and starts over each day. Collecting pays through `earnTickets` with key `quest:<day>-<id>`, so the server pays it once. A quest finished while Free is marked `unpaid` (just Done) and never pays, even after Free is turned off, as a go played on Free never does (#27).
 
 **Havoc Lab** opens at `/play/$childId/games/havoc`. The route owns GameScreen and imports `@jade/lab` on demand. The shared engine in `apps/lab/src/mount.ts` uses a shadow root for its tools, Three.js for graphics and Rapier 2D for simulation. Local scores use `jade.havoc.best.{childId}` and paused builds use `jade.havoc.build.{childId}`. `apps/lab/README.md` describes the independent preview and tests.
+- It never ends, so it pays tickets at a few chaos-point goals a day (`HAVOC_GOALS` in `core/src/havoc.ts`), once each under `havoc:<day>-<points>`. Points add up across builds in `jade.havoc.today.{childId}` (`lib/havoc.ts`), and goals passed while Free never pay. A restored build's old score isn't counted again.
+- Its Menu key opens the shared pause menu and `hold`s the chamber; the lab's own pause (Space) is its build mode.
+
+**Menus shared by every game (`components/play/`):**
+- **Pause:** `PauseMenu`, passed to `GameScreen` as `menu`: Carry on, Start again (asks first; the dropped go pays nothing), Sound, How to play, All games. The rest of the screen is `inert` under it; P or Escape carries on. Campfire Woods has no Start again, since its island is kept. Phoenix DJ Party pauses between songs too.
+- **Results:** `GameResults` and `ResultsActions` for games with rounds: score, best, tickets, quests, and another game to try (`nextUp` in `lib/games.ts`: one with a quest still to do, else the one played longest ago). `GAMES` there has every game's name and route.
+- **Sound:** one setting for all games, `jade.games.muted` (`lib/gameSound.ts`). Each game's `sound.ts` follows it with `onMute`; `SoundOrb` is the corner key.
+- `e2e/menus.spec.ts` runs the same checks on every game: add a new game to it.
 
 **Roxy (Play, `/play/$childId/games/roxy`):**
 - Pure logic lives in `packages/core/src/roxy/` (`@jade/core/roxy`): `catalog.ts` (items by slot, costs, holiday collections), `look.ts` (`LookSchema`, `normalizeLook`, `wear`, `fingerprint`, `starterLook`), `holidays.ts`, `palettes.ts`. Art lives in `apps/web/src/components/roxy/art/`, one map per slot keyed by item id; `art.test.ts` checks the catalog and art match and that every item renders on every body.
@@ -175,7 +183,7 @@ Secrets:
   - `Walkers` takes `drive` and `onMove`. A hop is one 0.4s arc per press, with none under reduced motion.
   - Places only: dragging turns the view up to 30° (`WorldCanvas orbit`), and it eases back after 3s. A drag never counts as a tap. Home stays fixed.
   - "Press E": `placeTargets` (PlaceScene) and `nearest` (`world/near.ts`) find what she's beside; E or the prompt's button does what a tap would.
-- **Sound** (`components/roxy/sound.ts`, all recorded: ElevenLabs, `audio/*.mp3`, prompts in `audio/prompts.tsv`). `SoundOrb` (in the studio's, home's and each place's `orbs`) is the mute button and says which screen is showing (`scene`/`leave`): the studio and its gallery play the studio's music (8 bars at 102 BPM), the town map, home and the places the town's (12 bars at 96 BPM), the last two with their background (park, pet shop, school, home); moving between Roxy's screens keeps the music going, leaving them stops it. Sound starts on the first tap or key anywhere; muting is remembered (`jade.roxy.muted`). One-shots: try-on swish and twinkle (also wearing a saved look in the gallery), take off, UI pop, buy, "not yet", gift, save (the camera), find, travel (Go to… and the town map), hop, and the home's place/turn/nudge/put away/decorate (put away also deletes a saved look). Footsteps come from `Walkers`' `onStep` (a footfall per touchdown of the walking bob; `onHop` as a hop leaves the ground) by `surfaceAt` (the park's cobbled `PATH` band or its grass, the pet shop's tiles, the school's boards) or the home's floor style. Until a one-shot or footstep's recording loads, or offline before it was ever heard, `sound.ts` synthesises it (soft tones and filtered noise); the music and backgrounds are recordings only.
+- **Sound** (`components/roxy/sound.ts`, all recorded: ElevenLabs, `audio/*.mp3`, prompts in `audio/prompts.tsv`). `SoundOrb` (in the studio's, home's and each place's `orbs`) is the mute button and says which screen is showing (`scene`/`leave`): the studio and its gallery play the studio's music (8 bars at 102 BPM), the town map, home and the places the town's (12 bars at 96 BPM), the last two with their background (park, pet shop, school, home); moving between Roxy's screens keeps the music going, leaving them stops it. Sound starts on the first tap or key anywhere; muting is remembered (`jade.games.muted`). One-shots: try-on swish and twinkle (also wearing a saved look in the gallery), take off, UI pop, buy, "not yet", gift, save (the camera), find, travel (Go to… and the town map), hop, and the home's place/turn/nudge/put away/decorate (put away also deletes a saved look). Footsteps come from `Walkers`' `onStep` (a footfall per touchdown of the walking bob; `onHop` as a hop leaves the ground) by `surfaceAt` (the park's cobbled `PATH` band or its grass, the pet shop's tiles, the school's boards) or the home's floor style. Until a one-shot or footstep's recording loads, or offline before it was ever heard, `sound.ts` synthesises it (soft tones and filtered noise); the music and backgrounds are recordings only.
 - **Go to…** (`Destinations.tsx`): a dialog on the studio, home and every place, listing them all with "· here" on the current one.
 - **Roxy's home** (`games/roxy/home`, `world/HomeScene.tsx`): one 10×8 room seen from a fixed angle with an orthographic camera. Furniture is built from rounded shapes in code with toon shading (`world/Furniture.tsx`); `furniture.test.ts` checks every catalog piece has a model.
   - The home is `HomeSchema` in `core/roxy/home.ts`: wallpaper, floor, and up to 40 placed pieces on whole squares (walls: `back`/`left`). `normalizeHome` drops pieces outside the room or on top of other furniture (rugs go under). Stored in `roxy_homes`, returned as `home` on `GET …/roxy`, saved with `PUT …/roxy/home` (403 if it holds locked furniture), kept on the device as `jade.roxyhome.{childId}` and autosaved like the look.
@@ -207,7 +215,7 @@ Secrets:
   - **Stepping:** the scene steps the rules at 60Hz in `useFrame`, while `running`.
 - **Screen** (`games/gobble.tsx`):
   - **Input:** WASD or the arrows (`useDrive`), or a floating drag stick anywhere on the scene. In-play messages sit in the scene overlay with `pointer-events-none`, so a thumb's drag isn't caught.
-  - **Pause and sound:** P, Escape or hiding the tab pauses. Sound is recorded (ElevenLabs, `audio/*.mp3`, prompts in `audio/prompts.tsv`): gulps in four sizes by value (`gulpSize`), the milestone, a gobble either way, win/lose jingles and a 24s (12 bars at 120 BPM, cut on the bar lines from a Music API track, stereo) music loop under play (`setMusic`, faded while paused or over). Until a recording loads, or offline before it was ever heard, `sound.ts` synthesises it as before; the countdown pips are always synthesised. Muting is remembered (`jade.gobble.muted`).
+  - **Pause and sound:** P, Escape or hiding the tab pauses. Sound is recorded (ElevenLabs, `audio/*.mp3`, prompts in `audio/prompts.tsv`): gulps in four sizes by value (`gulpSize`), the milestone, a gobble either way, win/lose jingles and a 24s (12 bars at 120 BPM, cut on the bar lines from a Music API track, stereo) music loop under play (`setMusic`, faded while paused or over). Until a recording loads, or offline before it was ever heard, `sound.ts` synthesises it as before; the countdown pips are always synthesised. Muting is remembered (`jade.games.muted`).
   - **Best score and tickets:** the best score is kept on the device (`jade.gobble.best.{childId}`). Tickets are paid at the end (`earnTickets`, key `gobble:<seed>`).
   - **Test hooks:** dev builds expose `window.__THREE_GAME_TEST_HOOKS__` (`setSeed`, `setState` with `ready`, `active-play`, `late-game`, `gobbled`, `results`, `at-school`, `at-petshop`, and `setPausedForScreenshot`). `e2e/gobble.spec.ts` uses them to jump to the results.
 
@@ -216,7 +224,7 @@ Secrets:
 - **Renderer:** the only game on `three/webgpu` `WebGPURenderer` (WebGL 2 where there's no WebGPU, the renderer picks). A lost GPU device rebuilds the canvas on WebGL 2 (`forceWebGL`); after 3 losses the screen says 3D can't be shown. Headless Playwright Chromium always loses its WebGPU device within seconds (its software adapter, not our code), so e2e and headless captures exercise the WebGL 2 rebuild; headed Chromium on a real GPU stays on WebGPU.
 - **Jelly** (`JellyScene.tsx`): all cubes are one instanced rounded box. Each copy carries spring state (squash, sideways lean) in an instanced attribute, and the TSL `positionNode` squishes the cube per vertex on the GPU: the top sinks and the middle bulges, the top lags a sideways step. Landings ripple through the stack; popped rows swell and burst into droplets in their flavour. Reduced motion: no wobble, no droplets. About 8 calls and ≤ 45k triangles a frame.
 - **Layout:** the page lays out the Hold/Next trays (beside the jar, or a strip above it on an upright phone) around an empty slot; the camera fits the jar to that slot (`setViewOffset`). Input: arrows/WASD, Space drop, C/Shift hold, Z turn back, P/Escape pause; touch keys for two thumbs (moves repeat while held); swipes on the jar (across steps, down faster, flick down drops, flick up holds, tap turns), fingers followed with Touch Events like Gobble's, the swipe's "on" kept apart from the id (iOS ids can be negative); `e2e/jelly.spec.ts` drives real CDP touch with a negative id.
-- **Sound** (`sound.ts`): recorded (ElevenLabs, `audio/*.mp3`, prompts in `audio/prompts.tsv`): single-hit move taps and turn squelches sliced from longer takes, small and big plops by how far a piece fell, a pop per row climbing in pitch, a sparkle for four or an empty jar, the level-up chime, the jar-full jingle, and a 19.2s (8 bars at 100 BPM, cut from a Music API track) music loop under play, faded while paused or over. The loop player is shared with Gobble (`lib/music.ts`). Until a recording loads, `sound.ts` synthesises it as before; the hold whoosh always is (every generated take clipped). Muting is remembered (`jade.jelly.muted`).
+- **Sound** (`sound.ts`): recorded (ElevenLabs, `audio/*.mp3`, prompts in `audio/prompts.tsv`): single-hit move taps and turn squelches sliced from longer takes, small and big plops by how far a piece fell, a pop per row climbing in pitch, a sparkle for four or an empty jar, the level-up chime, the jar-full jingle, and a 19.2s (8 bars at 100 BPM, cut from a Music API track) music loop under play, faded while paused or over. The loop player is shared with Gobble (`lib/music.ts`). Until a recording loads, `sound.ts` synthesises it as before; the hold whoosh always is (every generated take clipped). Muting is remembered (`jade.games.muted`).
 - **Tickets:** one per row popped, at the end (`jelly:<seed>`, at most 30). Best score on the device (`jade.jelly.best.{childId}`). When play time runs out mid-game, the falling piece is the last one (`game.lastPiece`: the sim ends with `over` `why: "time"` once it's down and its rows have popped; more time bought takes it back).
 - **Test hooks** (dev): `setSeed`, `setState` (`ready`, `active-play`, `late-game`, `results`), `setAutopilot`, `setPausedForScreenshot`; `e2e/jelly.spec.ts`.
 
@@ -255,7 +263,7 @@ Secrets:
   - At night `WatchingEyes` puts a few pairs of shy glints between the trees (seeded per night, one instanced call) that blink and slip away when a kid comes within 7 blocks; an animal just brought home hops for joy. Animals living at camp can be patted (the Use action when one's within reach: hearts, a hop; this screen only), and the panel lists who lives at camp. Under water the fog closes in blue-green, the screen tints and the ambience muffles; jumping in splashes.
   - The models in `models.ts` draw figures (shoes, a striped jumper, a face and hair, skin and hair picked from the label; a name tile and emote bubbles), animals (with a soft glow underfoot while lost) and the Night Deer (walking legs, antlers and eyes that glow through the fog).
   - Build anything three.js should keep in one `useMemo`: React may run a memo twice, and three.js moves an object into whichever group adds it last.
-  - **Input:** on a fine pointer, pointer lock: the mouse looks, holding the left button digs, the right builds, the wheel or 1–9 picks a block. Escape lets the mouse go without pausing ("Click to look round" takes it back; headless CI browsers can't hold pointer lock at all), and P or hiding the tab pauses. On touch, Touch Events: a drag looks, a held finger (260ms) digs under it, a quick tap builds there. `TouchControls` walks, E or the Use button feeds the fire or picks up an animal.
+  - **Input:** on a fine pointer, pointer lock: the mouse looks, holding the left button digs, the right builds, the wheel or 1–9 picks a block. Escape lets the mouse go without pausing ("Click to look round" takes it back; pausing gives it back and carrying on takes it again. CI's Chromium really holds the pointer, a Mac's headless one doesn't, so try mouse changes with Playwright's `channel: "chromium"`), and P or hiding the tab pauses. On touch, Touch Events: a drag looks, a held finger (260ms) digs under it, a quick tap builds there. `TouchControls` walks, E or the Use button feeds the fire or picks up an animal.
   - The game needs the internet: offline, it says so and starts when back. `goInProgress` is on at night. `jade.woods.nights.{childId}` feeds the Campfire Woods tile's fact on the home.
   - **Quests:** woods is one of the daily-quest games (`QuestEvent` `{ game: "woods", did, n }`): the screen reports each dig and build the island confirms, each feeding, rescue and thing made.
   - **HUD:** the status (a little day/night dial and minutes, the fire meter, animals home) sits bottom right, or under the title on a phone; at night a hint points to the nearest lost animal; a gentle nudge when the fire runs low.
@@ -352,7 +360,7 @@ Read `PRODUCT.md` (product truth) and `DESIGN.md` (the visual system) before any
   - They call `api.request(path, init, { ...env, AI: fakeAi(...) }, ctx)` directly, which lets each test stub Workers AI.
   - `vi.spyOn(globalThis, "fetch")` stubs the dictionary API.
   - Migrations come from `packages/db/migrations` via `readD1Migrations`.
-- **Compatibility date:** pinned to 2026-08-22, the newest the vitest-pool-workers workerd supports. Keep `wrangler.jsonc` and `wrangler.test.jsonc` in step.
+- **Compatibility date:** pinned to 2026-08-22, the newest the @cloudflare/vitest-plugin workerd supports. Keep `cloudflare.config.ts` and `wrangler.test.jsonc` (the API tests still use a Wrangler config) in step.
 - **e2e:**
   - Stubs `/api/tts` with silent WAV and records only `<audio>` loads.
   - Prefetches of the next word are `fetch` requests and must not count as "spoken".
@@ -364,8 +372,9 @@ Production: **https://jadesworld.app** (Worker `jade`, custom domain). It was fi
 
 ```bash
 pnpm db:migrate:remote   # after adding a migration
-pnpm run deploy          # build + wrangler deploy
+pnpm run deploy          # build + cf deploy --prebuilt; sign in first with `cf auth login` (it doesn't use a Wrangler login)
 ```
 
-- `vars.BETTER_AUTH_URL` in `wrangler.jsonc` is the production origin. Local dev overrides it with `BETTER_AUTH_URL=http://localhost:5190` in `apps/web/.dev.vars`, so keep that line or local sign-in breaks.
-- `BETTER_AUTH_URL` must match the domain in `routes`, because Better Auth checks the request origin against it. Change both together.
+- `BETTER_AUTH_URL` is the production origin only in a production build (`mode === "production"` in `cloudflare.config.ts`). Dev and preview take it from `BETTER_AUTH_URL=http://localhost:5190` in `apps/web/.dev.vars`, so keep that line or local sign-in breaks.
+- Only secrets declared with `bindings.secret()` in `cloudflare.config.ts` are read from `.dev.vars`, so declare a new one there. One declared for production must be set on the Worker or the deploy fails.
+- `BETTER_AUTH_URL` must match `domains` in `cloudflare.config.ts`, because Better Auth checks the request origin against it. Change both together.

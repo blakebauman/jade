@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { homeTile, openLanding, stubVoice } from "./helpers.ts";
+import { homeTile, negativeTouchIds, openLanding, stubVoice } from "./helpers.ts";
 
 async function setup(page: Page, name: string) {
 	await openLanding(page);
@@ -196,6 +196,7 @@ test.describe("real fingers", () => {
 	test.skip(({ browserName }) => browserName !== "chromium", "CDP touch is Chromium only");
 
 	test("the toolbox, the line keys and Run answer real touches", async ({ page }) => {
+		await negativeTouchIds(page);
 		await stubVoice(page);
 		const { childId } = await setup(page, "Ivy");
 		await page.goto(`/play/${childId}/code/seq`);
@@ -206,7 +207,7 @@ test.describe("real fingers", () => {
 			// Only Skip may be gone: a short run can finish first.
 			if (!box && name === "Skip") return;
 			if (!box) throw new Error(`no ${name} button`);
-			const p = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: -3 };
+			const p = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 3 };
 			await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p] });
 			await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 		};

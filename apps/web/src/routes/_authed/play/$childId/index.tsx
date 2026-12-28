@@ -19,6 +19,7 @@ import { QuestBoard } from "#/components/play/QuestBoard.tsx";
 import { listIsFor, newestFirst } from "#/lib/api.ts";
 import { useChild } from "#/lib/child.ts";
 import { resumableCode } from "#/lib/codeRound.ts";
+import { GAMES, gameName, questGame } from "#/lib/games.ts";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { resumableMath } from "#/lib/mathRound.ts";
 import { playQuery } from "#/lib/play.ts";
@@ -42,9 +43,6 @@ export const Route = createFileRoute("/_authed/play/$childId/")({
 });
 
 type SpellingMode = (typeof SPELLING_MODES)[number];
-
-/** The tile a quest's game lives on: the studio's is Roxy's. */
-const tileOf = (q: Quest): GameId => (q.game === "studio" ? "roxy" : q.game);
 
 function readNumber(key: string) {
 	try {
@@ -115,46 +113,46 @@ function Home() {
 			go: () => navigate({ to: "/play/$childId/games/squishy", params }),
 		},
 		havoc: {
-			name: "Havoc Lab",
+			name: GAMES.havoc.name,
 			line: "Build a machine, fling a bot and set off a chain reaction!",
 			stat: best(scores.havoc),
-			go: () => navigate({ to: "/play/$childId/games/havoc", params }),
+			go: () => navigate({ to: GAMES.havoc.to, params }),
 		},
 		roxy: {
 			name: roxyName,
 			line: "Style your own character, then turn them into an animal with a magic gem.",
 			stat: holiday && `${holiday.label} collection`,
-			go: () => navigate({ to: "/play/$childId/games/roxy", params }),
+			go: () => navigate({ to: GAMES.roxy.to, params }),
 		},
 		town: {
-			name: `${roxyName}’s town`,
+			name: gameName("town", roxyName),
 			line: `Take ${roxyName} and your pet to the park, the pet shop and school, and find what’s hidden.`,
 			stat: roxy && `${roxy.finds.length} of ${FINDS.length} found`,
-			go: () => navigate({ to: "/play/$childId/games/roxy/town", params }),
+			go: () => navigate({ to: GAMES.town.to, params }),
 		},
 		gobble: {
-			name: "Gobble Town",
+			name: GAMES.gobble.name,
 			line: "Be a hungry hole! Gobble flowers, then cars, then whole houses, and be the biggest in town.",
 			stat: best(scores.gobble),
-			go: () => navigate({ to: "/play/$childId/games/gobble", params }),
+			go: () => navigate({ to: GAMES.gobble.to, params }),
 		},
 		jelly: {
-			name: "Jelly Blocks",
+			name: GAMES.jelly.name,
 			line: "Turn and drop wobbly jelly blocks to fill whole rows. Fill a row and it pops!",
 			stat: best(scores.jelly),
-			go: () => navigate({ to: "/play/$childId/games/jelly", params }),
+			go: () => navigate({ to: GAMES.jelly.to, params }),
 		},
 		woods: {
-			name: "Campfire Woods",
+			name: GAMES.woods.name,
 			line: "Dig and build on your island, keep the campfire burning all night, and bring lost animals home.",
 			stat: scores.nights > 0 ? `${scores.nights} ${scores.nights === 1 ? "night" : "nights"} by the fire` : undefined,
-			go: () => navigate({ to: "/play/$childId/games/woods", params }),
+			go: () => navigate({ to: GAMES.woods.to, params }),
 		},
 		phoenix: {
-			name: "Phoenix DJ Party",
+			name: GAMES.phoenix.name,
 			line: "DJ the rooftop party! Tap to the beat to get everyone dancing, and make the Phoenix rise.",
 			stat: best(scores.phoenix),
-			go: () => navigate({ to: "/play/$childId/games/phoenix", params }),
+			go: () => navigate({ to: GAMES.phoenix.to, params }),
 		},
 	};
 
@@ -221,7 +219,7 @@ function Home() {
 	};
 
 	const { quests: today, state: questState } = useQuests(child.id);
-	const questIn = new Map(today.filter((q) => !questDone(q, questState)).map((q) => [tileOf(q), q]));
+	const questIn = new Map(today.filter((q) => !questDone(q, questState)).map((q) => [questGame(q), q]));
 	const open = (id: TileId, go: () => void) => () => {
 		markPlayed(child.id, id);
 		speaker.unlock();
@@ -257,7 +255,7 @@ function Home() {
 	// A quest card goes straight to its game, remembered as a tile press would be.
 	const goQuest = (q: Quest) => {
 		quests.current?.close();
-		wall.find((t) => t.id === tileOf(q))?.go();
+		wall.find((t) => t.id === questGame(q))?.go();
 	};
 	// Practice opens the games where the kid left off: a round to finish, else Spelling.
 	const practice = subjects.find((t) => t.progress !== undefined) ?? subjects[0]!;
@@ -445,7 +443,7 @@ function Home() {
 						status={play}
 						heading={false}
 						onGo={locked ? undefined : goQuest}
-						art={(q) => <TileArt id={tileOf(q)} look={look} sizes="5rem" />}
+						art={(q) => <TileArt id={questGame(q)} look={look} sizes="5rem" />}
 					/>
 				</Sheet>
 			)}

@@ -34,7 +34,11 @@ import css from "./style.css?inline";
 const ready = Promise.all([R.init(), modelsReady]);
 export interface LabControls {
 	help: () => void;
-	toggleSound: () => boolean;
+	setMuted: (muted: boolean) => void;
+	/** Holds the chamber still while the app's menu is over it; the lab's own pause (build mode) is left as it was. */
+	hold: (held: boolean) => void;
+	/** Clears the chamber for a new score. The blueprint and best score stay. */
+	reset: () => void;
 }
 interface Profile {
 	bestKey: string;
@@ -217,9 +221,8 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		effects.unlock();
 
 		effects.muted = !effects.muted;
-		if (!profile) el("sound").innerHTML = icon(effects.muted ? "volume-x" : "volume-2");
+		el("sound").innerHTML = icon(effects.muted ? "volume-x" : "volume-2");
 		refresh();
-		return effects.muted;
 	}
 	function help() {
 		el("best").textContent = `Best score · ${best}`;
@@ -451,6 +454,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		{ signal },
 	);
 	let frozen = false;
+	let held = false;
 	if (inspecting) {
 		Object.assign(window, {
 			__THREE_GAME_TEST_HOOKS__: {
@@ -477,7 +481,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	function frame(now: number) {
 		const dt = Math.min(0.07, (now - last) / 1000);
 		last = now;
-		const delta = paused || dialog.open || plans.open || frozen ? 0 : dt * speed;
+		const delta = paused || dialog.open || plans.open || frozen || held ? 0 : dt * speed;
 		acc += delta;
 		while (acc >= game.world.timestep) {
 			game.step();
@@ -533,7 +537,16 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 			},
 		});
 	frameId = requestAnimationFrame(frame);
-	profile?.onReady({ help, toggleSound });
+	profile?.onReady({
+		help,
+		reset,
+		setMuted: (m) => {
+			effects.muted = m;
+		},
+		hold: (h) => {
+			held = h;
+		},
+	});
 	signal.addEventListener(
 		"abort",
 		() => {

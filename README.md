@@ -45,7 +45,7 @@ Games pay their own **tickets**, so stars stay a record of practice. A parent de
 ```bash
 pnpm install
 cp apps/web/.dev.vars.example apps/web/.dev.vars   # set BETTER_AUTH_SECRET
-npx wrangler login                                 # Workers AI runs remotely even in dev
+pnpm --filter @jade/web exec cf auth login         # Workers AI runs remotely even in dev
 pnpm dev                                           # http://localhost:5190
 ```
 

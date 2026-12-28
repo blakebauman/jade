@@ -25,7 +25,7 @@ jobs:
         run: pnpm check:ci
       - name: Typecheck
         run: pnpm typecheck
-      # Unit + API tests. API tests run in workerd via vitest-pool-workers with local D1/R2 and a stubbed AI
+      # Unit + API tests. API tests run in workerd via @cloudflare/vitest-plugin with local D1/R2 and a stubbed AI
       # binding, so no Cloudflare credentials are needed.
       - name: Test
         run: pnpm test
