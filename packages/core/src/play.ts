@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 
 /** What opens Play when "practice first" is on: a finished round today, or a number of stars earned today. */
-export const PLAY_GOALS = ["round", "stars10", "stars20"] as const;
+export const PLAY_GOALS = ["round", "stars5", "stars10", "stars20"] as const;
 export type PlayGoal = (typeof PLAY_GOALS)[number];
 
 export const playSettingsSchema = z.object({
@@ -41,6 +41,7 @@ export type Today = { rounds: number; stars: number };
 
 export const GOAL_LABEL: Record<PlayGoal, string> = {
 	round: "Finish 1 round",
+	stars5: "Earn 5 stars",
 	stars10: "Earn 10 stars",
 	stars20: "Earn 20 stars",
 };
@@ -48,7 +49,7 @@ export const GOAL_LABEL: Record<PlayGoal, string> = {
 /** How far today's practice is toward the goal: `have` of `need`, in the goal's own units. */
 export function goalProgress(goal: PlayGoal, today: Today): { have: number; need: number; unit: "round" | "star" } {
 	if (goal === "round") return { have: Math.min(today.rounds, 1), need: 1, unit: "round" };
-	const need = goal === "stars10" ? 10 : 20;
+	const need = goal === "stars5" ? 5 : goal === "stars10" ? 10 : 20;
 	return { have: Math.min(today.stars, need), need, unit: "star" };
 }
 

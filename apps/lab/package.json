@@ -1,0 +1,27 @@
+{
+	"name": "@jade/lab",
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"dev": "vite --port 5190 --strictPort",
+		"build": "vite build",
+		"typecheck": "tsc --noEmit",
+		"test:browser": "node qa.mjs && node experiments.mjs && node rotation.mjs",
+		"preview": "vite preview --port 4190 --strictPort"
+	},
+	"dependencies": {
+		"@dimforge/rapier2d-compat": "^0.19.3",
+		"@fontsource-variable/space-grotesk": "^5.2.5",
+		"@fontsource/barlow-condensed": "^5.2.5",
+		"lucide": "^0.542.0",
+		"three": "catalog:"
+	},
+	"devDependencies": {
+		"@playwright/test": "catalog:",
+		"@types/three": "catalog:",
+		"pngjs": "^7.0.0",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	},
+	"exports": "./src/mount.ts"
+}

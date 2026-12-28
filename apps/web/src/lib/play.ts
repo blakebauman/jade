@@ -29,6 +29,11 @@ const base = (childId: string) => `/api/children/${childId}/play`;
 export const playApi = {
 	set: (childId: string, settings: PlaySettings) =>
 		api<PlayStatus & { kept: number }>(base(childId), { method: "PUT", json: { ...settings, day: dayKey() } }),
+	giftTime: (childId: string, time: PlayStatus["time"]) =>
+		api<PlayStatus & { granted: boolean }>(`${base(childId)}/time/gift`, {
+			method: "POST",
+			json: { previousMinutes: (time.secondsUsed + time.secondsLeft) / 60, day: dayKey() },
+		}),
 	buyTime: (childId: string) => api<PlayStatus>(`${base(childId)}/time`, { method: "POST", json: { day: dayKey() } }),
 	used: (childId: string, secondsUsed: number) =>
 		api<PlayStatus>(`${base(childId)}/time/used`, { method: "POST", json: { secondsUsed, day: dayKey() } }),

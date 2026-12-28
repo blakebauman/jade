@@ -1,0 +1,24 @@
+
+<canvas aria-label="Test chamber"></canvas>
+<header>
+<div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M15 2H33V7H31V17L45 38Q48 45 40 45H8Q0 45 3 38L17 17V7H15ZM22 7V19L16 28L24 26L33 29L26 19V7Z M13 38A2 2 0 1 0 17 38A2 2 0 1 0 13 38M23 34A3 3 0 1 0 29 34A3 3 0 1 0 23 34"/><circle cx="39" cy="12" r="3" fill="currentColor"/></svg><div>HAVOC <em>LAB</em><small>PHYSICS SANDBOX</small></div></div>
+<nav id="time"></nav>
+<div id="right"><img class="doctor" src="__avatar__" alt="Dr. Havoc"><div class="score">CHAOS SCORE<strong>000000</strong><span id="combo"></span></div><nav id="options"></nav></div>
+</header>
+<div id="notice" role="status">Initializing chamber…</div>
+<footer><section id="tools"></section><button id="blast" type="button"><i data-lucide="octagon-alert"></i>Detonate</button></footer>
+<dialog><img class="doctor" src="__avatar__" alt="Dr. Havoc"><h1>Lab manual</h1>
+<p>You’re Dr. Havoc. Grab the hanging bot to drop it onto the launch pad. Rack up chaos points by launching test bots and chaining explosions within three seconds.</p>
+<p><b>Grab</b> and flick a body to throw it. Choose a part and tap the chamber to build. Pause to assemble in midair.</p>
+<p><b>Link</b> two parts to weld them together. Attach a wheel to drive your invention. Launch pads stay fixed.</p>
+<p><b>Detonate</b> ignites every barrel and bomb. With no explosives left, it fires a shockwave from the center.</p>
+<p>Your build saves when you leave. Open the folder to try experiments or save a <b>blueprint</b>. Reset keeps your blueprint and best score.</p>
+<p>Space pauses · D detonates · Esc selects Grab</p>
+<p id="best"></p><button type="button" id="close">Back to lab</button></dialog>
+<dialog id="plans" aria-labelledby="plan-title">
+<h1 id="plan-title">Blueprint</h1>
+<canvas id="drawing" width="680" height="180" aria-hidden="true"></canvas>
+<p id="details" role="status"></p>
+<div id="actions"></div>
+<div id="experiments" hidden></div>
+</dialog>

@@ -262,7 +262,7 @@ components:
 
 **Creative North Star: "Console Home"**
 
-Jade's World is a games portal laid out as a console's home menu. A plain shell holds one shelf of big glossy square tiles: every game (Roxy, Roxy's town, Gobble Town, Jelly Blocks, Campfire Woods) and Spelling, Math and Code among them, the one the kid pressed last first. One tile is lit at a time. The lit tile wears a thick select-blue ring standing off its corners, grows a touch on a quick spring, and shows its name above it in blue. Under the shelf sit one line about the lit tile and a row of round white action buttons. One brand red owns the wordmark sticker, the counts on tiles and the progress bars. Nothing else is on the shell. There is no texture, no paper and no decoration.
+Jade's World is a games portal laid out as a console's home menu. A plain shell holds one shelf of big glossy square tiles: every game (Havoc Lab, Roxy, Roxy's town, Gobble Town, Jelly Blocks, Campfire Woods) and Spelling, Math and Code among them, the one the kid pressed last first. One tile is lit at a time. The lit tile wears a thick select-blue ring standing off its corners, grows a touch on a quick spring, and shows its name above it in blue. Under the shelf sit one line about the lit tile and a row of round white action buttons. One brand red owns the wordmark sticker, the counts on tiles and the progress bars. Nothing else is on the shell. There is no texture, no paper and no decoration.
 
 The shell has two lights and one set of token names. **Night** (the CSS default) is neutral charcoal, lit a touch from above. **Day** is a pale cool grey, a touch brighter at the top. The parent picks Auto, Day or Night in Settings, and Auto follows the device live. The tiles carry the colour: real art captured from each game or round, edge to edge; Spelling and Math are their own rounds mid-answer, on the subject hue. Rounds are where the quiet craft lives: maple letter tiles judged by four law colours, unchanged from before the portal. Game screens are unchanged too: the scene fills the window, always daylit, with small glass chrome in the corners. What a kid earns keeps its material: badges are stickers, stars and streak are silver foil, tickets are berry stubs.
 
@@ -342,7 +342,7 @@ Night values are the unsuffixed keys and the CSS default. The Day values (`-day`
 **Character:** Fredoka gives names, numerals and keys a round, toy-solid voice that reads as a game, not a worksheet. Lexend is the calm voice for the one line under the shelf, sheet copy and parent screens.
 
 ### Hierarchy
-- **Display** (600, 3rem to 3.75rem at md, line-height 1.05): the sign-in headline, "Every game your kid loves, plus spelling and math, on one shelf."
+- **Display** (600, 3rem to 3.75rem at md, line-height 1.05): the sign-in headline, "A game center of their own."
 - **Headline** (600, 2.25rem to 3rem at md): "Who's playing?" and section heads on inner screens.
 - **Shelf name** (600, clamp 1.4rem to 2.1rem, line-height 1, one line): the lit tile's name, 1rem above its top-left corner, in select blue. Only the lit name shows.
 - **Title** (600, 1.5rem): the kid's name in the home's top bar, sheet titles ("Your badges · 3 of 12", "Today's quests"), and "The games", "Spelling" and "Math" on the sign-in page.
@@ -414,7 +414,7 @@ Tilt survives only on the wordmark and earned stickers: the wordmark sits at -3d
 
 ### Shelf tile (the signature)
 A glossy rounded square filled edge to edge with its game's art.
-- **Art:** a game's tile is a captured WebP (`public/tiles/*.webp`, `object-fit: cover`). Roxy's tile is her live SVG look. Spelling and Math are captured rounds too, mid-answer and on the subject hue (Tiles mode with "nec" placed on spell green; a times-table with "1" typed above the keypad on grape), with no law colour, since nothing has been checked yet. Art is `alt=""`; the button's aria-label names the tile, its count, a quest in it, and whether it's locked and why.
+- **Art:** a game's tile is a captured WebP (`public/tiles/*.webp`, `object-fit: cover`). Roxy's tile is her live SVG look. Havoc Lab uses a square illustration based on the lab bot’s helmet. Spelling and Math are captured rounds too, mid-answer and on the subject hue (Tiles mode with "nec" placed on spell green; a times-table with "1" typed above the keypad on grape), with no law colour, since nothing has been checked yet. Art is `alt=""`; the button's aria-label names the tile, its count, a quest in it, and whether it's locked and why.
 - **Lit:** `data-lit` sets the ring colour to select, scales to 1.035 and deepens the drop. Keyboard focus shows the same ring.
 - **Name plate:** every unlit tile carries its name along its foot in white Fredoka 600 (6% of the tile, 0.75rem to 1.2rem, up to two lines) on a dark shade rising from the bottom edge, with a lock glyph before it on a shut game. The lit tile's plate fades out, since its name stands above it. A kid can tell every tile apart without lighting or launching it. Over a progress bar the plate sits higher.
 - **Count:** a red round in the top-right corner (0.65rem in), with a white Fredoka 650 numeral, "99+" past 99. It shows words due, else this week's unstarted words, or facts due.

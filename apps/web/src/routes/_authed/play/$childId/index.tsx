@@ -35,10 +35,10 @@ export const Route = createFileRoute("/_authed/play/$childId/")({
 });
 
 type SpellingMode = (typeof SPELLING_MODES)[number];
-type TileId = "roxy" | "town" | "gobble" | "jelly" | "woods" | "phoenix" | "spelling" | "math" | "code";
+type TileId = "havoc" | "roxy" | "town" | "gobble" | "jelly" | "woods" | "phoenix" | "spelling" | "math" | "code";
 // Roxy and their town sit side by side: one world, two ways in.
-const TILE_IDS: TileId[] = ["roxy", "town", "gobble", "jelly", "spelling", "woods", "phoenix", "math", "code"];
-const GAMES = new Set<TileId>(["roxy", "town", "gobble", "jelly", "woods", "phoenix"]);
+const TILE_IDS: TileId[] = ["havoc", "roxy", "town", "gobble", "jelly", "spelling", "woods", "phoenix", "math", "code"];
+const GAMES = new Set<TileId>(["havoc", "roxy", "town", "gobble", "jelly", "woods", "phoenix"]);
 
 /**
  * The shelf leads with what the kid played last, as a console's home does; a new kid starts from the games. A tile
@@ -220,6 +220,7 @@ function Home() {
 	const played = newest?.perChild.find((p) => p.childId === child.id && p.lastPlayedAt);
 	const holiday = roxy?.holidays[0];
 	const [best] = useState(() => ({
+		havoc: readNumber(`jade.havoc.best.${child.id}`),
 		gobble: readNumber(`jade.gobble.best.${child.id}`),
 		jelly: readNumber(`jade.jelly.best.${child.id}`),
 		nights: readNumber(`jade.woods.nights.${child.id}`),
@@ -231,6 +232,7 @@ function Home() {
 				| "/play/$childId/games/roxy"
 				| "/play/$childId/games/roxy/town"
 				| "/play/$childId/games/gobble"
+				| "/play/$childId/games/havoc"
 				| "/play/$childId/games/jelly"
 				| "/play/$childId/games/woods"
 				| "/play/$childId/games/phoenix",
@@ -239,6 +241,14 @@ function Home() {
 			navigate({ to, params: { childId: child.id } });
 
 	const tiles: Record<TileId, Tile> = {
+		havoc: {
+			id: "havoc",
+			name: "Havoc Lab",
+			line: "Build a machine, fling a bot and set off a chain reaction!",
+			stat: best.havoc > 0 && `Your best: ${best.havoc.toLocaleString()}`,
+			art: <Art src="/tiles/havoc.webp" />,
+			go: game("/play/$childId/games/havoc"),
+		},
 		roxy: {
 			id: "roxy",
 			name: roxyName,
