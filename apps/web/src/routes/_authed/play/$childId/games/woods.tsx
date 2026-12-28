@@ -310,6 +310,11 @@ function WoodsScreen() {
 
 	const emote = useCallback((e: Emote) => world.send({ t: "emote", e }), [world]);
 
+	// A mouse looks round with the pointer held; a touch screen (even a laptop's) looks by dragging instead.
+	const holdMouse = useCallback(() => {
+		if (!coarse && navigator.maxTouchPoints === 0) Promise.resolve(sceneRef.current?.requestPointerLock?.()).catch(() => {});
+	}, [coarse]);
+
 	function start() {
 		sound.unlock();
 		setKicked(null);
@@ -317,14 +322,25 @@ function WoodsScreen() {
 		setPhase("play");
 		greeted.current = false;
 		if (world.status === "open") greet();
-		// A mouse looks round with the pointer held; a touch screen (even a laptop's) looks by dragging instead.
-		if (!coarse && navigator.maxTouchPoints === 0) Promise.resolve(sceneRef.current?.requestPointerLock?.()).catch(() => {});
+		holdMouse();
 	}
 
 	const togglePause = useCallback(() => {
 		sound.unlock();
+		if (phase === "paused") holdMouse();
 		setPhase((p) => (p === "play" ? "paused" : p === "paused" ? "play" : p));
-	}, []);
+	}, [phase, holdMouse]);
+
+	// The menu needs the mouse back, however the go was paused, even if the browser only grants the hold after that.
+	useEffect(() => {
+		if (phase === "play") return;
+		const free = () => {
+			if (document.pointerLockElement) document.exitPointerLock();
+		};
+		free();
+		document.addEventListener("pointerlockchange", free);
+		return () => document.removeEventListener("pointerlockchange", free);
+	}, [phase]);
 
 	// Keys: P pauses, E uses, 1–9 pick a block. Leaving the tab pauses.
 	useEffect(() => {
