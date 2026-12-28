@@ -16,7 +16,7 @@ Each is its own PR, in this order.
 - No daily streak for play, and nothing lost by a day off.
 
 ## Constraints
-- The colour laws, coed copy, reduced motion, 44pt targets and safe areas in `DESIGN.md` and `CLAUDE.md` hold.
+- The colour laws, coed copy, reduced motion, 44pt targets and safe areas in `DESIGN.md` and `AGENTS.md` hold.
 - Free games pay no tickets. A parent's limits still close games.
 - Rounds stay playable offline; what they earn is sent later, once.
 

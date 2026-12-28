@@ -15,6 +15,7 @@ web
   - D1 through Drizzle for data.
   - R2 for cached speech audio.
   - Workers AI for text-to-speech, photo OCR and example sentences.
+  - A Durable Object per family for the Campfire Woods island.
 - **Auth:** Better Auth for parent accounts.
 - **Offline:** a PWA with an IndexedDB queue so rounds work without a connection. A family signed in on the device can open the installed app offline.
 
@@ -55,7 +56,7 @@ Success means the child spells the week's list correctly and without help. Misse
 
 **Code** has the child write real Python to steer Tuck the turtle round a small garden: to the flag, picking seeds, lighting lanterns, drawing with a chalk pen. Each puzzle's goal is read aloud; the child builds the program from a toolbox of maple keys (or types it on a keyboard), presses Run and watches Tuck act it out line by line. A run that goes wrong stops on the line that did it and says why in plain words; there's no failing, only another run. Puzzles ask the child to write, fix a bug, read code and predict where Tuck ends up, draw, and make code shorter with a loop. Six units open in order (Steps, Numbers, Loops, Names, Choices, Recipes), each with levels that adjust on their own, and tricky puzzles come back in a new garden through spaced review. Every program is valid Python.
 
-**Play** is pure play, never built on the kid's lists, facts or practice: Roxy's dress-up studio, home and town; Gobble Town; Jelly Blocks; Phoenix DJ Party, a rooftop rhythm game; and Campfire Woods, a block island the family plays on live, with linked friends. Three daily quests run across the games. Games pay their own tickets; how play meets practice is the parent's choice.
+**Play** is pure play, never built on the kid's lists, facts or practice: Havoc Lab, a physics sandbox; Squishy Studio; Roxy's dress-up studio, home and town; Gobble Town; Jelly Blocks; Phoenix DJ Party, a rooftop rhythm game; and Campfire Woods, a block island the family plays on live, with linked friends. Three daily quests run across the games. Games pay their own tickets; how play meets practice is the parent's choice.
 
 ## Positioning
 
@@ -94,7 +95,7 @@ Success means the child spells the week's list correctly and without help. Misse
 - **Facts review:** Leitner spaced repetition over missed times-table and division facts.
 - Each skill has levels 1–5. A skill moves up after 5 of the last 6 answers are right first time and mostly fluent, and down after 2 misses in the last 4.
 
-**Play** (games pay their own tickets; nothing in Play is about spelling or math):
+**Play** (games pay their own tickets, except Squishy Studio, which pays none; nothing in Play is about spelling or math):
 - **Havoc Lab:** a physics sandbox: build machines, fling a robot and set off chain reactions for a score. It pays tickets at three chaos-point goals a day.
 - **Squishy Studio:** mix, knead and dress a squishy, then feed, wash and play with it. No score and no tickets: it's for making.
 - **Roxy:** a dress-up studio (clothes, pets, holiday collections, saved looks no one else has), her home to decorate, and a 3D town (park, pet shop, school) with five finds hidden in each place.
@@ -103,7 +104,7 @@ Success means the child spells the week's list correctly and without help. Misse
 - **Campfire Woods:** a first-person block island per family: dig, build and keep the campfire fed through the night, live with family and linked friends (no chat, four emotes).
 - **Phoenix DJ Party:** DJ a sunset rooftop party, three songs a set: pick the record a guest asks for, then hit notes on the beat in four lanes to fill the dance floor, and make the Phoenix rise for a Fire Drop. Chill, Party or Wild.
 - **Daily quests:** three a day, one from each of three games.
-- **Parent settings per kid:** Free, tickets only, stars that pay too, games that open after today's practice goal, or play time bought with stars.
+- **Parent settings per kid:** Free, tickets only, stars that pay too, games that open after today's practice goal, or play time bought with stars. While time is metered, a parent can also give 10 minutes.
 
 **Word import:** paste, CSV, photo OCR (reviewed before saving), and built-in grade packs (Dolch K–3, plus curated 4th and 5th grade lists).
 
@@ -123,7 +124,7 @@ Success means the child spells the week's list correctly and without help. Misse
 - "fact" is a times-table or division fact.
 - "review" means words or facts that are due.
 - "kids" is the parent-facing word for child profiles.
-- "place" is Spelling, Play or Math on the hub.
+- "place" is somewhere in Roxy's town: the park, pet shop or school.
 - "tickets" are what games pay and cost; "stars" are what practice earns.
 - "look" is a saved Roxy outfit (never "avatar", which is the number on a kid's tile).
 
