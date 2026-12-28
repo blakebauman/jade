@@ -26,6 +26,11 @@ describe("wallLayout", () => {
 			expect(wallLayout(7, columns).places.map((p) => p.span)).toEqual([2, 1, 1, 1, 1, 1, 1]);
 	});
 
+	it("keeps five columns as games are added, so Learn stays lined up under them", () => {
+		for (let count = 7; count <= 14; count++)
+			for (const columns of [WALL_COLUMNS.wide, WALL_COLUMNS.mid]) expect(wallLayout(count, columns).columns).toBe(5);
+	});
+
 	it("still places every game when no whole number of rows works", () => {
 		expect(wallLayout(1, [5]).places).toHaveLength(1);
 		expect(wallLayout(0, [5]).places).toEqual([]);

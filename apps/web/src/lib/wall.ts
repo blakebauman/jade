@@ -33,12 +33,12 @@ export function markPlayed(childId: string, id: TileId) {
 }
 
 /** Column counts each kind of screen can take, the best first: a laptop or tablet on its side, an upright tablet, a phone. */
-export const WALL_COLUMNS = { wide: [5, 4, 6, 7], mid: [4, 3, 5], narrow: [2] } as const;
+export const WALL_COLUMNS = { wide: [5, 4, 6, 7], mid: [5, 4, 3], narrow: [2] } as const;
 
 export type Place = { col: number; row: number; span: 1 | 2 };
 export type Wall = { columns: number; places: Place[] };
 
-const MAX_DOUBLES = 3;
+const MAX_DOUBLES = 4;
 
 /** Drops each tile into the first gap it fits, `doubles` of them twice the size. Null if the last row isn't whole. */
 function pack(count: number, columns: number, doubles: number): Place[] | null {
@@ -67,8 +67,8 @@ function pack(count: number, columns: number, doubles: number): Place[] | null {
  * takes. With no way to do that, all are the same size.
  */
 export function wallLayout(count: number, columns: readonly number[]): Wall {
-	for (const doubles of [1, 2, 3, 0].filter((d) => d <= Math.min(count, MAX_DOUBLES)))
-		for (const c of columns) {
+	for (const c of columns)
+		for (const doubles of [1, 2, 3, 4, 0].filter((d) => d <= Math.min(count, MAX_DOUBLES))) {
 			const places = c < 2 && doubles ? null : pack(count, c, doubles);
 			if (places) return { columns: c, places };
 		}

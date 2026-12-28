@@ -40,7 +40,7 @@ function Profiles() {
 						{kids.map((k) => (
 							<li key={k.id}>
 								{/* Each kid is their own round sticker, big enough to tap from across the table; the one under the
-								    pointer or the keyboard wears the wall's select ring, as a console's user picker does. */}
+								    pointer or the keyboard wears the wall's select ring. */}
 								<Link
 									to="/play/$childId"
 									params={{ childId: k.id }}

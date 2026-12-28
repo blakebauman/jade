@@ -30,7 +30,6 @@ export function GameTile({
 	characterName,
 	sizes,
 	onShut,
-	described = true,
 }: {
 	tile: Tile;
 	look?: Look;
@@ -38,8 +37,6 @@ export function GameTile({
 	sizes?: string;
 	/** A shut game was pressed. */
 	onShut?: () => void;
-	/** False when the page already prints the tile's line beside it and ties it up itself. */
-	described?: boolean;
 }) {
 	const id = useId();
 	const [nudged, setNudged] = useState(false);
@@ -56,7 +53,7 @@ export function GameTile({
 				data-nudge={nudged || undefined}
 				aria-disabled={t.locked ? true : undefined}
 				aria-label={`${t.name}${t.count ? `, ${t.count} waiting` : ""}${t.quest ? ", a quest today" : ""}${t.locked ? `, ${t.locked}` : ""}`}
-				aria-describedby={described ? id : undefined}
+				aria-describedby={id}
 				onAnimationEnd={() => setNudged(false)}
 				onClick={() => {
 					if (!t.locked) return t.go();
@@ -93,11 +90,9 @@ export function GameTile({
 					</span>
 				)}
 			</button>
-			{described && (
-				<span id={id} className="sr-only">
-					{says}
-				</span>
-			)}
+			<span id={id} className="sr-only">
+				{says}
+			</span>
 		</>
 	);
 }

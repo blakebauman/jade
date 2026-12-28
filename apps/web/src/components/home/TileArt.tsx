@@ -13,7 +13,7 @@ export function TileArt({ id, look, sizes = "20vw" }: { id: TileId; look?: Look;
 		<>
 			<img
 				src={`/tiles/${id}-512.webp`}
-				srcSet={`/tiles/${id}-512.webp 512w, /tiles/${id}.webp 1024w`}
+				srcSet={`/tiles/${id}-512.webp 512w, /tiles/${id}.webp ${id === "havoc" ? 720 : 1024}w`}
 				sizes={sizes}
 				alt=""
 				decoding="async"
