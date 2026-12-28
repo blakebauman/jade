@@ -1,10 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { homeTile } from "./helpers.ts";
+import { homeTile, openLanding } from "./helpers.ts";
 
 const PASSWORD = "spelling-bee-1";
 
 async function setup(page: Page) {
-	await page.goto("/");
+	await openLanding(page);
 	const h = { Origin: new URL(page.url()).origin };
 	await page.request.post("/api/auth/sign-up/email", {
 		headers: h,
