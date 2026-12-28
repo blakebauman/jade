@@ -13,7 +13,7 @@ const GOLD = "#e8b93c";
 const dome = (c: string, theta = 1.25, r = 1.13) => (
 	<mesh>
 		<sphereGeometry args={[R * r, 32, 18, 0, Math.PI * 2, 0, theta]} />
-		<Mat c={c} side="double" />
+		<Mat c={c} side="double" gloss={0.7} />
 	</mesh>
 );
 const band = (c: string, y = R * 0.32, r = R * 1.1, tube = 0.06) => (

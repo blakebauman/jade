@@ -1,3 +1,4 @@
+import { FINISH, ToyMaterial } from "@jade/gloss";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { type RefObject, Suspense, useEffect, useMemo, useRef } from "react";
 import {
@@ -7,12 +8,11 @@ import {
 	type Group,
 	type Mesh,
 	type MeshStandardMaterial,
-	MeshToonMaterial,
 	type Object3D,
 	type Sprite,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { toonGradient } from "../roxy/world/Furniture.tsx";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { Fallback, withMeshopt } from "../roxy/world/Model.tsx";
 import type { Fx } from "./fx.tsx";
 import { useBeat } from "./live.ts";
@@ -40,11 +40,12 @@ type Glow = { value: number };
 
 /** The bird's material: toon over its own colour map, warmed from within by `glow`, and the wing bend. */
 function phoenixMaterial(src: MeshStandardMaterial, flap: Flap, glow: Glow) {
-	const m = new MeshToonMaterial({ map: src.map, color: new Color("#ffffff"), gradientMap: toonGradient() });
+	const m = new ToyMaterial({ map: src.map, color: new Color("#ffffff") });
 	m.emissive = new Color("#ff6a2a");
 	m.emissiveMap = src.map;
 	m.emissiveIntensity = 0.35;
-	m.onBeforeCompile = (shader) => {
+	m.gloss = FINISH.wet;
+	m.patch("phoenix-wings", (shader) => {
 		shader.uniforms.uFlap = flap;
 		shader.uniforms.uGlow = glow;
 		const bend = /* glsl */ `
@@ -83,7 +84,7 @@ function phoenixMaterial(src: MeshStandardMaterial, flap: Flap, glow: Glow) {
 		shader.fragmentShader = shader.fragmentShader
 			.replace("#include <common>", "#include <common>\nuniform float uGlow;")
 			.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uGlow;");
-	};
+	});
 	return m;
 }
 
@@ -122,7 +123,7 @@ function Loaded({ flap, glow }: { flap: Flap; glow: Glow }) {
 		() => () =>
 			object.traverse((x) => {
 				const mesh = x as Mesh;
-				if (mesh.isMesh) (mesh.material as MeshToonMaterial).dispose();
+				if (mesh.isMesh) (mesh.material as ToyMaterial).dispose();
 			}),
 		[object],
 	);
@@ -141,17 +142,17 @@ function Stand({ flap }: { flap: Flap }) {
 		<group>
 			<mesh position={[0, 0.3, 0]} scale={[0.2, 0.26, 0.24]}>
 				<sphereGeometry args={[1, 16, 12]} />
-				<meshToonMaterial color="#b0203a" gradientMap={toonGradient()} />
+				<ToyMat color="#b0203a" />
 			</mesh>
 			<mesh position={[0, 0.5, 0.14]}>
 				<sphereGeometry args={[0.13, 14, 10]} />
-				<meshToonMaterial color="#c42a44" gradientMap={toonGradient()} />
+				<ToyMat color="#c42a44" />
 			</mesh>
 			{[left, right].map((r, i) => (
 				<group key={i} ref={r} position={[(i ? 1 : -1) * SHOULDER_X, SHOULDER_Y, 0]}>
 					<mesh position={[(i ? 1 : -1) * 0.4, 0.05, 0]} scale={[0.42, 0.04, 0.2]}>
 						<sphereGeometry args={[1, 12, 8]} />
-						<meshToonMaterial color="#ff8a3d" gradientMap={toonGradient()} />
+						<ToyMat color="#ff8a3d" />
 					</mesh>
 				</group>
 			))}

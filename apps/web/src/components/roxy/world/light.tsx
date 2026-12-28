@@ -23,7 +23,8 @@ const RIG = {
 /** Where the sun sits relative to the middle of a place: right and in front, high (shadows fall back-left). */
 const SUN = [7, 13, 6] as const;
 
-export function TownLights({ area }: { area: { w: number; d: number } }) {
+/** `stamp`: changes whenever something that casts has moved (furniture), so its shadow follows. */
+export function TownLights({ area, stamp }: { area: { w: number; d: number }; stamp?: string }) {
 	const night = useNight();
 	// No shadows (a device without a real graphics chip): nothing to flag, and flagging would recompile every material.
 	const shadows = useThree((s) => s.gl.shadowMap.enabled);
@@ -59,7 +60,7 @@ export function TownLights({ area }: { area: { w: number; d: number } }) {
 			<hemisphereLight args={[rig.sky, rig.ground, rig.fill]} />
 			<directionalLight ref={key} position={[cx + SUN[0], SUN[1], cz + SUN[2]]} color={rig.sun} intensity={rig.key} castShadow={shadows} />
 			<directionalLight position={[cx - 9, 6, cz - 10]} color={rig.rim} intensity={rig.rimI} />
-			{shadows && <ShadowFlags />}
+			{shadows && <ShadowFlags stamp={stamp} />}
 		</>
 	);
 }
@@ -85,7 +86,7 @@ function unseen(m: Mesh) {
 	return size.y < FLAT || Math.max(size.x, size.y, size.z) < SPECK;
 }
 
-function ShadowFlags() {
+function ShadowFlags({ stamp }: { stamp?: string | undefined }) {
 	const scene = useThree((s) => s.scene);
 	const gl = useThree((s) => s.gl);
 	const last = useRef(-1);
@@ -99,6 +100,9 @@ function ShadowFlags() {
 			gl.shadowMap.autoUpdate = true;
 		};
 	}, [gl]);
+	useLayoutEffect(() => {
+		gl.shadowMap.needsUpdate = true;
+	}, [gl, stamp]);
 	useFrame(({ clock }) => {
 		const t = clock.elapsedTime;
 		// Often while the place is still arriving (generated models loading), then now and then (a change of clothes).

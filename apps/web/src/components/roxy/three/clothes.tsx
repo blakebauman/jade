@@ -1,3 +1,4 @@
+import { FINISH } from "@jade/gloss";
 import { bodyProfile, type Dims3, radiusAt, Y } from "./body.tsx";
 import { Ball, Cone, darker, Flat, fabric, Hang, heartShape, lathe, lighter, M, type Pattern, Ring, starShape } from "./shapes.tsx";
 
@@ -20,6 +21,8 @@ type TopSpec = {
 	collar?: boolean;
 	hood?: boolean;
 	buttons?: boolean;
+	/** Worn loose over whatever's on the legs, with a ribbed band at the hem. */
+	loose?: boolean;
 	/** Fixed colours, for holiday pieces drawn in their own palette. */
 	fixed?: Wear;
 };
@@ -34,8 +37,8 @@ const TOPS: Record<string, TopSpec> = {
 	"top-ruffle": { sleeve: 0, pattern: "ribs" },
 	"top-star": { sleeve: 0.45, motif: "star" },
 	"top-heart": { sleeve: 0.45, motif: "heart" },
-	"top-hoodie": { sleeve: 1, hood: true },
-	"top-sweater": { sleeve: 1, pattern: "zigzag" },
+	"top-hoodie": { sleeve: 1, hood: true, loose: true },
+	"top-sweater": { sleeve: 1, pattern: "zigzag", loose: true },
 	"top-sequin": { sleeve: 0, pattern: "sequin" },
 	"top-lunar": { sleeve: 1, buttons: true, collar: true },
 	"top-holi": { sleeve: 1, hem: "tunic", pattern: "splash" },
@@ -154,16 +157,20 @@ function motif(kind: TopSpec["motif"], d: Dims3, c2: string) {
 	return <Flat shape={shape} c={c2} p={[0, 1.38, z]} />;
 }
 
-export function Top({ item, d, w }: { item: string; d: Dims3; w: Wear }) {
+/** `under`: something's worn over it, so even a loose top sits close. */
+export function Top({ item, d, w, under }: { item: string; d: Dims3; w: Wear; under: boolean }) {
 	const spec = TOPS[item];
 	if (!spec) return null;
 	const { c1, c2 } = spec.fixed ?? w;
 	const y0 = spec.hem === "crop" ? Y.waist - 0.04 : spec.hem === "tunic" ? Y.hip - 0.22 : Y.hip - 0.03;
+	const loose = !!spec.loose && !under;
+	const extra = loose ? EXTRA + 0.045 : EXTRA;
 	return (
 		<group>
-			{shell(d, y0, Y.neck - 0.03, c1, spec.pattern, c2)}
+			{shell(d, y0, Y.neck - 0.03, c1, spec.pattern, c2, extra)}
 			{!spec.collar && !spec.hood && edge(d, Y.neck - 0.04, darker(c1, 0.14))}
-			{spec.hem !== "tunic" && edge(d, y0 + 0.012, darker(c1, 0.14))}
+			{spec.hem !== "tunic" && !loose && edge(d, y0 + 0.012, darker(c1, 0.14))}
+			{loose && <Hem r={d.hip + extra - 0.012} y={y0 + 0.01} c={darker(c1, 0.12)} depth={d.depth} tube={0.034} />}
 			{spec.hem === "tunic" && <Cone r={d.hip + 0.07} r2={d.hip + EXTRA} h={0.24} p={[0, Y.hip - 0.1, 0]} c={c1} />}
 			{spec.motif && motif(spec.motif, d, c2)}
 			{spec.collar &&
@@ -180,6 +187,14 @@ export function Top({ item, d, w }: { item: string; d: Dims3; w: Wear }) {
 				))}
 			{spec.buttons &&
 				[1.2, 1.32, 1.44].map((y) => <Ball key={y} r={0.02} p={[0, y, chest(d, y) + 0.005]} c={spec.fixed ? "#e8b93c" : c2} />)}
+			{/* A hoodie's cords. */}
+			{spec.hood &&
+				[-1, 1].map((s) => (
+					<group key={s} position={[s * 0.055, 1.52, chest(d, 1.5) * 0.98 + (loose ? 0.02 : 0)]} rotation={[-0.12, 0, s * 0.06]}>
+						<Hang r={0.011} len={0.15} c="#f7f3ea" />
+						<Ball r={0.018} p={[0, -0.155, 0]} c="#f7f3ea" />
+					</group>
+				))}
 			{spec.hood && (
 				<M c={darker(c1, 0.1)} p={[0, Y.neck - 0.02, -0.18]} s={[1.1, 0.6, 0.8]}>
 					<sphereGeometry args={[0.26, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
@@ -428,7 +443,7 @@ export function Foot({ item, d, w, skin }: { item?: string; d: Dims3; w: Wear; s
 	const fw = d.leg * 2.1;
 	if (!item || !SHOES[item])
 		return (
-			<M c={skin} p={[0, y - 0.05, 0.05]} s={[1, 0.6, 1.4]}>
+			<M c={skin} gloss={FINISH.skin} p={[0, y - 0.05, 0.05]} s={[1, 0.6, 1.4]}>
 				<sphereGeometry args={[d.leg * 1.05, 16, 12]} />
 			</M>
 		);
@@ -436,19 +451,19 @@ export function Foot({ item, d, w, skin }: { item?: string; d: Dims3; w: Wear; s
 	const soleC = s.sole === "c2" ? w.c2 : s.sole === "white" ? "#f7f3ea" : s.sole === "dark" ? darker(w.c1, 0.45) : darker(w.c1, 0.2);
 	return (
 		<group position={[0, y, 0]}>
-			{s.boot && <Hang r={d.leg + 0.03} len={s.boot} c={w.c1} p={[0, s.boot - 0.02, 0]} />}
-			<M c={s.straps ? skin : w.c1} p={[0, -0.05, 0.06]} s={[1, s.low ? 0.45 : 0.62, 1.45]}>
+			{s.boot && <Hang r={d.leg + 0.03} len={s.boot} c={w.c1} gloss={FINISH.wet} p={[0, s.boot - 0.02, 0]} />}
+			<M c={s.straps ? skin : w.c1} gloss={s.straps ? FINISH.skin : FINISH.wet} p={[0, -0.05, 0.06]} s={[1, s.low ? 0.45 : 0.62, 1.45]}>
 				<sphereGeometry args={[fw / 2 + 0.01, 18, 12]} />
 			</M>
 			{s.straps && <Ring r={fw / 2} tube={0.018} p={[0, -0.03, 0.08]} c={w.c1} rot={[0, 0, 0]} />}
-			<M c={soleC} p={[0, -0.1, 0.06]} s={[1, 0.18, 1.5]}>
+			<M c={soleC} gloss={FINISH.vinyl} p={[0, -0.1, 0.06]} s={[1, 0.18, 1.5]}>
 				<sphereGeometry args={[fw / 2 + 0.02, 18, 10]} />
 			</M>
 			{s.boot && <Hem r={d.leg + 0.036} y={s.boot - 0.02 - d.leg - 0.03} c={darker(w.c1, 0.18)} tube={0.022} />}
 			{/* Trainers: a rubber toe cap and two laces across the top. */}
 			{(item === "shoes-sneakers" || item === "shoes-hightops" || item === "shoes-skates") && (
 				<>
-					<M c={s.sole === "c2" ? w.c2 : "#f7f3ea"} p={[0, -0.075, 0.17]} s={[1.05, 0.6, 0.95]}>
+					<M c={s.sole === "c2" ? w.c2 : "#f7f3ea"} gloss={FINISH.wet} p={[0, -0.075, 0.17]} s={[1.05, 0.6, 0.95]}>
 						<sphereGeometry args={[fw / 2 - 0.01, 14, 10]} />
 					</M>
 					{[0.05, 0.11].map((z) => (

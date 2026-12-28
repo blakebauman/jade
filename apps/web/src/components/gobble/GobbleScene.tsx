@@ -1,3 +1,4 @@
+import { FINISH, ToyMaterial } from "@jade/gloss";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -8,7 +9,6 @@ import {
 	CircleGeometry,
 	Color,
 	CylinderGeometry,
-	DoubleSide,
 	EqualStencilFunc,
 	Float32BufferAttribute,
 	type Group,
@@ -18,20 +18,19 @@ import {
 	Matrix4,
 	type Mesh,
 	MeshBasicMaterial,
-	MeshToonMaterial,
 	NotEqualStencilFunc,
 	type PerspectiveCamera,
 	Quaternion,
 	ReplaceStencilOp,
-	RingGeometry,
 	ShaderChunk,
 	type Sprite,
 	SRGBColorSpace,
+	TorusGeometry,
 	Vector3,
 } from "three";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { Diagnostics } from "../roxy/world/diagnostics.tsx";
-import { toonGradient } from "../roxy/world/Furniture.tsx";
 import { useNight } from "../roxy/world/light.tsx";
 import { useContextLoss } from "../roxy/world/pace.tsx";
 import { softwareGl, Thrift } from "../roxy/world/stage.tsx";
@@ -132,28 +131,26 @@ function Lights() {
 
 // ── Materials, shared by every round ──
 
-let bodyMat: MeshToonMaterial | undefined;
+let bodyMat: ToyMaterial | undefined;
 /** Toon, coloured by its vertices; parts marked `tint` take each copy's paint colour. */
 function bodyMaterial() {
 	if (bodyMat) return bodyMat;
-	bodyMat = new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() });
-	bodyMat.onBeforeCompile = (shader) => {
+	bodyMat = new ToyMaterial({ vertexColors: true }).patch("gobble-tint", (shader) => {
 		shader.vertexShader = shader.vertexShader
 			.replace("#include <common>", "#include <common>\nattribute float tint;")
 			.replace(
 				"#include <color_vertex>",
 				ShaderChunk.color_vertex.replace("vColor.rgb *= instanceColor.rgb;", "vColor.rgb *= mix( vec3( 1.0 ), instanceColor.rgb, tint );"),
 			);
-	};
-	bodyMat.customProgramCacheKey = () => "gobble-tint";
+	});
 	return bodyMat;
 }
 
-let glowDay: MeshToonMaterial | undefined;
+let glowDay: ToyMaterial | undefined;
 let glowNight: MeshBasicMaterial | undefined;
 /** Windows and lamp glass: painted by day, lit at Night. */
 function glowMaterial(night: boolean) {
-	glowDay ??= new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient(), polygonOffset: true, polygonOffsetFactor: -1 });
+	glowDay ??= new ToyMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1 });
 	glowNight ??= new MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1 });
 	return night ? glowNight : glowDay;
 }
@@ -369,7 +366,7 @@ function World({
 			parts.rim.scale.setScalar(h.r);
 			// Just back: the rim shimmers while it can't be gobbled.
 			const safe = game.time < h.safeUntil && game.phase === "play";
-			(parts.rim.material as MeshBasicMaterial).opacity = safe && !reduced ? 0.45 + 0.4 * Math.sin(t * 12) : 1;
+			(parts.rim.material as ToyMaterial).opacity = safe && !reduced ? 0.45 + 0.4 * Math.sin(t * 12) : 1;
 			parts.label.position.set(0, 0.4, -h.r - 0.5);
 		});
 
@@ -528,17 +525,17 @@ function Board() {
 		<>
 			<mesh rotation={[-Math.PI / 2, 0, 0]} position={[SIZE / 2, 0, SIZE / 2]}>
 				<planeGeometry args={[SIZE, SIZE]} />
-				<meshToonMaterial map={map} gradientMap={toonGradient()} {...notInHole} />
+				<ToyMat map={map} gloss={FINISH.matte} {...notInHole} />
 			</mesh>
 			{/* The board's sides: turf over soil, so the town is a toy on a table. Its top is never drawn in a hole. */}
 			<mesh position={[SIZE / 2, -0.95, SIZE / 2]}>
 				<boxGeometry args={[SIZE + 0.6, 1.6, SIZE + 0.6]} />
-				<meshToonMaterial color="#9a6b48" gradientMap={toonGradient()} {...notInHole} />
+				<ToyMat color="#9a6b48" gloss={FINISH.matte} {...notInHole} />
 			</mesh>
 			{/* Its top stays just under the painted ground, or the two would flicker through each other. */}
 			<mesh position={[SIZE / 2, -0.22, SIZE / 2]}>
 				<boxGeometry args={[SIZE + 0.62, 0.4, SIZE + 0.62]} />
-				<meshToonMaterial color="#7fb35f" gradientMap={toonGradient()} {...notInHole} />
+				<ToyMat color="#7fb35f" gloss={FINISH.matte} {...notInHole} />
 			</mesh>
 		</>
 	);
@@ -571,7 +568,8 @@ function Blobs({ game, ref }: { game: Game; ref: RefObject<InstancedMesh | null>
 type HoleParts = { group: Group; disc: Mesh; shaft: Mesh; rim: Mesh; label: Sprite };
 
 const discGeo = new CircleGeometry(1, 56).rotateX(-Math.PI / 2);
-const rimGeo = new RingGeometry(1, 1.075, 56, 1).rotateX(-Math.PI / 2);
+/** The hole's lip: a fat glossy ring lying on the ground. */
+const rimGeo = new TorusGeometry(1.03, 0.075, 14, 72).rotateX(Math.PI / 2).scale(1, 0.8, 1);
 /** The shaft: a closed cylinder seen from inside, its top at the ground; light at the top fading to black. */
 const shaftGeo = (() => {
 	const g = new CylinderGeometry(1, 0.86, 1, 56, 4, false).translate(0, -0.5, 0);
@@ -613,7 +611,7 @@ function HoleView({ colour, name, player, ref }: { colour: string; name: string;
 			}),
 		[colour],
 	);
-	const rimMat = useMemo(() => new MeshBasicMaterial({ color: colour, transparent: true, side: DoubleSide }), [colour]);
+	const rimMat = useMemo(() => new ToyMaterial({ color: colour, transparent: true, gloss: FINISH.wet }), [colour]);
 	const tag = useMemo(() => labelTexture(name, colour, player), [name, colour, player]);
 	useEffect(
 		() => () => {

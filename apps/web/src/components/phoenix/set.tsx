@@ -1,4 +1,5 @@
 import { seeded } from "@jade/core/math";
+import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -19,8 +20,9 @@ import {
 	RepeatWrapping,
 	ShaderMaterial,
 } from "three";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { Static } from "../roxy/world/batch.tsx";
-import { B, Ball, Cyl, toonGradient } from "../roxy/world/Furniture.tsx";
+import { B, Ball, Cyl } from "../roxy/world/Furniture.tsx";
 import { canvasTexture } from "../roxy/world/stage.tsx";
 import { useBeat } from "./live.ts";
 
@@ -174,12 +176,12 @@ function Deck() {
 		<>
 			<mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.5]}>
 				<planeGeometry args={[20, 17]} />
-				<meshToonMaterial map={map} gradientMap={toonGradient()} />
+				<ToyMat map={map} gloss={FINISH.satin} />
 			</mesh>
 			{/* The roof's edge: a parapet below the railing, dropping away to the city. */}
 			<mesh position={[0, -0.6, -0.5]}>
 				<boxGeometry args={[20.4, 1.2, 17.4]} />
-				<meshToonMaterial color="#7b5a8c" gradientMap={toonGradient()} />
+				<ToyMat color="#7b5a8c" gloss={FINISH.satin} />
 			</mesh>
 		</>
 	);
@@ -206,19 +208,19 @@ function Truss({ from, to }: { from: [number, number, number]; to: [number, numb
 			).map(([y, z], i) => (
 				<mesh key={i} position={[0, y, z]} rotation={[0, 0, Math.PI / 2]}>
 					<cylinderGeometry args={[0.035, 0.035, len, 6]} />
-					<meshToonMaterial color={TRUSS} gradientMap={toonGradient()} />
+					<ToyMat color={TRUSS} />
 				</mesh>
 			))}
 			{Array.from({ length: braces }, (_, i) => (
 				<mesh key={`b${i}`} position={[-len / 2 + (i + 0.5) * (len / braces), 0, s]} rotation={[0, 0, i % 2 ? 0.8 : -0.8]}>
 					<cylinderGeometry args={[0.02, 0.02, 0.5, 5]} />
-					<meshToonMaterial color={TRUSS} gradientMap={toonGradient()} />
+					<ToyMat color={TRUSS} />
 				</mesh>
 			))}
 			{Array.from({ length: braces }, (_, i) => (
 				<mesh key={`c${i}`} position={[-len / 2 + (i + 0.5) * (len / braces), 0, -s]} rotation={[0, 0, i % 2 ? -0.8 : 0.8]}>
 					<cylinderGeometry args={[0.02, 0.02, 0.5, 5]} />
-					<meshToonMaterial color={TRUSS} gradientMap={toonGradient()} />
+					<ToyMat color={TRUSS} />
 				</mesh>
 			))}
 		</group>
@@ -240,7 +242,7 @@ function Plant({ p, big = false }: { p: [number, number, number]; big?: boolean 
 					scale={[0.75, 0.12, 0.28]}
 				>
 					<sphereGeometry args={[1, 10, 6]} />
-					<meshToonMaterial color={i % 2 ? "#4f9a4a" : "#6cb851"} gradientMap={toonGradient()} />
+					<ToyMat color={i % 2 ? "#4f9a4a" : "#6cb851"} />
 				</mesh>
 			))}
 		</group>
@@ -415,11 +417,11 @@ function BoothParts() {
 				<group key={x} ref={platters[i]} position={[x, STAGE_Y + 0.97, BOOTH[2]]}>
 					<mesh>
 						<cylinderGeometry args={[0.34, 0.34, 0.03, 32]} />
-						<meshToonMaterial color="#1d1a24" gradientMap={toonGradient()} />
+						<ToyMat color="#1d1a24" />
 					</mesh>
 					<mesh position={[0, 0.02, 0]}>
 						<cylinderGeometry args={[0.12, 0.12, 0.012, 20]} />
-						<meshToonMaterial color={i ? "#ff6b9a" : "#ffb84d"} gradientMap={toonGradient()} />
+						<ToyMat color={i ? "#ff6b9a" : "#ffb84d"} />
 					</mesh>
 					<mesh position={[0.22, 0.02, 0]}>
 						<boxGeometry args={[0.12, 0.012, 0.03]} />
@@ -441,7 +443,7 @@ function BoothParts() {
 						rotation={[Math.PI / 2, 0, 0]}
 					>
 						<cylinderGeometry args={[j ? 0.3 : 0.42, j ? 0.22 : 0.32, 0.06, 24]} />
-						<meshToonMaterial color="#4a4258" gradientMap={toonGradient()} />
+						<ToyMat color="#4a4258" />
 					</mesh>
 				)),
 			)}

@@ -1,3 +1,4 @@
+import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
 import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -14,9 +15,10 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { Static } from "../batch.tsx";
-import { B, Cyl, GOLD, LEAF, LEAF_DARK, LEAF_LIGHT, Toon, toonGradient, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
+import { B, Cyl, GOLD, LEAF, LEAF_DARK, LEAF_LIGHT, Toon, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
 import { useNight } from "../light.tsx";
 import { useWake } from "../pace.tsx";
 import type { Block } from "../path.ts";
@@ -272,7 +274,7 @@ export function CobblePath({ w }: { w: number }) {
 		<>
 			<mesh position={[w / 2, 0.012, (PATH.z0 + PATH.z1) / 2]} rotation={[-Math.PI / 2, 0, 0]}>
 				<planeGeometry args={[w, PATH.z1 - PATH.z0]} />
-				<meshToonMaterial map={cobbles} gradientMap={toonGradient()} />
+				<ToyMat map={cobbles} gloss={FINISH.matte} />
 			</mesh>
 			<instancedMesh ref={ref} args={[edgeGeometry, undefined, kerb.length]} receiveShadow userData={{ noShadow: true }}>
 				<Toon color="#ffffff" />
@@ -348,7 +350,7 @@ export function Pond({ at, r }: { at: [number, number]; r: number }) {
 			<Cyl r={r + 0.25} h={0.04} p={[at[0], 0.01, at[1]]} c="#c2a77f" seg={40} />
 			<mesh position={[at[0], 0.045, at[1]]} rotation={[-Math.PI / 2, 0, 0]}>
 				<circleGeometry args={[r, 48]} />
-				<meshToonMaterial map={pondWater} gradientMap={toonGradient()} />
+				<ToyMat map={pondWater} gloss={FINISH.wet} />
 			</mesh>
 			<mesh position={[at[0], 0.05, at[1]]} rotation={[-Math.PI / 2, 0, 0]} userData={{ noShadow: true }}>
 				<circleGeometry args={[r - 0.1, 40]} />
@@ -735,7 +737,7 @@ export function LampPost({ at }: { at: V3 }) {
 			<Cyl r={0.13} r2={0.1} h={0.05} p={[0, 1.92, 0]} c="#2f3848" seg={4} rot={[0, Math.PI / 4, 0]} />
 			<mesh position={[0, 2.08, 0]} rotation={[0, Math.PI / 4, 0]}>
 				<cylinderGeometry args={[0.15, 0.11, 0.28, 4]} />
-				<meshToonMaterial color="#fff2b8" gradientMap={toonGradient()} emissive={LANTERN} emissiveIntensity={night ? 1.4 : 0.35} />
+				<ToyMat color="#fff2b8" emissive={LANTERN} emissiveIntensity={night ? 1.4 : 0.35} />
 			</mesh>
 			<Cyl r={0.025} r2={0.21} h={0.16} p={[0, 2.3, 0]} c="#2f3848" seg={4} rot={[0, Math.PI / 4, 0]} />
 			<Ball r={0.035} p={[0, 2.41, 0]} c="#2f3848" />
@@ -747,7 +749,7 @@ export function LampPost({ at }: { at: V3 }) {
 
 // ── The finds ──
 
-const twoSided = (c: string) => <meshToonMaterial color={c} gradientMap={toonGradient()} side={DoubleSide} />;
+const twoSided = (c: string) => <ToyMat color={c} side={DoubleSide} />;
 
 /** A golden acorn: a shiny nut in a bumpy cap with a little stem. */
 export const acorn = (

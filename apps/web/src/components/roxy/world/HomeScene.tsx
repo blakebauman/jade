@@ -1,10 +1,13 @@
 import { FURNITURE_BY_ID, footprint, type Home, hex, type Look, type Placed, ROOM } from "@jade/core/roxy";
+import { FINISH } from "@jade/gloss";
 import type { ThreeEvent } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo } from "react";
+import { ToyMat } from "#/components/three/toy.tsx";
 import * as sound from "../sound.ts";
 import type { DriveInput } from "./drive.ts";
 import { FurnitureMesh, Toon } from "./Furniture.tsx";
 import type { Block } from "./path.ts";
+import { Board } from "./place/board.tsx";
 import { canvasTexture, type Spot, tint, Walkers, WorldCanvas } from "./stage.tsx";
 
 /** Roxy's home: one room on a grid (see `HomeSchema`), with Roxy and her pet walking about in it. */
@@ -30,8 +33,11 @@ type Props = {
 
 export function HomeScene(props: Props) {
 	const blocks = useMemo(() => furnitureBlocks(props.home), [props.home]);
+	// Where everything stands: its shadows are drawn again when this changes.
+	const stamp = useMemo(() => JSON.stringify(props.home.items), [props.home]);
 	return (
-		<WorldCanvas area={ROOM} label={props.label}>
+		<WorldCanvas area={ROOM} label={props.label} stamp={stamp}>
+			<Board area={ROOM} kind="indoor" />
 			<Room home={props.home} onFloor={props.onFloor} onWall={props.onWall} />
 			{props.home.items.map((p) => (
 				<PlacedThing key={p.uid} placed={p} selected={p.uid === props.selected} onPick={props.onFurniture} />
@@ -165,7 +171,7 @@ function Room({ home, onFloor, onWall }: { home: Home; onFloor: Props["onFloor"]
 			{/* Floor: a slab, so the room reads as a toy box rather than a flat sheet. */}
 			<mesh position={[ROOM.w / 2, -0.15, ROOM.d / 2]} onClick={floorClick}>
 				<boxGeometry args={[ROOM.w, 0.3, ROOM.d]} />
-				<meshToonMaterial map={floorTexture} />
+				<ToyMat map={floorTexture} gloss={FINISH.satin} />
 			</mesh>
 			<mesh
 				position={[ROOM.w / 2, WALL_H / 2, -0.1]}
@@ -175,7 +181,7 @@ function Room({ home, onFloor, onWall }: { home: Home; onFloor: Props["onFloor"]
 				}}
 			>
 				<boxGeometry args={[ROOM.w, WALL_H, 0.2]} />
-				<meshToonMaterial map={wallTexture} />
+				<ToyMat map={wallTexture} gloss={FINISH.matte} />
 			</mesh>
 			<mesh
 				position={[-0.1, WALL_H / 2, ROOM.d / 2]}
@@ -186,7 +192,7 @@ function Room({ home, onFloor, onWall }: { home: Home; onFloor: Props["onFloor"]
 				}}
 			>
 				<boxGeometry args={[ROOM.d, WALL_H, 0.2]} />
-				<meshToonMaterial map={wallTexture} color="#e8e2d8" />
+				<ToyMat map={wallTexture} gloss={FINISH.matte} color="#e8e2d8" />
 			</mesh>
 			{/* Skirting boards. */}
 			<mesh position={[ROOM.w / 2, 0.08, 0.02]}>

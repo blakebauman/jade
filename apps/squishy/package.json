@@ -15,9 +15,10 @@
 		"preview": "vite preview --port 4190 --strictPort"
 	},
 	"dependencies": {
-		"three": "catalog:",
+		"@fontsource-variable/fredoka": "catalog:",
+		"@jade/gloss": "workspace:*",
 		"lucide": "^0.542.0",
-		"@fontsource-variable/fredoka": "catalog:"
+		"three": "catalog:"
 	},
 	"devDependencies": {
 		"@playwright/test": "catalog:",

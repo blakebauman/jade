@@ -5,7 +5,6 @@ import {
 	Color,
 	DoubleSide,
 	LatheGeometry,
-	MeshToonMaterial,
 	NearestFilter,
 	RepeatWrapping,
 	Shape,
@@ -13,12 +12,15 @@ import {
 	type Texture,
 	Vector2,
 } from "three";
-import { toonGradient } from "../world/Furniture.tsx";
+import { ToyMat } from "#/components/three/toy.tsx";
 
 /**
- * Building blocks for 3D Roxy: one toon material, fabric patterns drawn in code, and a few soft shapes (lathed
+ * Building blocks for 3D Roxy: one glossy material, fabric patterns drawn in code, and a few soft shapes (lathed
  * shells for clothes, capsules for limbs). Everything is made here, so there are no model files to load.
  */
+
+/** Clothes and most of what she wears: vinyl, a touch softer than her shoes and jewellery. */
+const CLOTH = 0.5;
 
 export type V3 = [number, number, number];
 
@@ -33,57 +35,33 @@ export function colours(look: Look, slot: Slot): { c1: string; c2: string } {
 export const darker = (c: string, amount = 0.25) => `#${new Color(c).multiplyScalar(1 - amount).getHexString()}`;
 export const lighter = (c: string, amount = 0.35) => `#${new Color(c).lerp(new Color("#ffffff"), amount).getHexString()}`;
 
-/**
- * A soft rim of light round Roxy's edges, strongest where a surface turns away from the camera: it lifts her off
- * busy grass or a painted backdrop the way a toy catches the light. Added to the toon shader after its lighting.
- */
-export function rimLight(shader: { fragmentShader: string }) {
-	shader.fragmentShader = shader.fragmentShader.replace(
-		"#include <opaque_fragment>",
-		`{
-			float edge = 1.0 - saturate(dot(geometryNormal, geometryViewDir));
-			outgoingLight += vec3(1.0, 0.97, 0.92) * pow(edge, 3.0) * 0.3;
-		}
-		#include <opaque_fragment>`,
-	);
-}
-const rimKey = () => "roxy-rim";
-
-let baked: MeshToonMaterial | undefined;
-/** What Roxy's baked parts are drawn with: the toon of the town's baked scenery, plus the rim. */
-export function roxyBaked() {
-	if (!baked) {
-		baked = new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() });
-		baked.onBeforeCompile = rimLight;
-		baked.customProgramCacheKey = rimKey;
-	}
-	return baked;
-}
-
-/** The one material: toon-shaded colour, optionally with a pattern, with the rim. */
+/** The one material: glossy vinyl, optionally with a pattern. `gloss` and `band` are its finish (`@jade/gloss`). */
 export function Mat({
 	c,
 	map,
 	side,
 	opacity,
 	emissive,
+	gloss = CLOTH,
+	band = 0,
 }: {
 	c: string;
 	map?: Texture | null;
 	side?: "double";
 	opacity?: number;
 	emissive?: number;
+	gloss?: number;
+	band?: number;
 }) {
 	return (
-		<meshToonMaterial
+		<ToyMat
 			color={map ? "#ffffff" : c}
-			gradientMap={toonGradient()}
+			gloss={gloss}
+			band={band}
 			{...(map && { map })}
 			{...(side && { side: DoubleSide })}
 			{...(opacity !== undefined && { transparent: true, opacity })}
 			{...(emissive && { emissive: new Color(c), emissiveIntensity: emissive })}
-			onBeforeCompile={rimLight}
-			customProgramCacheKey={rimKey}
 		/>
 	);
 }
@@ -238,14 +216,14 @@ const lathes = new Map<string, LatheGeometry>();
  * A body-shaped shell turned around the y axis from a (radius, height) profile. `open` leaves a gap at the front
  * (an open jacket); `back` keeps only the back half (a cape).
  */
-export function lathe(profile: [number, number][], opts: { open?: number; back?: boolean } = {}) {
-	const key = `${profile.map((p) => p.map((n) => n.toFixed(3)).join(",")).join(";")}|${opts.open ?? 0}|${opts.back ?? false}`;
+export function lathe(profile: [number, number][], opts: { open?: number; back?: boolean; seg?: number } = {}) {
+	const key = `${profile.map((p) => p.map((n) => n.toFixed(3)).join(",")).join(";")}|${opts.open ?? 0}|${opts.back ?? false}|${opts.seg ?? 40}`;
 	let g = lathes.get(key);
 	if (!g) {
 		const points = profile.map(([r, y]) => new Vector2(r, y));
 		g = opts.back
 			? new LatheGeometry(points, 24, Math.PI / 2, Math.PI)
-			: new LatheGeometry(points, 40, opts.open ?? 0, Math.PI * 2 - 2 * (opts.open ?? 0));
+			: new LatheGeometry(points, opts.seg ?? 40, opts.open ?? 0, Math.PI * 2 - 2 * (opts.open ?? 0));
 		lathes.set(key, g);
 	}
 	return g;
@@ -260,6 +238,8 @@ export function M({
 	c,
 	map,
 	side,
+	gloss,
+	band,
 	onClick,
 }: {
 	children: ReactNode;
@@ -269,32 +249,73 @@ export function M({
 	c: string;
 	map?: Texture | null;
 	side?: "double";
+	gloss?: number;
+	band?: number;
 	onClick?: () => void;
 }) {
 	return (
 		<mesh position={p} rotation={r} scale={s} onClick={onClick}>
 			{children}
-			<Mat c={c} {...(map !== undefined && { map })} {...(side && { side })} />
+			<Mat
+				c={c}
+				{...(map !== undefined && { map })}
+				{...(side && { side })}
+				{...(gloss !== undefined && { gloss })}
+				{...(band && { band })}
+			/>
 		</mesh>
 	);
 }
 
 /** A capsule hanging down from its top end (limbs, sleeves, strands of hair). */
-export function Hang({ r, len, c, p, rot, map }: { r: number; len: number; c: string; p?: V3; rot?: V3; map?: Texture | null }) {
+export function Hang({
+	r,
+	len,
+	c,
+	p,
+	rot,
+	map,
+	gloss,
+}: {
+	r: number;
+	len: number;
+	c: string;
+	p?: V3;
+	rot?: V3;
+	map?: Texture | null;
+	gloss?: number;
+}) {
 	return (
 		<group position={p} rotation={rot}>
-			<M p={[0, -len / 2, 0]} c={c} {...(map !== undefined && { map })}>
-				<capsuleGeometry args={[r, Math.max(0.001, len - 2 * r), 6, 14]} />
+			<M p={[0, -len / 2, 0]} c={c} {...(map !== undefined && { map })} {...(gloss !== undefined && { gloss })}>
+				<capsuleGeometry args={[r, Math.max(0.001, len - 2 * r), r < 0.05 ? 3 : 6, r < 0.05 ? 8 : 14]} />
 			</M>
 		</group>
 	);
 }
 
-export function Ball({ r, p, c, s, emissive }: { r: number; p?: V3; c: string; s?: V3; emissive?: number }) {
+export function Ball({
+	r,
+	p,
+	c,
+	s,
+	emissive,
+	gloss,
+	band,
+}: {
+	r: number;
+	p?: V3;
+	c: string;
+	s?: V3;
+	emissive?: number;
+	gloss?: number;
+	band?: number;
+}) {
 	return (
 		<mesh position={p} scale={s}>
-			<sphereGeometry args={[r, 22, 16]} />
-			<Mat c={c} {...(emissive && { emissive })} />
+			{/* Small balls (curls, beads, buttons) need far fewer sides; the shading stays smooth. */}
+			<sphereGeometry args={r < 0.06 ? [r, 12, 8] : r < 0.15 ? [r, 16, 11] : [r, 22, 16]} />
+			<Mat c={c} {...(emissive && { emissive })} {...(gloss !== undefined && { gloss })} {...(band && { band })} />
 		</mesh>
 	);
 }
@@ -343,7 +364,7 @@ export function Ring({
 }) {
 	return (
 		<mesh position={p} rotation={rot}>
-			<torusGeometry args={[r, tube, 10, seg, arc]} />
+			<torusGeometry args={[r, tube, tube < 0.03 ? 6 : 10, seg, arc]} />
 			<Mat c={c} />
 		</mesh>
 	);

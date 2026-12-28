@@ -1,3 +1,4 @@
+import { FINISH, glossy } from "@jade/gloss";
 import * as T from "three";
 
 export interface Look {
@@ -33,7 +34,7 @@ export function createWardrobe(scene: T.Group, signal: AbortSignal) {
 	function shape(parent: T.Group, g: T.BufferGeometry, colour: number, x: number, y: number, z: number) {
 		let m = materials.get(colour);
 		if (!m) {
-			m = new T.MeshPhongMaterial({ color: colour, specular: 0x666074, shininess: 32 });
+			m = glossy(new T.MeshPhongMaterial({ color: colour, specular: 0x666074, shininess: 32 }), FINISH.wet);
 			materials.set(colour, m);
 		}
 		geometry.add(g);

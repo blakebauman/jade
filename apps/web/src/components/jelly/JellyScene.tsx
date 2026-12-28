@@ -7,6 +7,7 @@ import {
 	instancedDynamicBufferAttribute,
 	length,
 	mix,
+	normalLocal,
 	normalView,
 	PI,
 	positionLocal,
@@ -25,6 +26,7 @@ import {
 	InstancedMesh,
 	type Mesh,
 	MeshBasicNodeMaterial,
+	MeshPhysicalNodeMaterial,
 	MeshStandardNodeMaterial,
 	type Node,
 	Object3D,
@@ -227,8 +229,8 @@ function Jar() {
 		m.colorNode = mix(back, dot, smoothstep(0.09, 0.055, d));
 		return m;
 	}, [back, dot]);
-	const frameMat = useMemo(() => new MeshStandardNodeMaterial({ roughness: 0.35 }), []);
-	const floorMat = useMemo(() => new MeshStandardNodeMaterial({ roughness: 0.4 }), []);
+	const frameMat = useMemo(() => new MeshPhysicalNodeMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 }), []);
+	const floorMat = useMemo(() => new MeshPhysicalNodeMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 }), []);
 	useEffect(() => {
 		back.value.set(tone.back);
 		dot.value.set(tone.dot);
@@ -305,7 +307,7 @@ type Drop = { x: number; y: number; z: number; vx: number; vy: number; vz: numbe
  * thinner jelly), and squished on the GPU from each copy's spring state.
  */
 function jellyMaterial(state: InstancedBufferAttribute, tint: InstancedBufferAttribute) {
-	const m = new MeshStandardNodeMaterial({ roughness: 0.2, metalness: 0 });
+	const m = new MeshPhysicalNodeMaterial({ roughness: 0.28, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 });
 	const jelly = instancedDynamicBufferAttribute(state, "vec3") as unknown as Node<"vec3">;
 	const col = instancedDynamicBufferAttribute(tint, "vec3") as unknown as Node<"vec3">;
 	const p = positionLocal;
@@ -318,9 +320,17 @@ function jellyMaterial(state: InstancedBufferAttribute, tint: InstancedBufferAtt
 	// The top slides furthest (a sideways lag that eases toward the bottom).
 	const lean = h.mul(h);
 	m.positionNode = vec3(p.x.mul(bulge).add(jelly.x.mul(lean)), y, p.z.mul(bulge).add(jelly.y.mul(lean)));
-	m.colorNode = col;
+	// A little deeper than the flavour's swatch, since the clear coat lightens it.
+	m.colorNode = col.pow(1.35);
 	const facing = normalView.dot(positionView.normalize().negate()).clamp(0, 1);
-	m.emissiveNode = col.mul(facing.mul(0.22).add(0.08));
+	// A soft window's reflection in the top-left of every face, and light gathering along the foot, as in clear sweets.
+	const face = positionLocal.xy.div(HALF);
+	const q = vec2(face.x.add(0.36), face.y.sub(0.52)).abs().sub(vec2(0.2, 0.07));
+	const outside = length(vec2(q.x.max(0), q.y.max(0))).sub(0.07);
+	const front = smoothstep(0.55, 0.95, normalLocal.z);
+	const pane = smoothstep(0.05, -0.03, outside).mul(front);
+	const foot = smoothstep(-0.25, -0.95, face.y).mul(front);
+	m.emissiveNode = col.mul(facing.mul(0.2).add(0.06).add(foot.mul(0.3))).add(vec3(1, 0.99, 0.97).mul(pane.mul(0.62)));
 	return m;
 }
 
@@ -330,7 +340,7 @@ type Parts = ReturnType<typeof makeParts>;
 function makeParts() {
 	const state = new InstancedBufferAttribute(new Float32Array(MAX_CUBES * 3), 3);
 	const tint = new InstancedBufferAttribute(new Float32Array(MAX_CUBES * 3), 3);
-	const geo = new RoundedBoxGeometry(CUBE, CUBE, CUBE, 3, 0.2);
+	const geo = new RoundedBoxGeometry(CUBE, CUBE, CUBE, 3, 0.22);
 	const cubes = new InstancedMesh(geo, jellyMaterial(state, tint), MAX_CUBES);
 	cubes.count = 0;
 	cubes.frustumCulled = false;
@@ -346,7 +356,7 @@ function makeParts() {
 
 	// Droplets of the popped jelly, each in its cube's flavour.
 	const dropTint = new InstancedBufferAttribute(new Float32Array(MAX_DROPS * 3), 3);
-	const dropMat = new MeshStandardNodeMaterial({ roughness: 0.2 });
+	const dropMat = new MeshPhysicalNodeMaterial({ roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 });
 	const dropCol = instancedDynamicBufferAttribute(dropTint, "vec3") as unknown as Node<"vec3">;
 	dropMat.colorNode = dropCol;
 	dropMat.emissiveNode = dropCol.mul(0.2);

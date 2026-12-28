@@ -2,8 +2,9 @@ import { useFrame } from "@react-three/fiber";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, DoubleSide, type Group, type InstancedMesh, Matrix4, Object3D } from "three";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
-import { B, Ball, Cyl, LEAF, LEAF_DARK, LEAF_LIGHT, lighter, POT, Toon, toonGradient, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
+import { B, Ball, Cyl, LEAF, LEAF_DARK, LEAF_LIGHT, lighter, POT, Toon, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
 import { Model } from "../Model.tsx";
 import { useWake } from "../pace.tsx";
 import type { Block } from "../path.ts";
@@ -203,7 +204,7 @@ export function Butterfly({ at, c, phase = 0 }: { at: V3; c: string; phase?: num
 				<group key={i} ref={ref}>
 					<mesh position={[i ? -0.09 : 0.09, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
 						<circleGeometry args={[0.09, 10]} />
-						<meshToonMaterial color={c} side={DoubleSide} gradientMap={toonGradient()} />
+						<ToyMat color={c} side={DoubleSide} />
 					</mesh>
 				</group>
 			))}

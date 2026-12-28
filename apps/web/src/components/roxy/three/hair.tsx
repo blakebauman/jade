@@ -6,7 +6,8 @@ import { Ball, Cone, darker, fabric, M, Mat, type V3 } from "./shapes.tsx";
 /**
  * Hair in 3D, in head coordinates (origin at the head's centre, facing +z). Built from a cap over the top, a back
  * piece, a fringe, and whatever the style adds: locks, buns, puffs, a ponytail. Edges are cut into points (the ends
- * of locks) rather than left as smooth rims, and smooth styles carry a band of shine across the crown.
+ * of locks) rather than left as smooth rims, and the whole of it is combed into ridges that catch
+ * the light, with a ring of shine round the crown.
  *
  * A style has fixed hair and, for ponytails and pigtails, pieces that swing: each hangs from its own pivot so the
  * model can sway it as Roxy walks or turns.
@@ -14,6 +15,10 @@ import { Ball, Cone, darker, fabric, M, Mat, type V3 } from "./shapes.tsx";
 
 const R = HEAD_R;
 const FRONT = Math.PI / 2;
+
+/** Hair's finish: glossy, with a ring of light round the crown (`@jade/gloss`). */
+const HAIR = 0.55;
+const RING = 0.34;
 
 // ── Shapes ──
 
@@ -36,13 +41,19 @@ const points =
 		return theta + depth * Math.sin((t * Math.PI) / 2) ** 1.6;
 	};
 
+/** Hair is sculpted like a vinyl toy's: this many ridges round half the head, this deep. */
+const LOCKS = 11;
+const RIDGE = 0.02;
+
 const patches = new Map<string, BufferGeometry>();
 /**
  * Part of a sphere around the head, from `phi0` round `phiLen`, between two edges that can follow any curve. Laid out
  * like three's SphereGeometry (x = −r·cos φ·sin θ, y = r·cos θ, z = r·sin φ·sin θ) so it lines up with the face.
  */
-function patch(key: string, r: number, phi0: number, phiLen: number, top: Edge, bottom: Edge, seg = 56, rows = 10) {
-	const id = `${key}|${r}|${phi0.toFixed(3)}|${phiLen.toFixed(3)}|${seg}|${rows}`;
+function patch(key: string, r: number, phi0: number, phiLen: number, top: Edge, bottom: Edge, sculpted: boolean) {
+	const seg = Math.max(28, Math.round((phiLen / (Math.PI * 2)) * 88));
+	const rows = 8;
+	const id = `${key}|${sculpted}|${r}|${phi0.toFixed(3)}|${phiLen.toFixed(3)}`;
 	const hit = patches.get(id);
 	if (hit) return hit;
 	const pos: number[] = [];
@@ -56,8 +67,17 @@ function patch(key: string, r: number, phi0: number, phiLen: number, top: Edge, 
 			const nx = -Math.cos(phi) * Math.sin(theta);
 			const ny = Math.cos(theta);
 			const nz = Math.sin(phi) * Math.sin(theta);
-			pos.push(nx * R * r, ny * R * r, nz * R * r);
-			nor.push(nx, ny, nz);
+			// Combed into locks: soft ridges running down from the crown, shallow where they meet at the top.
+			const deep = sculpted ? RIDGE * Math.min(1, Math.sin(theta) * 1.4) ** 2 : 0;
+			const lobe = Math.sin((phi - FRONT) * LOCKS);
+			const out = R * r + deep * (lobe * lobe - 1);
+			pos.push(nx * out, ny * out, nz * out);
+			// The ridge tips the normal along phi, which is what catches the light.
+			const tilt = (deep * LOCKS * Math.sin((phi - FRONT) * LOCKS * 2)) / (R * Math.max(0.35, Math.sin(theta)));
+			const ex = Math.sin(phi) * tilt;
+			const ez = Math.cos(phi) * tilt;
+			const l = Math.hypot(nx - ex, ny, nz - ez);
+			nor.push((nx - ex) / l, ny / l, (nz - ez) / l);
 		}
 	const index: number[] = [];
 	for (let iy = 0; iy < rows; iy++)
@@ -95,8 +115,8 @@ function Patch({
 }) {
 	return (
 		<mesh>
-			<primitive object={patch(id, r, phi[0], phi[1], top, bottom)} attach="geometry" />
-			<Mat c={c} side="double" {...(map !== undefined && { map })} />
+			<primitive object={patch(id, r, phi[0], phi[1], top, bottom, !map)} attach="geometry" />
+			<Mat c={c} side="double" gloss={HAIR} band={map ? 0 : RING} {...(map !== undefined && { map })} />
 		</mesh>
 	);
 }
@@ -132,7 +152,7 @@ function lockGeometry(r: number, len: number, curl: number) {
 function Lock({ r, len, c, p, rot, curl = 0.08 }: { r: number; len: number; c: string; p?: V3; rot?: V3; curl?: number }) {
 	return (
 		<group position={p} rotation={rot}>
-			<M c={c}>
+			<M c={c} gloss={HAIR}>
 				<primitive object={lockGeometry(r, len, curl)} attach="geometry" />
 			</M>
 		</group>
@@ -197,18 +217,6 @@ const fringe = (c: string, kind: "straight" | "swept" | "part") => {
 };
 /** A lighter, warmer shade of a hair colour, for where it catches the light. */
 const gloss = (c: string) => `#${new Color(c).offsetHSL(0.01, 0.05, 0.09).getHexString()}`;
-/** An edge that bows `depth` away from `theta` in the middle and meets it at both ends. */
-const bow =
-	(theta: number, depth: number): Edge =>
-	(u) =>
-		theta + depth * Math.sin(Math.PI * u) ** 0.8;
-/**
- * Shine on the crown, as cartoon hair catches the light: one crescent, pointed at both ends and off to the side the
- * sun comes from (a full band across the front reads as a headband on dark hair).
- */
-const shine = (c: string, r = 1.1) => (
-	<Patch id="shine" c={gloss(c)} top={bow(0.8, -0.08)} bottom={bow(0.8, 0.05)} phi={[FRONT - 0.3, 1.05]} r={r} />
-);
 /** A long panel of hair down the back, to `to` below the head's centre, ending in the points of a few locks. */
 const panel = (c: string, to: number, w = 1.05) => (
 	<>
@@ -266,7 +274,6 @@ const STYLES: Record<string, Style> = {
 				{cap(c, 1.3)}
 				{back(c, 1.75)}
 				{fringe(c, "swept")}
-				{shine(c)}
 			</>
 		),
 	},
@@ -283,7 +290,6 @@ const STYLES: Record<string, Style> = {
 					phi={[FRONT + 0.8, Math.PI * 2 - 1.6]}
 					r={1.12}
 				/>
-				{shine(c)}
 			</>
 		),
 	},
@@ -293,7 +299,6 @@ const STYLES: Record<string, Style> = {
 				{cap(c)}
 				{back(c)}
 				{fringe(c, "part")}
-				{shine(c)}
 				{panel(c, 1.4)}
 				{locks(c, 0.95)}
 			</>
@@ -305,7 +310,6 @@ const STYLES: Record<string, Style> = {
 				{cap(c)}
 				{back(c)}
 				{fringe(c, "part")}
-				{shine(c)}
 				{[0, 1, 2, 3].map((i) => (
 					<Ball
 						key={i}
@@ -403,7 +407,6 @@ const STYLES: Record<string, Style> = {
 				{cap(c)}
 				{back(c, 1.8)}
 				{fringe(c, "part")}
-				{shine(c)}
 				{[-1, 1].map((s) => (
 					<Ball key={s} r={0.07} p={[s * R * 1.02, 0.12, -0.05]} c="#e85d75" />
 				))}
@@ -421,7 +424,6 @@ const STYLES: Record<string, Style> = {
 				{cap(c)}
 				{back(c, 1.75)}
 				{fringe(c, "swept")}
-				{shine(c)}
 				<Ball r={0.07} p={[0, R * 0.55, -R * 0.85]} c="#3cb6c9" />
 			</>
 		),
@@ -432,7 +434,6 @@ const STYLES: Record<string, Style> = {
 			<>
 				{cap(c, 1.32)}
 				{back(c, 1.7)}
-				{shine(c)}
 				<Ball r={0.3} p={[0, R * 1.08, -0.1]} c={c} />
 				<M c={darker(c, 0.15)} p={[0, R * 1.08, -0.1]} r={[Math.PI / 2, 0, 0]}>
 					<torusGeometry args={[0.3, 0.035, 8, 24]} />
@@ -446,7 +447,6 @@ const STYLES: Record<string, Style> = {
 				{cap(c, 1.32)}
 				{back(c, 1.7)}
 				{fringe(c, "part")}
-				{shine(c)}
 				{[-1, 1].map((s) => (
 					<Ball key={s} r={0.24} p={[s * R * 0.62, R * 0.92, -0.05]} c={c} />
 				))}
@@ -461,7 +461,6 @@ const STYLES: Record<string, Style> = {
 				<group rotation={[0, 0, 0.35]}>
 					<Patch id="side" c={c} top={flat(0.5)} bottom={points(1.15, 0.2, 4, -0.8)} phi={[FRONT - 1.1, 1.6]} r={1.1} />
 				</group>
-				{shine(c, 1.115)}
 				{panel(c, 1.3)}
 				<Lock r={0.14} len={1} c={c} p={[-R * 0.85, -0.08, R * 0.2]} rot={[0.1, 0, -0.06]} />
 			</>
@@ -483,7 +482,6 @@ const STYLES: Record<string, Style> = {
 				{cap(c)}
 				{back(c)}
 				{fringe(c, "part")}
-				{shine(c)}
 				{panel(c, 2.0, 1.15)}
 				{[-1, 1].map((s) => (
 					<Lock key={s} r={0.14} len={1.4} c={c} p={[s * R * 0.82, -0.1, R * 0.2]} rot={[0.1, 0, s * 0.08]} curl={0.14} />

@@ -1,5 +1,7 @@
+import { FINISH } from "@jade/gloss";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { Static } from "../batch.tsx";
-import { Cyl, GOLD, LEAF, LEAF_LIGHT, lighter, POT, Toon, toonGradient, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
+import { Cyl, GOLD, LEAF, LEAF_LIGHT, lighter, POT, Toon, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
 import { Model } from "../Model.tsx";
 import { canvasTexture, Shadow } from "../stage.tsx";
 import { B, Ball, baked, door, floorBoards, lamp, Spin, starGeometry, WindowView, walls, windowFrame } from "./indoorKit.tsx";
@@ -397,17 +399,17 @@ export const school: Place = {
 			<B s={[0.9, 0.42, 0.45]} p={[3.25, 0.98, 0.45]} c="#bfe3f0" o={0.3} />
 			<mesh position={[1.6, 2.05, 0.05]}>
 				<planeGeometry args={[1.18, 0.72]} />
-				<meshToonMaterial map={MAP} gradientMap={toonGradient()} />
+				<ToyMat map={MAP} gloss={FINISH.matte} />
 			</mesh>
 			<Bunting x0={8.9} x1={11.6} y={2.95} />
 			<mesh position={[10.78, 1.08, 7.54]} rotation={[0, -0.5, 0]}>
 				<planeGeometry args={[0.56, 0.56]} />
-				<meshToonMaterial map={PAINTINGS[1]} gradientMap={toonGradient()} />
+				<ToyMat map={PAINTINGS[1]} gloss={FINISH.matte} />
 			</mesh>
 			{PAINTINGS.map((map, i) => (
 				<mesh key={map.uuid} position={[0.06, 1.95 + (i % 2) * 0.15, 2.65 + i * 0.8]} rotation={[0, Math.PI / 2, 0]}>
 					<planeGeometry args={[0.5, 0.66]} />
-					<meshToonMaterial map={map} gradientMap={toonGradient()} />
+					<ToyMat map={map} gloss={FINISH.matte} />
 				</mesh>
 			))}
 			{[2.5, 5.5, 8.5].flatMap((x) => [3.2, 5.6].map((z) => desk(x, z)))}
@@ -462,7 +464,7 @@ export const school: Place = {
 					)}
 					<mesh position={[0, 0.02, 0.045]}>
 						<planeGeometry args={[3.9, 1.34]} />
-						<meshToonMaterial map={CHALK} gradientMap={toonGradient()} />
+						<ToyMat map={CHALK} gloss={FINISH.matte} />
 					</mesh>
 				</>
 			),

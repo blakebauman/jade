@@ -1,3 +1,4 @@
+import { glossy } from "@jade/gloss";
 import { BufferAttribute, type BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -47,7 +48,7 @@ export function bake(
 		if (material instanceof MeshBasicMaterial) mesh.castShadow = false;
 		out.add(mesh);
 	};
-	add(lit, new MeshLambertMaterial({ vertexColors: true }));
+	add(lit, glossy(new MeshLambertMaterial({ vertexColors: true })));
 	add(glow, new MeshBasicMaterial({ vertexColors: true, fog: !opts.glowThroughFog }));
 	for (const o of keep) {
 		const local = o.matrixWorld.clone().premultiply(inverse);

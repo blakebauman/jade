@@ -1,3 +1,4 @@
+import { glossy } from "@jade/gloss";
 import {
 	AdditiveBlending,
 	BoxGeometry,
@@ -24,7 +25,7 @@ const lambert = new Map<string, MeshLambertMaterial>();
 const mat = (colour: string) => {
 	const hit = lambert.get(colour);
 	if (hit) return hit;
-	const m = new MeshLambertMaterial({ color: new Color(colour) });
+	const m = glossy(new MeshLambertMaterial({ color: new Color(colour) }));
 	lambert.set(colour, m);
 	return m;
 };
