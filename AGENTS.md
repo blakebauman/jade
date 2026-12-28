@@ -4,7 +4,7 @@ High-signal notes an agent is likely to miss. Full detail is in CLAUDE.md.
 
 - **Dev port:** 5190. Port 5173 is taken by another local project, so don't "fix" it back.
 - **Workers AI in dev:** it runs against real Cloudflare (`"remote": true`) and is billed. Tests never call it; they stub `AI` via `fakeAi()`.
-- **Compatibility date:** pinned to `2026-08-22` in both wrangler configs, the newest the test pool's workerd supports.
+- **Compatibility date:** pinned to `2026-08-22` in `cloudflare.config.ts` and `wrangler.test.jsonc`, the newest the test pool's workerd supports.
 - **D1 limits:** 100 bound parameters per statement, so chunk bulk inserts.
 - **Colour laws** (marigold / coral / sky / stone mean right / wrong / missing / extra) are product semantics. Don't reuse those colours decoratively.
 - **Typing inputs** must keep `autoCorrect="off" autoCapitalize="none" spellCheck={false}`, or iPad autocorrect spells the word for the child.

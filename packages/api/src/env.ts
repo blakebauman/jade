@@ -1,7 +1,7 @@
 import type { Db } from "@jade/db";
 import type { WoodsWorld } from "./woods/WoodsWorld.ts";
 
-/** Bindings the API needs. apps/web/wrangler.jsonc declares them; this is the contract. */
+/** Bindings the API needs. apps/web/cloudflare.config.ts declares them; this is the contract. */
 export interface ApiBindings {
 	DB: D1Database;
 	/** Cached TTS audio: tts/{voice}/{kind}/{sha256(text)}.mp3 */

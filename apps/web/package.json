@@ -8,14 +8,14 @@
 	"scripts": {
 		"dev": "vite dev --port 5190",
 		"build": "vite build",
-		"preview": "pnpm build && vite preview",
+		"preview": "vite build --mode preview && vite preview",
 		"lint": "biome check .",
 		"test": "vitest run",
 		"test:e2e": "playwright test",
 		"test:e2e:offline": "playwright test --config playwright.offline.config.ts",
-		"typecheck": "tsc --noEmit",
-		"deploy": "pnpm build && wrangler deploy",
-		"cf-typegen": "wrangler types --strict-vars=false"
+		"typecheck": "cf workers types && tsc --noEmit",
+		"deploy": "pnpm build && cf deploy --prebuilt",
+		"cf-typegen": "cf workers types"
 	},
 	"dependencies": {
 		"@fontsource-variable/fredoka": "catalog:",
@@ -53,13 +53,13 @@
 		"@types/react-dom": "catalog:",
 		"@types/three": "catalog:",
 		"@vitejs/plugin-react": "catalog:",
+		"cf": "catalog:",
 		"jsdom": "catalog:",
 		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vite-plugin-pwa": "catalog:",
 		"vitest": "catalog:",
-		"workbox-window": "catalog:",
-		"wrangler": "catalog:"
+		"workbox-window": "catalog:"
 	}
 }

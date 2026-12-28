@@ -19,7 +19,7 @@ It runs as one Cloudflare Worker that serves a React SPA and a Hono API.
 pnpm dev                 # Apply local D1 migrations, then Vite + Worker on http://localhost:5190
                          # (5190, not 5173: another local project owns 5173 on this machine).
                          # Workers AI (TTS, OCR, sentences) always calls Cloudflare, even in dev, so
-                         # `wrangler login` is required and usage is billed (fractions of a cent).
+                         # `pnpm --filter @jade/web exec cf auth login` is required and usage is billed (fractions of a cent).
 pnpm test                # All unit tests: core (vitest), api (@cloudflare/vitest-plugin + miniflare D1/R2), web (jsdom)
 pnpm test:e2e            # Playwright: laptop (Chromium), iPad Pro 11 (WebKit), iPhone 15. Starts `pnpm dev` if needed.
                           # E2E_GROUP=games runs only the 3D games' specs (one at a time), E2E_GROUP=other the rest;
@@ -31,10 +31,10 @@ pnpm --filter @jade/api test -- -t "tts"   # One API test by name
 pnpm typecheck           # tsc across packages
 pnpm check               # Biome format + lint (write)
 pnpm db:generate         # Drizzle: schema.ts → new SQL migration in packages/db/migrations
-pnpm db:migrate:local    # Apply migrations to local D1 (miniflare state in apps/web/.wrangler)
+pnpm db:migrate:local    # Apply migrations to local D1 (kept in apps/web/.cloudflare/state)
 pnpm db:migrate:remote   # Apply to the real D1 database
 pnpm run deploy          # NOT `pnpm deploy`; pnpm's built-in shadows it (same as memoturn)
-pnpm --filter @jade/web cf-typegen   # Regenerate worker-configuration.d.ts after editing wrangler.jsonc
+pnpm --filter @jade/web cf-typegen   # Regenerate .cloudflare/types after editing cloudflare.config.ts (typecheck and dev do it too)
 ```
 
 ## Architecture
@@ -47,12 +47,12 @@ apps/web            Vite 8 + TanStack Router (file routes, SPA) + @cloudflare/vi
 packages/api        Hono app: auth (Better Auth), children, lists, words, tts, import (OCR), sessions, parent
 packages/core       Pure logic shared by client and server: gradeAttempt (letter alignment), Leitner SRS,
                     stars, streaks, badges, syllables, parseWordList, zod schemas, grade packs
-packages/db         Drizzle sqlite schema for D1 + migrations (wrangler reads migrations_dir from here)
+packages/db         Drizzle sqlite schema for D1 + migrations (the db:migrate scripts pass this folder to `cf d1 migrations apply`)
 packages/ui         Tile/Square/Pips/KidTile components + the design tokens (src/styles/index.css)
 packages/tsconfig   base / worker / library / spa presets (copied from memoturn)
 ```
 
-### Bindings (`apps/web/wrangler.jsonc`)
+### Bindings (`apps/web/cloudflare.config.ts`)
 
 | Binding | Type | Holds |
 |---|---|---|
@@ -123,7 +123,7 @@ Secrets:
   - The service worker's `jade-data` cache (NetworkFirst) holds children, lists, list words, progress, `/api/parent` and word info. The spelling home prefetches every list's words.
   - Round loaders use `roundProgress` (fresh, else cached).
   - Sign-out forgets the device (user, `jade-data`, query cache) only after the server confirms it; offline it says it couldn't.
-  - `pnpm test:e2e:offline` checks all this against a production build on port 4173. The build copies `.dev.vars` into `dist/jade/`, so the preview trusts `BETTER_AUTH_URL` from it (5190).
+  - `pnpm test:e2e:offline` checks all this against a production build on port 4173. It builds with `--mode preview`, so the preview trusts `BETTER_AUTH_URL` from `.dev.vars` (5190), not the production origin.
 
 **Parent PIN** (optional, `parent_settings.pin_hash`):
 - It's a speed bump for kids, not a security boundary. Only `POST /api/parent/verify-pin` checks it; the parent APIs don't.
@@ -350,7 +350,7 @@ Read `PRODUCT.md` (product truth) and `DESIGN.md` (the visual system) before any
   - They call `api.request(path, init, { ...env, AI: fakeAi(...) }, ctx)` directly, which lets each test stub Workers AI.
   - `vi.spyOn(globalThis, "fetch")` stubs the dictionary API.
   - Migrations come from `packages/db/migrations` via `readD1Migrations`.
-- **Compatibility date:** pinned to 2026-08-22, the newest the @cloudflare/vitest-plugin workerd supports. Keep `wrangler.jsonc` and `wrangler.test.jsonc` in step.
+- **Compatibility date:** pinned to 2026-08-22, the newest the @cloudflare/vitest-plugin workerd supports. Keep `cloudflare.config.ts` and `wrangler.test.jsonc` (the API tests still use a Wrangler config) in step.
 - **e2e:**
   - Stubs `/api/tts` with silent WAV and records only `<audio>` loads.
   - Prefetches of the next word are `fetch` requests and must not count as "spoken".
@@ -362,8 +362,9 @@ Production: **https://jadesworld.app** (Worker `jade`, custom domain). It was fi
 
 ```bash
 pnpm db:migrate:remote   # after adding a migration
-pnpm run deploy          # build + wrangler deploy
+pnpm run deploy          # build + cf deploy --prebuilt; sign in first with `cf auth login` (it doesn't use a Wrangler login)
 ```
 
-- `vars.BETTER_AUTH_URL` in `wrangler.jsonc` is the production origin. Local dev overrides it with `BETTER_AUTH_URL=http://localhost:5190` in `apps/web/.dev.vars`, so keep that line or local sign-in breaks.
-- `BETTER_AUTH_URL` must match the domain in `routes`, because Better Auth checks the request origin against it. Change both together.
+- `BETTER_AUTH_URL` is the production origin only in a production build (`mode === "production"` in `cloudflare.config.ts`). Dev and preview take it from `BETTER_AUTH_URL=http://localhost:5190` in `apps/web/.dev.vars`, so keep that line or local sign-in breaks.
+- Only secrets declared with `bindings.secret()` in `cloudflare.config.ts` are read from `.dev.vars`, so declare a new one there. One declared for production must be set on the Worker or the deploy fails.
+- `BETTER_AUTH_URL` must match `domains` in `cloudflare.config.ts`, because Better Auth checks the request origin against it. Change both together.
