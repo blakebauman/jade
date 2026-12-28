@@ -1,7 +1,7 @@
-import { havocGoalKey, havocGoalsMet, type Quest } from "@jade/core";
+import { havocGoalKey, havocGoalsMet } from "@jade/core";
 import { dayKey } from "./hooks.ts";
 import { earnTickets } from "./play.ts";
-import { questEvent } from "./quests.ts";
+import { type Finished, played } from "./records.ts";
 
 /** Chaos points scored today on this device, across builds; a new day starts over. */
 const storeKey = (childId: string) => `jade.havoc.today.${childId}`;
@@ -16,10 +16,10 @@ function pointsToday(childId: string, day: string) {
 }
 
 /**
- * Havoc Lab scored: counts it toward today's quests and point goals, and pays any goal it reached. A goal passed while
+ * Havoc Lab scored: counts it toward today's quests, trophies and point goals, and pays any goal it reached. A goal passed while
  * games are Free is passed for the day, and never pays later. Returns what it finished, for the screen to say.
  */
-export function scoredChaos(childId: string, points: number, combo: number, free: boolean): { quests: Quest[]; tickets: number } {
+export function scoredChaos(childId: string, points: number, combo: number, free: boolean): Finished & { tickets: number } {
 	const day = dayKey();
 	const before = pointsToday(childId, day);
 	try {
@@ -27,5 +27,5 @@ export function scoredChaos(childId: string, points: number, combo: number, free
 	} catch {}
 	const met = free ? [] : havocGoalsMet(before, before + points);
 	for (const g of met) void earnTickets(childId, havocGoalKey(day, g), g.tickets);
-	return { quests: questEvent(childId, { game: "havoc", points, combo }, free), tickets: met.reduce((n, g) => n + g.tickets, 0) };
+	return { ...played(childId, { game: "havoc", points, combo }, free), tickets: met.reduce((n, g) => n + g.tickets, 0) };
 }

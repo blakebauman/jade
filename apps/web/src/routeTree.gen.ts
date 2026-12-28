@@ -23,6 +23,7 @@ import { Route as AuthedParentListsListIdRouteImport } from './routes/_authed/pa
 import { Route as AuthedParentProgressChildIdRouteImport } from './routes/_authed/parent/progress.$childId'
 import { Route as AuthedPlayChildIdIndexRouteImport } from './routes/_authed/play/$childId/index'
 import { Route as AuthedPlayChildIdGamesRouteRouteImport } from './routes/_authed/play/$childId/games/route'
+import { Route as AuthedPlayChildIdProfileRouteImport } from './routes/_authed/play/$childId/profile'
 import { Route as AuthedPlayChildIdResultsRouteImport } from './routes/_authed/play/$childId/results'
 import { Route as AuthedPlayChildIdSpellingRouteImport } from './routes/_authed/play/$childId/spelling'
 import { Route as AuthedPlayChildIdCodeIndexRouteImport } from './routes/_authed/play/$childId/code/index'
@@ -111,6 +112,12 @@ const AuthedPlayChildIdGamesRouteRoute =
   AuthedPlayChildIdGamesRouteRouteImport.update({
     id: '/games',
     path: '/games',
+    getParentRoute: () => AuthedPlayChildIdRoute,
+  } as any)
+const AuthedPlayChildIdProfileRoute =
+  AuthedPlayChildIdProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
     getParentRoute: () => AuthedPlayChildIdRoute,
   } as any)
 const AuthedPlayChildIdResultsRoute =
@@ -235,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/play/$childId/games': typeof AuthedPlayChildIdGamesRouteRouteWithChildren
   '/parent/lists/$listId': typeof AuthedParentListsListIdRoute
   '/parent/progress/$childId': typeof AuthedParentProgressChildIdRoute
+  '/play/$childId/profile': typeof AuthedPlayChildIdProfileRoute
   '/play/$childId/results': typeof AuthedPlayChildIdResultsRoute
   '/play/$childId/spelling': typeof AuthedPlayChildIdSpellingRoute
   '/play/$childId/': typeof AuthedPlayChildIdIndexRoute
@@ -265,6 +273,7 @@ export interface FileRoutesByTo {
   '/parent': typeof AuthedParentIndexRoute
   '/parent/lists/$listId': typeof AuthedParentListsListIdRoute
   '/parent/progress/$childId': typeof AuthedParentProgressChildIdRoute
+  '/play/$childId/profile': typeof AuthedPlayChildIdProfileRoute
   '/play/$childId/results': typeof AuthedPlayChildIdResultsRoute
   '/play/$childId/spelling': typeof AuthedPlayChildIdSpellingRoute
   '/play/$childId': typeof AuthedPlayChildIdIndexRoute
@@ -300,6 +309,7 @@ export interface FileRoutesById {
   '/_authed/play/$childId/games': typeof AuthedPlayChildIdGamesRouteRouteWithChildren
   '/_authed/parent/lists/$listId': typeof AuthedParentListsListIdRoute
   '/_authed/parent/progress/$childId': typeof AuthedParentProgressChildIdRoute
+  '/_authed/play/$childId/profile': typeof AuthedPlayChildIdProfileRoute
   '/_authed/play/$childId/results': typeof AuthedPlayChildIdResultsRoute
   '/_authed/play/$childId/spelling': typeof AuthedPlayChildIdSpellingRoute
   '/_authed/play/$childId/': typeof AuthedPlayChildIdIndexRoute
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/play/$childId/games'
     | '/parent/lists/$listId'
     | '/parent/progress/$childId'
+    | '/play/$childId/profile'
     | '/play/$childId/results'
     | '/play/$childId/spelling'
     | '/play/$childId/'
@@ -365,6 +376,7 @@ export interface FileRouteTypes {
     | '/parent'
     | '/parent/lists/$listId'
     | '/parent/progress/$childId'
+    | '/play/$childId/profile'
     | '/play/$childId/results'
     | '/play/$childId/spelling'
     | '/play/$childId'
@@ -399,6 +411,7 @@ export interface FileRouteTypes {
     | '/_authed/play/$childId/games'
     | '/_authed/parent/lists/$listId'
     | '/_authed/parent/progress/$childId'
+    | '/_authed/play/$childId/profile'
     | '/_authed/play/$childId/results'
     | '/_authed/play/$childId/spelling'
     | '/_authed/play/$childId/'
@@ -523,6 +536,13 @@ declare module '@tanstack/react-router' {
       path: '/games'
       fullPath: '/play/$childId/games'
       preLoaderRoute: typeof AuthedPlayChildIdGamesRouteRouteImport
+      parentRoute: typeof AuthedPlayChildIdRoute
+    }
+    '/_authed/play/$childId/profile': {
+      id: '/_authed/play/$childId/profile'
+      path: '/profile'
+      fullPath: '/play/$childId/profile'
+      preLoaderRoute: typeof AuthedPlayChildIdProfileRouteImport
       parentRoute: typeof AuthedPlayChildIdRoute
     }
     '/_authed/play/$childId/results': {
@@ -715,6 +735,7 @@ const AuthedPlayChildIdGamesRouteRouteWithChildren =
 
 interface AuthedPlayChildIdRouteChildren {
   AuthedPlayChildIdGamesRouteRoute: typeof AuthedPlayChildIdGamesRouteRouteWithChildren
+  AuthedPlayChildIdProfileRoute: typeof AuthedPlayChildIdProfileRoute
   AuthedPlayChildIdResultsRoute: typeof AuthedPlayChildIdResultsRoute
   AuthedPlayChildIdSpellingRoute: typeof AuthedPlayChildIdSpellingRoute
   AuthedPlayChildIdIndexRoute: typeof AuthedPlayChildIdIndexRoute
@@ -728,6 +749,7 @@ interface AuthedPlayChildIdRouteChildren {
 const AuthedPlayChildIdRouteChildren: AuthedPlayChildIdRouteChildren = {
   AuthedPlayChildIdGamesRouteRoute:
     AuthedPlayChildIdGamesRouteRouteWithChildren,
+  AuthedPlayChildIdProfileRoute: AuthedPlayChildIdProfileRoute,
   AuthedPlayChildIdResultsRoute: AuthedPlayChildIdResultsRoute,
   AuthedPlayChildIdSpellingRoute: AuthedPlayChildIdSpellingRoute,
   AuthedPlayChildIdIndexRoute: AuthedPlayChildIdIndexRoute,

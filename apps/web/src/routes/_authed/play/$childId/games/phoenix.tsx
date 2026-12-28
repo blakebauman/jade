@@ -1,4 +1,4 @@
-import { MAX_TICKETS_PER_GO, type Quest } from "@jade/core";
+import { MAX_TICKETS_PER_GO } from "@jade/core";
 import { starterLook } from "@jade/core/roxy";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -40,7 +40,7 @@ import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
-import { questEvent } from "#/lib/quests.ts";
+import { type Finished, NOTHING, played } from "#/lib/records.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 
 const scene = () => import("#/components/phoenix/PhoenixScene.tsx");
@@ -129,7 +129,7 @@ function PhoenixScreen() {
 	const [best, setBest] = useState(() => readNumber(bestKey(child.id)));
 	const [newBest, setNewBest] = useState(false);
 	const [earned, setEarned] = useState(0);
-	const [questsDone, setQuestsDone] = useState<Quest[]>([]);
+	const [finished, setFinished] = useState<Finished>(NOTHING);
 	const [frozen, setFrozen] = useState(false);
 	/** Test only: stop drawing the 3D (the song, the clock and the highway carry on), for timing tests on slow runners. */
 	const [drawScene, setDrawScene] = useState(true);
@@ -165,10 +165,10 @@ function PhoenixScreen() {
 			const tickets = free.current ? 0 : ticketsFor(g, MAX_TICKETS_PER_GO);
 			setEarned(tickets);
 			if (tickets > 0) void earnTickets(child.id, `phoenix:${g.seed}`, tickets);
-			setQuestsDone(
-				questEvent(
+			setFinished(
+				played(
 					child.id,
-					{ game: "phoenix", rises: g.rises, streak: g.bestCombo, requests: g.requestsMet, flames: flames(g) },
+					{ game: "phoenix", score: g.score, rises: g.rises, streak: g.bestCombo, requests: g.requestsMet, flames: flames(g) },
 					free.current,
 				),
 			);
@@ -331,7 +331,7 @@ function PhoenixScreen() {
 		sound.unlock();
 		sound.setCrowd(0.4);
 		setMessage(null);
-		setQuestsDone([]);
+		setFinished(NOTHING);
 		setEarned(0);
 		setNewBest(false);
 		const s = phase === "ready" ? seed : Math.floor(Math.random() * 1e9);
@@ -628,7 +628,7 @@ function PhoenixScreen() {
 							</ul>
 						</div>
 					)}
-					{phase === "over" && <Results childId={child.id} g={g} earned={earned} quests={questsDone} best={best} newBest={newBest} />}
+					{phase === "over" && <Results childId={child.id} g={g} earned={earned} finished={finished} best={best} newBest={newBest} />}
 				</div>
 			}
 			actions={
@@ -668,14 +668,14 @@ function Results({
 	childId,
 	g,
 	earned,
-	quests,
+	finished,
 	best,
 	newBest,
 }: {
 	childId: string;
 	g: Game;
 	earned: number;
-	quests: Quest[];
+	finished: Finished;
 	best: number;
 	newBest: boolean;
 }) {
@@ -690,7 +690,7 @@ function Results({
 			best={best}
 			newBest={newBest}
 			earned={earned}
-			quests={quests}
+			finished={finished}
 		>
 			<p className="flex justify-center gap-1" role="img" aria-label={`${f} of 5 flames`}>
 				{[1, 2, 3, 4, 5].map((k) => (

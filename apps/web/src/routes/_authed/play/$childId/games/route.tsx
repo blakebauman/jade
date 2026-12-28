@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Outlet, redirect, useMatch } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useLocation, useMatch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { TimeUp } from "#/components/play/TimeUp.tsx";
+import { gameAt } from "#/lib/games.ts";
 import { flushEarnings, PlayClock, type PlayStatus, playQuery, usePlayClock } from "#/lib/play.ts";
+import { useGameTime } from "#/lib/records.ts";
 
 /**
  * Play: the Play home and every game under it. A game is reached only while Play is open for this kid (practice first
@@ -27,6 +29,7 @@ function PlayLayout() {
 	const { data } = useQuery(playQuery(childId));
 	// Only a game uses play time; the Play home is where it's bought.
 	const clock = usePlayClock(childId, home ? undefined : data);
+	useGameTime(childId, useLocation({ select: (l) => gameAt(l.pathname) }));
 	const [held, hold] = useState(false);
 	// Tickets a game paid while offline go as soon as Play opens online, and whenever the connection is back.
 	const qc = useQueryClient();

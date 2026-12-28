@@ -743,6 +743,55 @@
 	.badge-case:focus-visible { outline-color: var(--tone-ring); }
 	@media (hover: hover) { .badge-case:hover { outline-color: var(--tone-ring); } }
 
+	/* The kid's name on the home, the way to their page. */
+	.home-kid {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		width: fit-content;
+		max-width: 100%;
+		min-height: 3rem;
+		padding: 0.25rem 0.6rem 0.25rem 0.25rem;
+		margin: -0.25rem;
+		border-radius: 9999px;
+		transition: background-color 120ms ease-out;
+	}
+	@media (hover: hover) { .home-kid:hover { background: var(--color-page-raised); } }
+
+	/* The kid's own page: who they are beside what they've done, stacked on a narrow screen. */
+	.profile { display: grid; gap: clamp(1.25rem, 2vw, 2rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+	.profile-card,
+	.profile-game {
+		border-radius: 1.4rem;
+		background: var(--color-page-raised);
+		box-shadow: 0 0.35rem 0.8rem -0.4rem var(--tone-drop-deep), 0 0.05rem 0.15rem var(--tone-drop);
+	}
+	.profile-card { overflow: hidden; }
+	.profile-stage { position: relative; aspect-ratio: 1; overflow: hidden; }
+	.profile-games { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
+	.profile-game { display: grid; align-content: start; gap: 1.1rem; padding: 1.1rem; }
+	.profile-game-head { display: flex; align-items: center; gap: 0.9rem; border-radius: 1rem; }
+	@media (hover: hover) { a.profile-game-head:hover .font-display { text-decoration: underline; text-underline-offset: 0.2em; } }
+	.trophies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+	.trophies > li { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; text-align: center; }
+	.trophy { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; }
+	.trophy.sticker { display: grid; border-radius: 9999px; padding: 0; }
+	.trophy[data-empty] { border-radius: 9999px; background: var(--color-page-deep); color: var(--color-page-muted); }
+	@media (max-width: 30rem) { .trophies { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.1rem; } }
+	@media (max-width: 39.99rem) { .profile-stage { aspect-ratio: 4 / 3; } }
+	/* Two across, the last on its own row the whole width when there's an odd one. */
+	@media (min-width: 75rem) {
+		.profile-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.profile-games > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+	}
+	@media (min-width: 40rem) and (max-width: 63.99rem) {
+		.profile-card { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); align-items: center; }
+	}
+	@media (min-width: 64rem) {
+		.profile { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
+		.profile-card { position: sticky; top: max(1rem, var(--safe-top)); }
+	}
+
 	/* A tile: one big picture with the game's logo on it. The select ring is only ever under the pointer or the keyboard. */
 	.game-tile {
 		container-type: size;

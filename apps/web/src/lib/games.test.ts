@@ -1,6 +1,6 @@
 import { QUEST_BY_ID } from "@jade/core";
 import { beforeEach, expect, it, vi } from "vitest";
-import { gameName, nextUp } from "./games.ts";
+import { gameAt, gameName, nextUp } from "./games.ts";
 import { GAME_IDS, markPlayed } from "./wall.ts";
 
 /** A plain in-memory store: some jsdom setups leave `localStorage` undefined. */
@@ -35,4 +35,12 @@ it("with no quests left, suggests the game played longest ago", () => {
 it("names Roxy’s games after the kid’s character", () => {
 	expect(gameName("town", "Moon")).toBe("Moon’s town");
 	expect(gameName("jelly", "Moon")).toBe("Jelly Blocks");
+});
+
+it("knows which game a page is part of", () => {
+	expect(gameAt("/play/k/games/jelly")).toBe("jelly");
+	expect(gameAt("/play/k/games/roxy/home")).toBe("roxy");
+	expect(gameAt("/play/k/games/roxy/town")).toBe("town");
+	expect(gameAt("/play/k/games/roxy/place/park")).toBe("town");
+	expect(gameAt("/play/k/games/")).toBeNull();
 });
