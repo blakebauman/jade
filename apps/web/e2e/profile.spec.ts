@@ -14,7 +14,7 @@ async function setup(page: Page) {
 	return { id: id as string, headers };
 }
 
-const myPage = (page: Page) => page.getByRole("link", { name: /^Ivy: your page and trophies/ });
+const myPage = (page: Page) => page.getByRole("link", { name: /^Ivy, level \d+: your page and trophies/ });
 const game = (page: Page, name: string) =>
 	page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(`^${name}`) }) });
 
@@ -30,6 +30,7 @@ test("a finished game earns a trophy, which waits on the kid's page and is seen 
 	);
 	const results = page.getByRole("region", { name: "Results" });
 	await expect(results.getByText("New trophy: First wobble")).toBeVisible(SLOW);
+	await expect(results.getByText("Level up! You can wear the Bubblegum frame.")).toBeVisible();
 
 	await page.getByRole("link", { name: "All games" }).click();
 	await expect(homeTile(page, "Jelly Blocks")).toBeVisible();
@@ -42,7 +43,7 @@ test("a finished game earns a trophy, which waits on the kid's page and is seen 
 	await expect(jelly.getByText("Jelly legend (not yet)")).toBeVisible();
 
 	await page.getByRole("link", { name: "Games", exact: true }).click();
-	await expect(myPage(page)).toHaveAccessibleName("Ivy: your page and trophies");
+	await expect(myPage(page)).toHaveAccessibleName(/^Ivy, level \d+: your page and trophies$/);
 });
 
 test("bests and trophies follow the kid to another device", async ({ page, browser }) => {
@@ -71,4 +72,33 @@ test("with games shut by a parent's limit the page still opens, but starts no ga
 	await expect(page.getByText("0 of 32 trophies")).toBeVisible();
 	await expect(page.getByText("Havoc Lab")).toBeVisible();
 	await expect(page.getByRole("link", { name: /Havoc Lab|look/ })).toHaveCount(0);
+});
+
+test("a level opens frames and titles to wear, which show wherever the kid does", async ({ page }) => {
+	const { id, headers } = await setup(page);
+	await page.request.post("/api/children", { headers, data: { name: "Theo" } });
+	// 2 trophies and 3 rounds: 260 points, level 3.
+	await page.request.post(`/api/children/${id}/records`, {
+		headers,
+		data: { device: crypto.randomUUID(), records: { "gobble.goes": 3, "gobble.best": 1200 } },
+	});
+	await page.goto(`/play/${id}/profile`);
+	await expect(page.getByText("Level 3", { exact: true })).toBeVisible();
+	await expect(page.getByText("190 to level 4")).toBeVisible();
+	await page.getByRole("button", { name: "Frames and titles, 2 new" }).click();
+	const sheet = page.getByRole("dialog", { name: "Frames and titles" });
+	await expect(sheet.getByRole("button", { name: /^Ocean/ })).toBeDisabled();
+	await sheet.getByRole("button", { name: /^Bubblegum/ }).click();
+	await expect(sheet.getByRole("button", { name: /^Bubblegum/ })).toHaveAttribute("aria-pressed", "true");
+	await sheet.getByRole("button", { name: /^Explorer/ }).click();
+	await sheet.getByRole("button", { name: "Close" }).click();
+	await expect(page.getByRole("region", { name: "About you" }).getByText("Explorer")).toBeVisible();
+
+	// Saved: the picker shows it after loading everything again, and only on this kid.
+	await expect
+		.poll(async () => (await (await page.request.get("/api/children")).json())[0])
+		.toMatchObject({ frame: "bubblegum", title: "explorer" });
+	await page.goto("/profiles");
+	await expect(page.locator(".kid-sticker[data-frame='bubblegum']")).toHaveCount(1);
+	await expect(page.locator(".kid-sticker")).toHaveCount(2);
 });

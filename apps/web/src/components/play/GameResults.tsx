@@ -11,6 +11,7 @@ import { useQuests } from "#/lib/quests.ts";
 import type { Finished } from "#/lib/records.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 import { type GameId, markPlayed } from "#/lib/wall.ts";
+import { LevelGain } from "./Level.tsx";
 import { Tickets } from "./PlayBits.tsx";
 import { QuestsDone } from "./QuestsDone.tsx";
 import { TrophyIcon } from "./Trophies.tsx";
@@ -74,6 +75,7 @@ export function GameResults({
 					<TrophyIcon id={t.id} className="size-4 shrink-0" /> New trophy: {t.label}
 				</p>
 			))}
+			<LevelGain gain={finished.level} />
 			<QuestsDone quests={finished.quests} />
 			{more}
 			<NextGame childId={childId} from={game} />

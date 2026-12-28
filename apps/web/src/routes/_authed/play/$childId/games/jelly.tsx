@@ -180,8 +180,9 @@ function JellyScreen() {
 			setFinished(played(child.id, { game: "jelly", rows: g.lines, score: g.score }, free.current));
 			const was = readNumber(bestKey(child.id));
 			setNewBest(g.score > was);
+			// The account's best may have come in from another device since the game opened.
+			setBest(Math.max(was, g.score));
 			if (g.score > was) {
-				setBest(g.score);
 				try {
 					localStorage.setItem(bestKey(child.id), String(g.score));
 				} catch {}

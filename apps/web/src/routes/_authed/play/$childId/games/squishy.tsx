@@ -36,8 +36,8 @@ function Squishy() {
 				if (!signal.aborted)
 					setControls(
 						mountStudio(node, signal, `jade.squishy.recipe.${childId}`, setCanUndo, (did) => {
-							const trophies = record(childId, { [`squishy.${did}`]: 1 });
-							if (trophies.length > 0) setMessage(newsOf({ quests: [], trophies }));
+							const news = newsOf(record(childId, { [`squishy.${did}`]: 1 }));
+							if (news) setMessage(news);
 						}),
 					);
 			})

@@ -3,10 +3,11 @@ import { characterName } from "@jade/core/roxy";
 import { KidTile } from "@jade/ui/components/kid-tile";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Flame, Heart, Shirt, Star, Trophy } from "lucide-react";
-import { useEffect, useState } from "react";
-import { BadgeSheet } from "#/components/home/HomeSheets.tsx";
+import { ArrowLeft, Flame, Heart, Shirt, Sparkle, Star, Trophy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BadgeSheet, Sheet } from "#/components/home/HomeSheets.tsx";
 import { TileArt } from "#/components/home/TileArt.tsx";
+import { LevelBar, titleOf, WearPicker } from "#/components/play/Level.tsx";
 import { TrophyRow } from "#/components/play/Trophies.tsx";
 import { useChild } from "#/lib/child.ts";
 import { boxesOf, raise } from "#/lib/curtain.ts";
@@ -35,17 +36,19 @@ function Profile() {
 	const { data: play } = useQuery(playQuery(child.id));
 	const look = roxy && shownLook(child.id, roxy);
 	const name = characterName(look);
-	const { records, fresh } = useRecords(child.id);
+	const { records, level, fresh, freshRewards } = useRecords(child.id);
+	const wear = useRef<HTMLDialogElement>(null);
 	// What was new on opening the page stays marked while it's open; looking at it is what makes it seen.
 	const [news, setNews] = useState<ReadonlySet<string>>(new Set());
 	useEffect(() => {
-		if (fresh.length === 0) return;
-		setNews((was) => new Set([...was, ...fresh.map((t) => t.id)]));
+		if (fresh.length + freshRewards.length === 0) return;
+		setNews((was) => new Set([...was, ...fresh.map((t) => t.id), ...freshRewards.map((r) => `${r.kind}:${r.id}`)]));
 		seeTrophies(child.id);
-	}, [fresh, child.id]);
+	}, [fresh, freshRewards, child.id]);
 
 	const [order] = useState(() => tileOrder(child.id).filter(isGame));
 	const earned = TROPHIES.filter((t) => trophyEarned(t, records)).length;
+	const newWear = [...news].filter((n) => n.includes(":")).length;
 	const favorite = favoriteGame(records);
 	const open = !play || play.open;
 	const stars = progress?.stats.totalStars ?? 0;
@@ -86,17 +89,18 @@ function Profile() {
 					<div className="grid gap-4 p-5">
 						<div className="flex min-w-0 items-center gap-3">
 							<span aria-hidden className="shrink-0">
-								<KidTile name={child.name} avatar={child.avatar} size={56} />
+								<KidTile name={child.name} avatar={child.avatar} frame={child.frame} size={56} />
 							</span>
-							<h1 className="min-w-0 font-display text-3xl font-semibold break-words">{child.name}</h1>
+							<div className="min-w-0">
+								<h1 className="font-display text-3xl font-semibold break-words">{child.name}</h1>
+								{titleOf(child.title) && <p className="font-medium text-page-muted">{titleOf(child.title)}</p>}
+							</div>
 						</div>
+						<LevelBar level={level} />
 						<div>
 							<p className="flex items-center gap-2 font-semibold tabular-nums">
 								<Trophy className="size-5 shrink-0" aria-hidden /> {earned} of {TROPHIES.length} trophies
 							</p>
-							<span className="mt-2 block h-2.5 overflow-hidden rounded-full bg-page-line" aria-hidden>
-								<span className="block h-full rounded-full bg-brand" style={{ width: `${(earned / TROPHIES.length) * 100}%` }} />
-							</span>
 						</div>
 						{favorite && (
 							<p className="flex items-center gap-2">
@@ -106,6 +110,19 @@ function Profile() {
 								</span>
 							</p>
 						)}
+						<button
+							type="button"
+							className="key relative w-full"
+							onClick={() => wear.current?.showModal()}
+							aria-label={`Frames and titles${newWear ? `, ${newWear} new` : ""}`}
+						>
+							<Sparkle className="size-5" aria-hidden /> Frames and titles
+							{newWear > 0 && (
+								<span className="key-count" aria-hidden>
+									{newWear}
+								</span>
+							)}
+						</button>
 						{open && (
 							<Link to={GAMES.roxy.to} params={{ childId: child.id }} className="key w-full" onClick={() => raise("roxy")}>
 								<Shirt className="size-5" aria-hidden /> Change {name}’s look
@@ -162,6 +179,10 @@ function Profile() {
 					)}
 				</div>
 			</div>
+
+			<Sheet sheetRef={wear} title="Frames and titles">
+				<WearPicker child={child} level={level.level} fresh={news} />
+			</Sheet>
 		</main>
 	);
 }

@@ -47,4 +47,17 @@ describe("play records", () => {
 		expect((await send(laptop, { "jelly.rows": -1 })).status).toBe(400);
 		expect((await send(laptop, { "jelly.rows": 1 }, await signUp())).status).toBe(404);
 	});
+
+	it("keeps the frame and title a kid picked, apart from everything else about them", async () => {
+		const { cookie, id } = await kid();
+		const patch = (json: object) => call(`/api/children/${id}`, { method: "PATCH", cookie, json });
+		expect(await (await patch({ frame: "ocean", title: "explorer" })).json()).toMatchObject({
+			name: "Jade",
+			frame: "ocean",
+			title: "explorer",
+		});
+		expect(await (await patch({ name: "Ivy" })).json()).toMatchObject({ name: "Ivy", frame: "ocean", title: "explorer" });
+		expect(await (await patch({ frame: null })).json()).toMatchObject({ frame: null, title: "explorer" });
+		expect((await patch({ frame: "gold" })).status).toBe(400);
+	});
 });

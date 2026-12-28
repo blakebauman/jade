@@ -163,8 +163,9 @@ function GobbleScreen() {
 			setFinished(played(child.id, { game: "gobble", score: me.score, ate: ate.current, holes: me.gobbles }, free.current));
 			const was = readBest(child.id);
 			setNewBest(me.score > was);
+			// The account's best may have come in from another device since the game opened.
+			setBest(Math.max(was, me.score));
 			if (me.score > was) {
-				setBest(me.score);
 				try {
 					localStorage.setItem(bestKey(child.id), String(me.score));
 				} catch {}

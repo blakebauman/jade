@@ -88,7 +88,8 @@ function Home() {
 	const locked = !!play && !play.open;
 	const params = { childId: child.id };
 
-	const { records, fresh } = useRecords(child.id);
+	const { records, fresh, freshRewards, level } = useRecords(child.id);
+	const news = fresh.length + freshRewards.length;
 	const [order] = useState(() => tileOrder(child.id));
 
 	const holiday = roxy?.holidays[0];
@@ -302,13 +303,16 @@ function Home() {
 					to="/play/$childId/profile"
 					params={params}
 					className="home-kid"
-					aria-label={`${child.name}: your page and trophies${fresh.length ? `, ${fresh.length} new` : ""}`}
+					aria-label={`${child.name}, level ${level.level}: your page and trophies${news ? `, ${news} new` : ""}`}
 				>
 					<span aria-hidden className="relative shrink-0">
-						<KidTile name={child.name} avatar={child.avatar} size={44} />
-						{fresh.length > 0 && <span className="key-count">{fresh.length}</span>}
+						<KidTile name={child.name} avatar={child.avatar} frame={child.frame} size={44} />
+						{news > 0 && <span className="key-count z-10">{news}</span>}
 					</span>
-					<span className="truncate font-display text-2xl font-semibold">{child.name}</span>
+					<span className="min-w-0 leading-tight">
+						<span className="block truncate font-display text-2xl font-semibold">{child.name}</span>
+						<span className="block truncate text-sm font-medium text-page-muted tabular-nums">Level {level.level}</span>
+					</span>
 					<ChevronRight className="size-5 shrink-0 text-page-muted" aria-hidden />
 				</Link>
 				<span className="max-md:hidden">

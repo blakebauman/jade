@@ -43,7 +43,7 @@ import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
 import { questEvent } from "#/lib/quests.ts";
-import { NOTHING, newsOf, record } from "#/lib/records.ts";
+import { newsOf, record } from "#/lib/records.ts";
 
 const scene = () => import("#/components/woods/WoodsScene.tsx");
 // three.js only loads on game screens.
@@ -279,8 +279,8 @@ function WoodsScreen() {
 			if (counted.current !== world.stats) {
 				counted.current = world.stats;
 				const { nights, rescued, placed } = world.stats;
-				const trophies = record(child.id, { "woods.nights": nights, "woods.rescued": rescued, "woods.built": placed });
-				if (trophies.length > 0) say(newsOf({ ...NOTHING, trophies }), 4500);
+				const news = newsOf(record(child.id, { "woods.nights": nights, "woods.rescued": rescued, "woods.built": placed }));
+				if (news) say(news, 4500);
 			}
 			setHud((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
 		}, 250);

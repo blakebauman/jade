@@ -48,7 +48,7 @@ function Profiles() {
 									className="user-pick group flex flex-col items-center gap-4 rounded-3xl p-2"
 								>
 									<span className="user-pick-ring">
-										<KidTile name={k.name} avatar={k.avatar} size={136} />
+										<KidTile name={k.name} avatar={k.avatar} frame={k.frame} size={136} />
 									</span>
 									<span className="font-display text-2xl font-medium text-page-ink">{k.name}</span>
 								</Link>

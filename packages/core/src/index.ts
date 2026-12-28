@@ -1,5 +1,6 @@
 export * from "./grade.ts";
 export * from "./havoc.ts";
+export * from "./level.ts";
 export * from "./normalize.ts";
 export * from "./play.ts";
 export * from "./quests.ts";

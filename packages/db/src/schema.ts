@@ -105,6 +105,9 @@ export const children = sqliteTable(
 			.references(() => user.id, { onDelete: "cascade" }),
 		name: text("name").notNull(),
 		avatar: text("avatar").notNull(),
+		/** What the kid picked from what their level has opened (`FRAMES` and `TITLES` in @jade/core). */
+		frame: text("frame"),
+		title: text("title"),
 		grade: integer("grade"),
 		settingsJson: text("settings_json").notNull().default("{}"),
 		createdAt,

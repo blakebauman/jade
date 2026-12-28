@@ -38,7 +38,16 @@ export function failure(err: unknown, what: string) {
 	return `Couldn’t ${what}. Check the connection and try again.`;
 }
 
-export type Child = { id: string; name: string; avatar: string; grade: number | null; settings: ChildSettings };
+export type Child = {
+	id: string;
+	name: string;
+	avatar: string;
+	/** Missing from kids cached before there were levels. */
+	frame?: string | null;
+	title?: string | null;
+	grade: number | null;
+	settings: ChildSettings;
+};
 export type ListSummary = {
 	id: string;
 	name: string;
