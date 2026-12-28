@@ -12,7 +12,7 @@ async function signUp(page: Page, name: string) {
 
 /**
  * There's no way to become an admin from the app; it's set in D1 by hand. Here that's done through the dev server's
- * own local explorer API, not `wrangler d1 execute`: a second process writing the same SQLite file locks it
+ * own local explorer API, not `cf d1 raw --local`: a second process writing the same SQLite file locks it
  * (SQLITE_BUSY) and can fail the dev server's own queries mid-test.
  */
 async function promote(page: Page, email: string) {

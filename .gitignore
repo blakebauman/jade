@@ -5,6 +5,7 @@ dist
 dev-dist
 .tanstack
 .wrangler
+.cloudflare
 .dev.vars
 .dev.vars.local
 .env

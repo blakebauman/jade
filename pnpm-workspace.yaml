@@ -18,7 +18,8 @@ catalog:
 
   # cloudflare
   wrangler: ^4.177.0
-  "@cloudflare/vite-plugin": ^1.72.4
+  "@cloudflare/vite-plugin": ^2.2.3
+  cf: ^1.4.0
   "@cloudflare/vitest-plugin": ^1.13.2
   "@cloudflare/workers-types": ^5.20261223.1
 
