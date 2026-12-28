@@ -1,4 +1,4 @@
-import { MAX_TICKETS_PER_GO, type Quest } from "@jade/core";
+import { MAX_TICKETS_PER_GO } from "@jade/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Pause, Play, Trophy } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,7 +26,7 @@ import { useDrive } from "#/components/roxy/world/useDrive.ts";
 import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
-import { questEvent } from "#/lib/quests.ts";
+import { type Finished, NOTHING, played } from "#/lib/records.ts";
 
 const scene = () => import("#/components/gobble/GobbleScene.tsx");
 // three.js only loads on game screens.
@@ -97,7 +97,7 @@ function GobbleScreen() {
 	/** Tickets this round paid (the server pays each round once, at most 30, and nothing while games are Free). */
 	const [earned, setEarned] = useState(0);
 	/** Daily quests this round finished, and what the player gobbled toward them. */
-	const [questsDone, setQuestsDone] = useState<Quest[]>([]);
+	const [finished, setFinished] = useState<Finished>(NOTHING);
 	const ate = useRef<Record<string, number>>({});
 	const [frozen, setFrozen] = useState(false);
 	const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -160,7 +160,7 @@ function GobbleScreen() {
 			setEarned(tickets);
 			// Kept on the device and sent now, or when back online.
 			if (tickets > 0) void earnTickets(child.id, `gobble:${seed}`, tickets);
-			setQuestsDone(questEvent(child.id, { game: "gobble", score: me.score, ate: ate.current, holes: me.gobbles }, free.current));
+			setFinished(played(child.id, { game: "gobble", score: me.score, ate: ate.current, holes: me.gobbles }, free.current));
 			const was = readBest(child.id);
 			setNewBest(me.score > was);
 			if (me.score > was) {
@@ -214,7 +214,7 @@ function GobbleScreen() {
 		lastPip.current = -1;
 		setMessage(null);
 		ate.current = {};
-		setQuestsDone([]);
+		setFinished(NOTHING);
 		if (phase !== "ready") {
 			const s = Math.floor(Math.random() * 1e9);
 			const g = newGame(s, child.name);
@@ -530,7 +530,7 @@ function GobbleScreen() {
 							best={best}
 							newBest={newBest}
 							earned={earned}
-							quests={questsDone}
+							finished={finished}
 							more={
 								<ol className="mt-3 space-y-0.5 text-left text-sm">
 									{hud.board.slice(0, 5).map((b) => (

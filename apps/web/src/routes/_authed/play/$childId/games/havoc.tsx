@@ -11,6 +11,7 @@ import { GameScreen } from "#/components/roxy/GameScreen.tsx";
 import { useMuted } from "#/lib/gameSound.ts";
 import { scoredChaos } from "#/lib/havoc.ts";
 import { useGamesFree, usePlayClockValue } from "#/lib/play.ts";
+import { newsOf } from "#/lib/records.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/havoc")({ component: Havoc });
 
@@ -42,10 +43,10 @@ function Havoc() {
 		let chain = 0;
 		const count = () => {
 			if (points === 0) return;
-			const { quests, tickets } = scoredChaos(childId, points, chain, free.current);
+			const { tickets, ...finished } = scoredChaos(childId, points, chain, free.current);
 			points = chain = 0;
-			const news = [...quests.map((q) => `Quest done: ${q.label}`), ...(tickets > 0 ? [`${tickets} tickets for today’s chaos!`] : [])];
-			if (news.length > 0) setMessage(news.join(" · "));
+			const news = [newsOf(finished), ...(tickets > 0 ? [`${tickets} tickets for today’s chaos!`] : [])];
+			if (news.some(Boolean)) setMessage(news.filter(Boolean).join(" "));
 		};
 		const timer = setInterval(count, COUNT_MS);
 		void import("@jade/lab")

@@ -1,6 +1,6 @@
 import type { Quest } from "@jade/core";
 import { withName } from "@jade/core/roxy";
-import { type GameId, isGame, tileOrder } from "./wall.ts";
+import { GAME_IDS, type GameId, isGame, tileOrder } from "./wall.ts";
 
 /** Every game's name and where it lives. Roxy's two say the name the kid gave their character (`gameName`). */
 export const GAMES = {
@@ -17,6 +17,13 @@ export const gameName = (id: GameId, roxyName: string) => withName(GAMES[id].nam
 
 /** The game a quest is played in: the studio's is Roxy's. */
 export const questGame = (q: Quest): GameId => (q.game === "studio" ? "roxy" : q.game);
+
+/** The game a page belongs to: her town and its places are the town, and her studio, looks and home are Roxy. */
+export function gameAt(path: string): GameId | null {
+	const [, game, room] = path.match(/\/games\/([a-z]+)(?:\/([a-z]+))?/) ?? [];
+	if (game === "roxy" && (room === "town" || room === "place")) return "town";
+	return GAME_IDS.find((id) => id === game) ?? null;
+}
 
 /** Another game to try after `from`: one with a quest still to do today, else the one played longest ago. */
 export function nextUp(childId: string, from: GameId, todo: readonly Quest[]): { id: GameId; quest?: Quest } {

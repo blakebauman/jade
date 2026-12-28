@@ -1,4 +1,4 @@
-import { MAX_TICKETS_PER_GO, type Quest } from "@jade/core";
+import { MAX_TICKETS_PER_GO } from "@jade/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, Pause, Play, RotateCw, Trophy } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +28,7 @@ import { GameScreen, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree, usePlayClockValue } from "#/lib/play.ts";
-import { questEvent } from "#/lib/quests.ts";
+import { type Finished, NOTHING, played } from "#/lib/records.ts";
 
 const scene = () => import("#/components/jelly/JellyScene.tsx");
 // three.js only loads on game screens.
@@ -104,7 +104,7 @@ function JellyScreen() {
 	/** Tickets this game paid (the server pays each game once, at most 30, and nothing while games are Free). */
 	const [earned, setEarned] = useState(0);
 	/** Daily quests this game finished. */
-	const [questsDone, setQuestsDone] = useState<Quest[]>([]);
+	const [finished, setFinished] = useState<Finished>(NOTHING);
 	const [frozen, setFrozen] = useState(false);
 	const [backend, setBackend] = useState<Backend | null>(null);
 	const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -177,7 +177,7 @@ function JellyScreen() {
 			const tickets = free.current ? 0 : Math.min(MAX_TICKETS_PER_GO, g.lines);
 			setEarned(tickets);
 			if (tickets > 0) void earnTickets(child.id, `jelly:${seed}`, tickets);
-			setQuestsDone(questEvent(child.id, { game: "jelly", rows: g.lines, score: g.score }, free.current));
+			setFinished(played(child.id, { game: "jelly", rows: g.lines, score: g.score }, free.current));
 			const was = readNumber(bestKey(child.id));
 			setNewBest(g.score > was);
 			if (g.score > was) {
@@ -695,7 +695,7 @@ function JellyScreen() {
 							best={best}
 							newBest={newBest}
 							earned={earned}
-							quests={questsDone}
+							finished={finished}
 						>
 							You popped <span className="font-semibold tabular-nums">{hud.lines}</span> {hud.lines === 1 ? "row" : "rows"}
 							{hud.level > START_LEVELS[speed] && <>, up to level {hud.level}</>}.

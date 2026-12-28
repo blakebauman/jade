@@ -8,3 +8,4 @@ export * from "./srs.ts";
 export * from "./stars.ts";
 export * from "./streak.ts";
 export * from "./syllables.ts";
+export * from "./trophies.ts";

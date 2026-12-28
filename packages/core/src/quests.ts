@@ -19,7 +19,7 @@ export type QuestEvent =
 	/** Campfire Woods reports each thing done as it happens. */
 	| { game: "woods"; did: "dug" | "built" | "fed" | "rescued" | "crafted"; n: number }
 	/** Phoenix DJ Party reports a set as it ends: how often the Phoenix rose, the best streak, requests met, flames. */
-	| { game: "phoenix"; rises: number; streak: number; requests: number; flames: number }
+	| { game: "phoenix"; score: number; rises: number; streak: number; requests: number; flames: number }
 	/** Havoc Lab reports chaos points as they're scored, and the combo they were scored at. */
 	| { game: "havoc"; points: number; combo: number };
 

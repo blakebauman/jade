@@ -1,4 +1,4 @@
-import { type Quest, questDone } from "@jade/core";
+import { questDone } from "@jade/core";
 import { characterName, withName } from "@jade/core/roxy";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -8,10 +8,12 @@ import { TileArt } from "#/components/home/TileArt.tsx";
 import { boxesOf, raise } from "#/lib/curtain.ts";
 import { GAMES, gameName, nextUp } from "#/lib/games.ts";
 import { useQuests } from "#/lib/quests.ts";
+import type { Finished } from "#/lib/records.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 import { type GameId, markPlayed } from "#/lib/wall.ts";
 import { Tickets } from "./PlayBits.tsx";
 import { QuestsDone } from "./QuestsDone.tsx";
+import { TrophyIcon } from "./Trophies.tsx";
 
 /** How a go ended, the same in every game with rounds: the score and best, what it paid, and another game to try. */
 export function GameResults({
@@ -23,7 +25,7 @@ export function GameResults({
 	best,
 	newBest,
 	earned,
-	quests,
+	finished,
 	children,
 	more,
 }: {
@@ -37,8 +39,8 @@ export function GameResults({
 	newBest: boolean;
 	/** Tickets this go paid. */
 	earned: number;
-	/** Daily quests this go finished. */
-	quests: Quest[];
+	/** Daily quests and trophies this go finished. */
+	finished: Finished;
 	/** What happened, in a line or two. */
 	children: ReactNode;
 	/** Anything only this game shows, such as a leaderboard. */
@@ -67,7 +69,12 @@ export function GameResults({
 					<Tickets count={earned} />
 				</p>
 			)}
-			<QuestsDone quests={quests} />
+			{finished.trophies.map((t) => (
+				<p key={t.id} className="mx-auto mt-3 flex w-fit items-center gap-2 foil px-3 py-1.5 text-sm font-semibold">
+					<TrophyIcon id={t.id} className="size-4 shrink-0" /> New trophy: {t.label}
+				</p>
+			))}
+			<QuestsDone quests={finished.quests} />
 			{more}
 			<NextGame childId={childId} from={game} />
 		</section>

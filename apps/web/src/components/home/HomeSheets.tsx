@@ -12,9 +12,9 @@ const hint = (id: string) => BADGES.find((d) => d.id === id)?.hint;
 const TILT = [-5, 4, -3, 6, -4, 3, -6, 4];
 
 /** The badge sheet: every badge has its place, earned ones stuck down, the rest a dim disc saying how to earn it. */
-export function BadgeSheet({ badges }: { badges: Progress["badges"] }) {
+export function BadgeSheet({ badges, wide }: { badges: Progress["badges"] /** On a page, not in a sheet. */; wide?: boolean }) {
 	return (
-		<ul className="grid grid-cols-3 gap-x-3 gap-y-5">
+		<ul className={`grid grid-cols-3 gap-x-3 gap-y-5 ${wide ? "sm:grid-cols-4 xl:grid-cols-6" : ""}`}>
 			{badges.map((b, i) => (
 				<li key={b.id} className="flex flex-col items-center gap-2 text-center">
 					{b.earned ? (

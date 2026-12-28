@@ -109,6 +109,8 @@ test("locked items cost tickets, stars too once a parent links them, and an exac
 	// Theo's look, saved by Theo, then Ava tries the very same one. Leave the studio first so no autosave of Ava's
 	// own look lands after it.
 	await page.goto(`/play/${ava}`);
+	// The home has finished opening, so nothing it does cuts into the next page.
+	await expect(page.getByRole("list", { name: "Games" })).toBeVisible();
 	await page.evaluate((id) => localStorage.removeItem(`jade.roxy.${id}`), ava);
 	const theoLook = (await (await page.request.get(`/api/children/${theo}/roxy`)).json()).current;
 	await page.request.post(`/api/children/${theo}/roxy/looks`, { headers: h, data: { name: "Mine", look: theoLook } });
