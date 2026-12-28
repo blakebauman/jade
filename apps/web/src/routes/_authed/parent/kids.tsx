@@ -344,6 +344,10 @@ function LearnAndPlay({ child }: { child: Child }) {
 	const qc = useQueryClient();
 	const { data } = useQuery(playQuery(child.id));
 	const ids = { goal: useId() };
+	const gift = useMutation({
+		mutationFn: (time: Parameters<typeof playApi.giftTime>[1]) => playApi.giftTime(child.id, time),
+		onSuccess: (status) => qc.setQueryData(playQuery(child.id).queryKey, status),
+	});
 	const [savedAt, setSavedAt] = useState(0);
 	const [kept, setKept] = useState(0);
 	const save = useMutation({
@@ -371,6 +375,7 @@ function LearnAndPlay({ child }: { child: Child }) {
 	if (!data) return null;
 	const s = data.settings;
 	const set = (patch: Partial<PlaySettings>) => {
+		gift.reset();
 		setKept(0);
 		save.mutate({ ...s, ...patch });
 	};
@@ -389,7 +394,7 @@ function LearnAndPlay({ child }: { child: Child }) {
 				below.
 			</p>
 
-			<fieldset className="space-y-2">
+			<fieldset disabled={save.isPending || gift.isPending} className="space-y-2">
 				<legend className="text-sm font-medium">Things in games</legend>
 				<div className="flex flex-wrap gap-2">
 					<button
@@ -417,7 +422,7 @@ function LearnAndPlay({ child }: { child: Child }) {
 				)}
 			</fieldset>
 
-			<fieldset className="space-y-3 border-t border-page-line/50 pt-4">
+			<fieldset disabled={save.isPending || gift.isPending} className="space-y-3 border-t border-page-line/50 pt-4">
 				<legend className="sr-only">Link games to learning</legend>
 				<p className="text-sm font-medium">Link games to learning</p>
 				<label className="flex min-h-11 cursor-pointer items-start gap-3">
@@ -473,7 +478,33 @@ function LearnAndPlay({ child }: { child: Child }) {
 						<span className="block text-page-muted">A game that’s under way finishes first, and nothing is lost.</span>
 					</span>
 				</label>
-				{today && <p className="text-sm text-page-muted tabular-nums">{today}</p>}
+				<div className="space-y-2 border-t border-page-line/50 pt-3">
+					<p className="text-sm text-page-muted tabular-nums">
+						{today ?? `${child.name} can play anytime, with no practice goal or timer.`}
+					</p>
+					{today && (
+						<div className="flex flex-wrap gap-2">
+							{s.timeCosts && (
+								<button type="button" className="key" onClick={() => gift.mutate(data.time)}>
+									<Gift className="size-5" aria-hidden />
+									Give {TIME_BLOCK.minutes} minutes without stars
+								</button>
+							)}
+							<button type="button" className="key" onClick={() => set({ practiceFirst: false, timeCosts: false })}>
+								Turn off practice goal and timer
+							</button>
+						</div>
+					)}
+					{gift.isPending && <p role="status">Adding time…</p>}
+					{gift.isSuccess && (
+						<p role="status" className="text-sm">
+							{gift.data.granted
+								? `Added ${TIME_BLOCK.minutes} minutes. ${s.practiceFirst ? "The practice goal still applies." : ""}`
+								: "The time balance changed. Check the new total before adding more."}
+						</p>
+					)}
+					{gift.isError && <Problem>{failure(gift.error, "add play time")}</Problem>}
+				</div>
 			</fieldset>
 		</Group>
 	);

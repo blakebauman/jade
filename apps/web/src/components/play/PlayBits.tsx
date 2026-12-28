@@ -103,7 +103,7 @@ function useBuyTime(childId: string) {
 export function MoreTime({ childId, status }: { childId: string; status: PlayStatus }) {
 	const online = useOnline();
 	const { buy, busy, problem } = useBuyTime(childId);
-	if (!status.settings.timeCosts || status.settings.free) return null;
+	if (!status.settings.timeCosts) return null;
 	const afford = status.wallet.stars >= TIME_BLOCK.stars;
 	return (
 		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">

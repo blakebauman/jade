@@ -50,22 +50,24 @@ function DemoRow() {
 	);
 }
 
-/** The home shelf as a kid sees it, lit on a game: real art from each game, one tile with words waiting. */
-const DEMO: { name: string; art: React.ReactNode; count?: number }[] = [
+/** The home shelf as a kid sees it, lit on a game: real art from each game, games only. */
+const DEMO: { name: string; art: React.ReactNode }[] = [
 	{
-		name: "Gobble Town",
-		art: <img src="/tiles/gobble.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
+		name: "Havoc Lab",
+		art: <img src="/tiles/havoc.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
 	},
 	{
-		name: "Spelling",
-		art: <img src="/tiles/spelling.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
-		count: 6,
+		name: "Roxy’s town",
+		art: <img src="/tiles/town.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
 	},
 	{
 		name: "Jelly Blocks",
 		art: <img src="/tiles/jelly.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
 	},
-	{ name: "Math", art: <img src="/tiles/math.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" /> },
+	{
+		name: "Campfire Woods",
+		art: <img src="/tiles/woods.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover" />,
+	},
 ];
 
 /** Ends on whole tiles: four across the column (three on a phone), each a quarter of it, the first one lit. */
@@ -79,7 +81,6 @@ function DemoShelf() {
 					</span>
 					<span className="shelf-tile" data-lit={i === 0 || undefined} style={{ "--tile": "100cqi" } as React.CSSProperties}>
 						{t.art}
-						{t.count && <span className="shelf-count">{t.count}</span>}
 					</span>
 				</li>
 			))}
@@ -131,12 +132,10 @@ function Landing() {
 						Sign in
 					</button>
 				</div>
-				<h1 className="text-5xl leading-[1.05] font-semibold text-balance md:text-6xl">
-					Every game your kid loves, plus spelling and math, on one shelf.
-				</h1>
+				<h1 className="text-5xl leading-[1.05] font-semibold text-balance md:text-6xl">A game center of their own.</h1>
 				<p className="max-w-[48ch] text-lg text-pretty text-page-muted">
-					A games portal for 8–11 year olds with practice built in. Roxy, her town, Gobble Town, Jelly Blocks and Campfire Woods sit beside
-					Spelling and Math, the one they played last first, and you decide how play and practice meet.
+					Build wild machines in Havoc Lab, explore Roxy’s town or dig into Campfire Woods. Spelling, Math and Code are there when it’s time
+					to practice.
 				</p>
 				<DemoShelf />
 			</section>
@@ -210,8 +209,8 @@ function Landing() {
 				<div className="space-y-2">
 					<h3 className="text-2xl font-semibold">The games</h3>
 					<p className="text-pretty text-page-muted">
-						Dress Roxy and explore her town, then Gobble Town, Jelly Blocks and Campfire Woods: a block island the family builds on
-						together, with friends you link. Games pay their own tickets, so practice stars stay a record of practice.
+						Run experiments in Havoc Lab, dress Roxy, explore town, play Gobble Town and Jelly Blocks, or build a family island in Campfire
+						Woods. Games pay their own tickets, so practice stars stay a record of practice.
 					</p>
 				</div>
 				<div className="space-y-3">

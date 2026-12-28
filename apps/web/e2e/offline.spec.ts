@@ -37,6 +37,13 @@ test("cold start with no connection; offline sign-out is refused", async ({ page
 	await offlinePage.goto("/");
 	await expect(offlinePage.getByRole("heading", { name: "Who’s playing?" })).toBeVisible({ timeout: 10_000 });
 	await offlinePage.getByRole("link", { name: /Maya/ }).click();
+	await shelfTile(offlinePage, "Havoc Lab").click();
+	await expect(offlinePage.getByRole("button", { name: "Detonate" })).toBeVisible({ timeout: 15000 });
+	await offlinePage.getByRole("button", { name: "Detonate" }).click();
+	await expect
+		.poll(() => offlinePage.evaluate((key) => Number(localStorage.getItem(key)), `jade.havoc.best.${child.id}`))
+		.toBeGreaterThan(0);
+	await offlinePage.getByRole("link", { name: "Back to Games" }).click();
 	await shelfTile(offlinePage, "Math").click();
 	await offlinePage.getByRole("link", { name: "Play" }).first().click();
 	await offlinePage.getByRole("button", { name: "Start" }).click();
