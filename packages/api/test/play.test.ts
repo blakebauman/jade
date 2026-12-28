@@ -75,6 +75,28 @@ describe("learn and play", () => {
 		expect(tomorrow).toMatchObject({ today: { rounds: 0, stars: 0 }, shut: true });
 	});
 
+	it("gives time once per balance, keeps the practice goal and never spends stars", async () => {
+		const { cookie, id, base, status, set } = await kid();
+		const give = (previousMinutes: number, session = cookie) =>
+			call(`${base}/time/gift`, { method: "POST", cookie: session, json: { previousMinutes, day: DAY } });
+		expect(await (await give(0)).json()).toMatchObject({ granted: false });
+		await giveStars(id, 12);
+		await set({ practiceFirst: true, goal: "stars5", timeCosts: true });
+		expect((await give(0, await signUp())).status).toBe(404);
+		expect(await (await give(0)).json()).toMatchObject({
+			granted: true,
+			time: { secondsLeft: 600 },
+			wallet: { stars: 12 },
+			open: false,
+			shut: true,
+		});
+		expect(await (await give(0)).json()).toMatchObject({ granted: false, time: { secondsLeft: 600 } });
+		await round(cookie, id, 2);
+		expect(await status()).toMatchObject({ open: true, today: { stars: 6 } });
+		expect(await (await give(10)).json()).toMatchObject({ granted: true, time: { secondsLeft: 1200 } });
+		await set({ timeCosts: false, practiceFirst: false });
+		expect(await (await give(20)).json()).toMatchObject({ granted: false, time: { secondsLeft: 1200 }, open: true });
+	});
 	it("sells play time for stars, counts it down, and never gives it back", async () => {
 		const { cookie, id, base, status, set } = await kid();
 		const buy = () => call(`${base}/time`, { method: "POST", cookie, json: { day: DAY } });

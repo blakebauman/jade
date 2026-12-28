@@ -57,13 +57,13 @@ export async function stubWords(page: Page) {
  */
 export async function openLanding(page: Page) {
 	await page.goto("/");
-	await page.getByRole("heading", { name: "Every game your kid loves, plus spelling and math, on one shelf." }).waitFor();
+	await page.getByRole("heading", { name: "A game center of their own." }).waitFor();
 }
 
-/** A tile on the home shelf, by its name ("Roxy" doesn't match "Roxy’s town"). */
-export const shelfTile = (page: Page, name: string) =>
+/** A tile on the kid's home, in the wall of games or the Learn row, by its name ("Roxy" doesn't match "Roxy’s town"). */
+export const homeTile = (page: Page, name: string) =>
 	page
-		.getByRole("list", { name: "Games, Spelling, Math and Code" })
+		.getByRole("list", { name: /^(Games|Learn)$/ })
 		.getByRole("button", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(,|$)`) });
 
 /**

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { negativeTouchIds, openLanding, shelfTile } from "./helpers.ts";
+import { homeTile, negativeTouchIds, openLanding } from "./helpers.ts";
 
 async function setup(page: Page) {
 	await openLanding(page);
@@ -107,7 +107,7 @@ test("DJ a set: pick the record asked for, hit notes on the beat, pause, and see
 test("the home shelf has a Phoenix DJ Party tile", async ({ page }) => {
 	const id = await setup(page);
 	await page.goto(`/play/${id}/games`);
-	await shelfTile(page, "Phoenix DJ Party").click();
+	await homeTile(page, "Phoenix DJ Party").click();
 	await expect(page).toHaveURL(new RegExp(`/play/${id}/games/phoenix$`));
 });
 

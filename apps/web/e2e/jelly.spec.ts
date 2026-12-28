@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { negativeTouchIds, openLanding, shelfTile } from "./helpers.ts";
+import { homeTile, negativeTouchIds, openLanding } from "./helpers.ts";
 
 async function setup(page: Page) {
 	await openLanding(page);
@@ -71,7 +71,7 @@ test("play Jelly Blocks: choose a speed, move, turn and drop, pause, and see the
 test("the home shelf has a Jelly Blocks tile", async ({ page }) => {
 	const id = await setup(page);
 	await page.goto(`/play/${id}/games`);
-	await shelfTile(page, "Jelly Blocks").click();
+	await homeTile(page, "Jelly Blocks").click();
 	await expect(page).toHaveURL(new RegExp(`/play/${id}/games/jelly$`));
 });
 

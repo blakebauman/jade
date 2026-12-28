@@ -1,7 +1,7 @@
 import { DEFAULT_PIN_RELOCK_MINUTES } from "@jade/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { Lock, Users } from "lucide-react";
+import { Gamepad2, Lock, Users } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
 import { Brand } from "#/components/Brand.tsx";
 import { InstallHint } from "#/components/InstallHint.tsx";
@@ -10,7 +10,7 @@ import { Problem } from "#/components/Problem.tsx";
 import { SignOut } from "#/components/SignOut.tsx";
 import { ApiError, api } from "#/lib/api.ts";
 import { isParentUnlocked, lockParent, unlockParent } from "#/lib/parentLock.ts";
-import { parentQuery } from "#/lib/queries.ts";
+import { childrenQuery, parentQuery } from "#/lib/queries.ts";
 
 export const Route = createFileRoute("/_authed/parent")({ component: ParentLayout });
 
@@ -22,6 +22,12 @@ const PIN_ERRORS = {
 	offline: "Couldn’t check that. Check the connection and try again.",
 } as const;
 
+/** The way out goes through the kid picker, which sends a family with one kid on to that kid's games: it says which. */
+function useWayOut() {
+	const { data: kids } = useQuery(childrenQuery);
+	return kids?.length === 1 ? { label: "Back to games", Icon: Gamepad2 } : { label: "Who’s playing?", Icon: Users };
+}
+
 /**
  * The PIN gate never strands anyone: a forgotten PIN gives way to the account password (then Settings, to choose a new
  * PIN), and signing out works from here too.
@@ -31,6 +37,7 @@ function PinGate({ onUnlock }: { onUnlock: (forgotPin: boolean) => void }) {
 	const [checking, setChecking] = useState(false);
 	const [usePassword, setUsePassword] = useState(false);
 	const id = useId();
+	const out = useWayOut();
 	async function submit(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const form = e.currentTarget;
@@ -113,7 +120,7 @@ function PinGate({ onUnlock }: { onUnlock: (forgotPin: boolean) => void }) {
 				</form>
 				<div className="flex flex-wrap items-start justify-center gap-3">
 					<Link to="/profiles" className="key">
-						<Users className="size-5" aria-hidden /> Who’s playing?
+						<out.Icon className="size-5" aria-hidden /> {out.label}
 					</Link>
 					<SignOut className="flex flex-col items-center" />
 				</div>
@@ -191,6 +198,7 @@ function ParentLayout() {
 	const navigate = useNavigate();
 	const path = useLocation({ select: (l) => l.pathname.replace(/\/$/, "") });
 	const slow = useAfter(600);
+	const out = useWayOut();
 
 	// Fail closed: nothing shows until we know there's no PIN. If that can't be learned (offline, nothing cached), ask for it.
 	if (isPending) return slow ? <Pending /> : null;
@@ -206,7 +214,7 @@ function ParentLayout() {
 	return (
 		<div className="mx-auto min-h-dvh max-w-6xl px-safe-5 pt-safe-0 pb-safe-16 md:px-safe-10">
 			<header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-5 md:py-6">
-				{/* The brand is a mark, not a second way out: the Who’s playing? key is the one exit, the kid side’s own key back. */}
+				{/* The brand is a mark, not a second way out: the key at the end is the one exit. */}
 				<Brand size={22} />
 				<nav
 					className={`order-last grid w-full ${nav.length === 4 ? "grid-cols-4" : "grid-cols-3"} gap-2 sm:order-none sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center`}
@@ -234,10 +242,10 @@ function ParentLayout() {
 				<Link
 					to="/profiles"
 					className="key max-[22.25rem]:order-last sm:ml-3"
-					aria-label={parent?.hasPin ? "Who’s playing? Locks the parent area" : undefined}
+					aria-label={parent?.hasPin ? `${out.label}${out.label.endsWith("?") ? "" : "."} Locks the parent area` : undefined}
 				>
 					<span className="relative inline-flex">
-						<Users className="size-5" aria-hidden />
+						<out.Icon className="size-5" aria-hidden />
 						{parent?.hasPin && (
 							<Lock
 								className="absolute -right-1.5 -bottom-1 size-3.5 rounded-full bg-page-raised p-px text-page-ink"
@@ -246,7 +254,7 @@ function ParentLayout() {
 							/>
 						)}
 					</span>
-					Who’s playing?
+					{out.label}
 				</Link>
 			</header>
 			<main>

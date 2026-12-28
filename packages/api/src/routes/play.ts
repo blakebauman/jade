@@ -51,6 +51,23 @@ export const playRoutes = new Hono<AppEnv>()
 		const kept = before.free && !settings.free ? await keepWhatsUsed(db, child.id) : 0;
 		return c.json({ ...(await status(db, child.id, day ?? today())), kept });
 	})
+	/** A parent gives one block without charging stars. Compare the lifetime total so a retried tap cannot pay twice. */
+	.post(
+		"/time/gift",
+		zValidator("json", z.object({ previousMinutes: z.number().int().nonnegative(), day: daySchema.optional() })),
+		async (c) => {
+			const db = c.var.db;
+			const child = await ownedChild(db, c.var.userId, c.req.param("id")!);
+			const { previousMinutes, day } = c.req.valid("json");
+			const p = schema.childPlay;
+			const updated = await db
+				.update(p)
+				.set({ minutesBought: sql`${p.minutesBought} + ${TIME_BLOCK.minutes}`, updatedAt: new Date() })
+				.where(and(eq(p.childId, child.id), eq(p.timeCosts, true), eq(p.minutesBought, previousMinutes)))
+				.returning({ id: p.childId });
+			return c.json({ ...(await status(db, child.id, day ?? today())), granted: updated.length === 1 });
+		},
+	)
 	/** Buy one block of play time with stars, while the parent has play time cost stars. */
 	.post("/time", zValidator("json", z.object({ day: daySchema.optional() })), async (c) => {
 		const db = c.var.db;

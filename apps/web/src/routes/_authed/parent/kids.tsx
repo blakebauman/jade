@@ -344,6 +344,10 @@ function LearnAndPlay({ child }: { child: Child }) {
 	const qc = useQueryClient();
 	const { data } = useQuery(playQuery(child.id));
 	const ids = { goal: useId() };
+	const gift = useMutation({
+		mutationFn: (time: Parameters<typeof playApi.giftTime>[1]) => playApi.giftTime(child.id, time),
+		onSuccess: (status) => qc.setQueryData(playQuery(child.id).queryKey, status),
+	});
 	const [savedAt, setSavedAt] = useState(0);
 	const [kept, setKept] = useState(0);
 	const save = useMutation({
@@ -371,25 +375,26 @@ function LearnAndPlay({ child }: { child: Child }) {
 	if (!data) return null;
 	const s = data.settings;
 	const set = (patch: Partial<PlaySettings>) => {
+		gift.reset();
 		setKept(0);
 		save.mutate({ ...s, ...patch });
 	};
-	const today =
-		s.practiceFirst || s.timeCosts
-			? [
-					`Today: ${data.today.rounds} ${data.today.rounds === 1 ? "round" : "rounds"}, ${data.today.stars} stars`,
-					...(s.timeCosts ? [`${minutesLeft(data.time.secondsLeft)} min of play time left`] : []),
-				].join(" · ")
-			: null;
+	const limited = s.practiceFirst || s.timeCosts;
+	const today = limited
+		? [
+				`Today: ${data.today.rounds} ${data.today.rounds === 1 ? "round" : "rounds"}, ${data.today.stars} stars`,
+				...(s.timeCosts ? [`${minutesLeft(data.time.secondsLeft)} min of play time left`] : []),
+			].join(" · ")
+		: null;
 
 	return (
 		<Group title="Learn and Play" save={{ status, update: save }}>
 			<p className="max-w-[65ch] text-sm text-page-muted">
-				Games pay {child.name} tickets to spend in games. Stars from Spelling and Math stay a record of practice, unless you link them
+				Games pay {child.name} tickets to spend in games. Stars from Spelling, Math and Code stay a record of practice, unless you link them
 				below.
 			</p>
 
-			<fieldset className="space-y-2">
+			<fieldset disabled={save.isPending || gift.isPending} className="space-y-2">
 				<legend className="text-sm font-medium">Things in games</legend>
 				<div className="flex flex-wrap gap-2">
 					<button
@@ -417,7 +422,7 @@ function LearnAndPlay({ child }: { child: Child }) {
 				)}
 			</fieldset>
 
-			<fieldset className="space-y-3 border-t border-page-line/50 pt-4">
+			<fieldset disabled={save.isPending || gift.isPending} className="space-y-3 border-t border-page-line/50 pt-4">
 				<legend className="sr-only">Link games to learning</legend>
 				<p className="text-sm font-medium">Link games to learning</p>
 				<label className="flex min-h-11 cursor-pointer items-start gap-3">
@@ -433,49 +438,108 @@ function LearnAndPlay({ child }: { child: Child }) {
 						{s.free && <span className="block text-page-muted">Games are free, so there’s nothing to pay for.</span>}
 					</span>
 				</label>
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+			</fieldset>
+
+			<Limits on={limited} summary={limited ? "On" : `Off. ${child.name} can play anytime, with no practice goal or timer.`}>
+				<fieldset disabled={save.isPending || gift.isPending} className="space-y-3">
+					<legend className="sr-only">Limits on play</legend>
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+						<label className="flex min-h-11 cursor-pointer items-start gap-3">
+							<input
+								type="checkbox"
+								className="mt-2.5 size-6 shrink-0 accent-page-ink"
+								checked={s.practiceFirst}
+								onChange={(e) => set({ practiceFirst: e.target.checked })}
+							/>
+							<span className="pt-2 text-sm">Practice first: games open after today’s goal</span>
+						</label>
+						{s.practiceFirst && (
+							<label htmlFor={ids.goal} className="ml-9 flex items-center gap-2 sm:ml-0">
+								<span className="sr-only">Today’s goal</span>
+								<select
+									id={ids.goal}
+									className="field w-auto"
+									value={s.goal}
+									onChange={(e) => set({ goal: e.target.value as PlaySettings["goal"] })}
+								>
+									{PLAY_GOALS.map((g) => (
+										<option key={g} value={g}>
+											{GOAL_LABEL[g]}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
+					</div>
 					<label className="flex min-h-11 cursor-pointer items-start gap-3">
 						<input
 							type="checkbox"
 							className="mt-2.5 size-6 shrink-0 accent-page-ink"
-							checked={s.practiceFirst}
-							onChange={(e) => set({ practiceFirst: e.target.checked })}
+							checked={s.timeCosts}
+							onChange={(e) => set({ timeCosts: e.target.checked })}
 						/>
-						<span className="pt-2 text-sm">Practice first: games open after today’s goal</span>
+						<span className="pt-2 text-sm">
+							Play time costs stars: {TIME_BLOCK.stars} stars for {TIME_BLOCK.minutes} minutes
+							<span className="block text-page-muted">A game that’s under way finishes first, and nothing is lost.</span>
+						</span>
 					</label>
-					{s.practiceFirst && (
-						<label htmlFor={ids.goal} className="ml-9 flex items-center gap-2 sm:ml-0">
-							<span className="sr-only">Today’s goal</span>
-							<select
-								id={ids.goal}
-								className="field w-auto"
-								value={s.goal}
-								onChange={(e) => set({ goal: e.target.value as PlaySettings["goal"] })}
-							>
-								{PLAY_GOALS.map((g) => (
-									<option key={g} value={g}>
-										{GOAL_LABEL[g]}
-									</option>
-								))}
-							</select>
-						</label>
-					)}
-				</div>
-				<label className="flex min-h-11 cursor-pointer items-start gap-3">
-					<input
-						type="checkbox"
-						className="mt-2.5 size-6 shrink-0 accent-page-ink"
-						checked={s.timeCosts}
-						onChange={(e) => set({ timeCosts: e.target.checked })}
-					/>
-					<span className="pt-2 text-sm">
-						Play time costs stars: {TIME_BLOCK.stars} stars for {TIME_BLOCK.minutes} minutes
-						<span className="block text-page-muted">A game that’s under way finishes first, and nothing is lost.</span>
-					</span>
-				</label>
-				{today && <p className="text-sm text-page-muted tabular-nums">{today}</p>}
-			</fieldset>
+					<div className="space-y-2">
+						{today && <p className="text-sm text-page-muted tabular-nums">{today}</p>}
+						{today && (
+							<div className="flex flex-wrap gap-2">
+								{s.timeCosts && (
+									<button type="button" className="key" onClick={() => gift.mutate(data.time)}>
+										<Gift className="size-5" aria-hidden />
+										Give {TIME_BLOCK.minutes} minutes without stars
+									</button>
+								)}
+								<button type="button" className="key" onClick={() => set({ practiceFirst: false, timeCosts: false })}>
+									Turn off practice goal and timer
+								</button>
+							</div>
+						)}
+						{gift.isPending && <p role="status">Adding time…</p>}
+						{gift.isSuccess && (
+							<p role="status" className="text-sm">
+								{gift.data.granted
+									? `Added ${TIME_BLOCK.minutes} minutes. ${s.practiceFirst ? "The practice goal still applies." : ""}`
+									: "The time balance changed. Check the new total before adding more."}
+							</p>
+						)}
+						{gift.isError && <Problem>{failure(gift.error, "add play time")}</Problem>}
+					</div>
+				</fieldset>
+			</Limits>
 		</Group>
+	);
+}
+
+/** Limits on play, put away while they're off, since most families never want them; open from the start when one is on. */
+function Limits({ on, summary, children }: { on: boolean; summary: string; children: ReactNode }) {
+	const [open, setOpen] = useState(on);
+	const id = useId();
+	return (
+		<div className="border-t border-page-line/50 pt-2">
+			<button
+				type="button"
+				className="flex min-h-12 w-full items-center justify-between gap-4 rounded-lg text-left"
+				aria-expanded={open}
+				aria-controls={id}
+				onClick={() => setOpen(!open)}
+			>
+				<span>
+					<span className="block text-sm font-medium">Limits</span>
+					<span className="block text-sm text-page-muted">{summary}</span>
+				</span>
+				<ChevronDown
+					className={`size-5 shrink-0 text-page-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+					aria-hidden
+				/>
+			</button>
+			<div id={id} hidden={!open} className="pt-3">
+				{children}
+			</div>
+		</div>
 	);
 }
 
@@ -772,7 +836,7 @@ function Kids() {
 				);
 			})}
 			{kids.length === 0 && (
-				<p className="max-w-prose text-page-muted">Add each child. They’ll pick their sticker on the “Who’s playing?” screen.</p>
+				<p className="max-w-prose text-page-muted">Add each child. With two or more, they pick their own sticker to play.</p>
 			)}
 			{added && (
 				<p role="status" className="text-lg">

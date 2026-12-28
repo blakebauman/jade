@@ -363,7 +363,7 @@ export const childPlay = sqliteTable("child_play", {
 	free: integer("free", { mode: "boolean" }).notNull().default(false),
 	stars: integer("stars", { mode: "boolean" }).notNull().default(false),
 	practiceFirst: integer("practice_first", { mode: "boolean" }).notNull().default(false),
-	goal: text("goal", { enum: ["round", "stars10", "stars20"] })
+	goal: text("goal", { enum: ["round", "stars5", "stars10", "stars20"] })
 		.notNull()
 		.default("round"),
 	timeCosts: integer("time_costs", { mode: "boolean" }).notNull().default(false),

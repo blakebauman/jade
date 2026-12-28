@@ -11,7 +11,7 @@ import { Tickets } from "./PlayBits.tsx";
 const TILTS = ["-0.6deg", "0.5deg", "-0.4deg"];
 
 /**
- * Today's three quests, in the home shelf's Quests sheet, one row each with its game's tile art. One still to do says
+ * Today's three quests, in the home's Quests sheet, one row each with its game's tile art. One still to do says
  * how far along it is; a finished one is a berry sticker with its tickets to collect (or just "Done" while games are
  * Free). With `onGo`, a row still to do is a button that takes the kid to its game.
  */
@@ -27,7 +27,7 @@ export function QuestBoard({
 	status: PlayStatus;
 	heading?: boolean;
 	onGo?: (quest: Quest) => void;
-	/** The quest's game, as its shelf tile shows it. */
+	/** The quest's game, as its tile on the home shows it. */
 	art?: (quest: Quest) => React.ReactNode;
 }) {
 	const id = useId();
