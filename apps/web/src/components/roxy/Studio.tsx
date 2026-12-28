@@ -292,7 +292,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 			panelKey="studio"
 			scene={
 				<>
-					<Suspense fallback={<GameLoading label="Setting up the stage…" />}>
+					<Suspense fallback={<GameLoading game="roxy" label="Setting up the stage…" />}>
 						<NoWebGL fallback={<RoxyFigure look={shown} title={describe(shown)} className="mx-auto block h-full w-auto py-20" />}>
 							<StudioStage look={shown} label={describe(shown)} />
 						</NoWebGL>

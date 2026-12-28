@@ -435,7 +435,7 @@ function GobbleScreen() {
 					onLostPointerCapture={onPointerEnd}
 				>
 					<NoWebGL>
-						<Suspense fallback={<GameLoading />}>
+						<Suspense fallback={<GameLoading game="gobble" label="Building the town…" />}>
 							<GobbleScene
 								game={game}
 								steer={steerRef}

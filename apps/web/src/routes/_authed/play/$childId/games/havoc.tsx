@@ -177,7 +177,7 @@ function Havoc() {
 							The lab needs WebGL 2. Try another browser or device.
 						</div>
 					) : (
-						!controls && <GameLoading label="Setting up the lab…" />
+						!controls && <GameLoading game="havoc" label="Setting up the lab…" />
 					)}
 				</>
 			}

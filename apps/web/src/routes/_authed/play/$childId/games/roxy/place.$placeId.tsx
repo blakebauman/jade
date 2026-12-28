@@ -183,7 +183,7 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 			reveal={reveal}
 			scene={
 				<NoWebGL onFail={() => setNoScene(true)}>
-					<Suspense fallback={<GameLoading />}>
+					<Suspense fallback={<GameLoading game="town" label="On the way…" />}>
 						<PlaceScene
 							place={place}
 							look={look}

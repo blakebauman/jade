@@ -600,15 +600,6 @@
 	}
 	.hop[data-held="true"] { transform: scale(0.96); }
 	/* Waiting for the 3D: a soft berry Roxy-drop breathing. Reduced motion holds it still (the global rule). */
-	.breathe {
-		width: 2rem;
-		height: 2.4rem;
-		border-radius: 48% 48% 35% 35%;
-		transform-origin: bottom;
-		background: radial-gradient(at 30% 20%, color-mix(in oklab, var(--color-roxy) 35%, white), var(--color-roxy) 55%, color-mix(in oklab, var(--color-roxy) 75%, black));
-		animation: breathe 1.6s ease-in-out infinite;
-	}
-
 	.field {
 		width: 100%;
 		min-height: 3rem;
@@ -839,6 +830,40 @@
 			translate: -50% 0;
 		}
 		.game-logo[data-splash] > .game-logo-art { width: 100%; height: auto; }
+	}
+	/* A game's loading screen: its tile's picture over everything, the logo at its foot. */
+	.curtain { position: fixed; inset: 0; z-index: 50; overflow: hidden; user-select: none; }
+	.curtain[data-lifting] { pointer-events: none; }
+	.curtain-back { position: absolute; inset: 0; background: var(--color-page-deep); }
+	.curtain-art {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 100vmax;
+		height: 100vmax;
+		margin: -50vmax 0 0 -50vmax;
+		overflow: hidden;
+		background-size: cover;
+	}
+	/* The words read on any picture. */
+	.curtain-foot { position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, rgb(12 14 18 / 0.75)); }
+	.curtain-logo {
+		--w: min(78vw, 58vh, 30rem);
+		position: absolute;
+		bottom: calc(max(1.5rem, var(--safe-bottom)) + 3rem);
+		left: calc(50% - var(--w) / 2);
+		width: var(--w);
+		aspect-ratio: 88 / 42;
+	}
+	/* Live lettering is drawn at the foot of a square. */
+	.curtain-logo[data-live] { aspect-ratio: 1; }
+	.curtain-logo > .tile-logo { inset: 0; width: 100%; height: 100%; }
+	.curtain-label {
+		position: absolute;
+		inset: auto 1rem max(1.5rem, var(--safe-bottom));
+		text-align: center;
+		font: 600 1.125rem/1.5 var(--font-display);
+		color: #fff;
 	}
 	/* The pause menu: over the whole game, under the time-up sheet (z-30). */
 	.game-menu-scrim {
@@ -1235,11 +1260,6 @@
 		.phoenix-record:hover { transform: translateY(-3px); }
 	}
 
-}
-
-@keyframes breathe {
-	0%, 100% { transform: scale(1.05, 0.93); }
-	50% { transform: scale(0.96, 1.04); }
 }
 
 @media (prefers-reduced-motion: reduce) {

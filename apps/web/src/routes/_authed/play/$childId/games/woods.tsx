@@ -651,7 +651,7 @@ function WoodsScreen() {
 					style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
 				>
 					<NoWebGL>
-						<Suspense fallback={<GameLoading label="Lighting the campfire…" />}>
+						<Suspense fallback={<GameLoading game="woods" label="Lighting the campfire…" />}>
 							<WoodsScene world={world} controls={controls} running={running} playing={playing && ready} label={sceneLabel(hud)} />
 						</Suspense>
 					</NoWebGL>

@@ -487,7 +487,7 @@ function PhoenixScreen() {
 			scene={
 				<div className="relative size-full select-none">
 					<NoWebGL>
-						<Suspense fallback={<GameLoading />}>
+						<Suspense fallback={<GameLoading game="phoenix" label="Warming up the decks…" />}>
 							<PhoenixScene
 								live={live}
 								look={look}
