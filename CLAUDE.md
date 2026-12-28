@@ -32,8 +32,6 @@ pnpm typecheck           # tsc across packages
 pnpm check               # Biome format + lint (write)
 pnpm db:generate         # Drizzle: schema.ts → new SQL migration in packages/db/migrations
 pnpm db:migrate:local    # Apply migrations to local D1 (kept in apps/web/.cloudflare/state)
-pnpm db:migrate:remote   # Apply to the real D1 database
-pnpm run deploy          # NOT `pnpm deploy`; pnpm's built-in shadows it (same as memoturn)
 pnpm --filter @jade/web cf-typegen   # Regenerate .cloudflare/types after editing cloudflare.config.ts (typecheck and dev do it too)
 ```
 
@@ -387,10 +385,9 @@ Read `PRODUCT.md` (product truth) and `DESIGN.md` (the visual system) before any
 
 Production: **https://jadesworld.app** (Worker `jade`, custom domain). It was first deployed 2026-09-28 as `jade-learning` at jade.bauman.workers.dev and renamed to `jade` the same day, with D1 `jade-learning`, R2 `jade-learning-audio` and the `BETTER_AUTH_SECRET` secret set. On 2026-10-01 the app became **Jade's World** on jadesworld.app; workers.dev is off and `www.jadesworld.app` 301s to the apex through a zone Redirect Rule (the asset layer answers before the Worker, so the redirect can't live in code).
 
-```bash
-pnpm db:migrate:remote   # after adding a migration
-pnpm run deploy          # build + cf deploy --prebuilt; sign in first with `cf auth login` (it doesn't use a Wrangler login)
-```
+**Deploy to production only through GitHub Actions from the current tip of `main`.** Merge the PR first. Confirm that the workflow runs on `refs/heads/main` and that the release commit matches GitHub’s current `main` SHA. Build and publish that commit in the workflow, including any required production migrations.
+
+Never deploy from a local checkout (including local `main`), a feature branch, a PR ref or a tag. Do not bypass GitHub with a direct Cloudflare CLI, API or dashboard deployment. If the workflow is missing, unavailable or fails, stop and report the blocker. Local builds and previews are fine.
 
 - `BETTER_AUTH_URL` is the production origin only in a production build (`mode === "production"` in `cloudflare.config.ts`). Dev and preview take it from `BETTER_AUTH_URL=http://localhost:5190` in `apps/web/.dev.vars`, so keep that line or local sign-in breaks.
 - Only secrets declared with `bindings.secret()` in `cloudflare.config.ts` are read from `.dev.vars`, so declare a new one there. One declared for production must be set on the Worker or the deploy fails.
