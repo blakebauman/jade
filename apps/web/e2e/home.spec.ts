@@ -49,7 +49,7 @@ test("every game is on the wall at once, the one played last first", async ({ pa
 	const { ids } = await family(page, ["Ivy"]);
 	await page.goto(`/play/${ids[0]}`);
 	const games = page.getByRole("list", { name: "Games" }).getByRole("button");
-	await expect(games).toHaveCount(7);
+	await expect(games).toHaveCount(8);
 	await expect(page.getByRole("list", { name: "Learn" }).getByRole("button")).toHaveCount(3);
 	// Nothing runs off the side.
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -68,12 +68,13 @@ test("arrow keys move over the wall in both directions and into Learn", async ({
 		await page.keyboard.press(key);
 		await expect(homeTile(page, tile)).toBeFocused();
 	};
+	await press("ArrowRight", "Squishy Studio");
 	await press("ArrowRight", "Havoc Lab");
-	await press("ArrowRight", "Roxy");
-	await press("ArrowDown", "Roxy’s town");
+	await press("ArrowDown", "Gobble Town");
 	await press("ArrowRight", "Campfire Woods");
-	await press("ArrowUp", "Gobble Town");
-	await press("Home", "Havoc Lab");
+	await press("ArrowUp", "Roxy’s town");
+	await press("Home", "Squishy Studio");
+	await press("ArrowDown", "Roxy");
 	await press("ArrowDown", "Spelling");
 	await press("ArrowRight", "Math");
 	await press("End", "Code");

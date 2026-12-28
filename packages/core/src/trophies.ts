@@ -29,6 +29,9 @@ export const RECORDS = {
 	"woods.nights": "best",
 	"town.visits": "sum",
 	"roxy.tries": "sum",
+	"squishy.made": "sum",
+	"squishy.wears": "sum",
+	"squishy.care": "sum",
 	/** Seconds spent in each game, for the favorite. */
 	"gobble.time": "sum",
 	"jelly.time": "sum",
@@ -37,6 +40,7 @@ export const RECORDS = {
 	"woods.time": "sum",
 	"town.time": "sum",
 	"roxy.time": "sum",
+	"squishy.time": "sum",
 } as const satisfies Record<string, "sum" | "best">;
 
 export type RecordKey = keyof typeof RECORDS;
@@ -45,7 +49,7 @@ export const RECORD_KEYS = Object.keys(RECORDS) as [RecordKey, ...RecordKey[]];
 export type ServerRecordKey = "town.finds" | "roxy.items";
 export type PlayRecords = Partial<Record<RecordKey | ServerRecordKey, number>>;
 
-export const PLAY_GAMES = ["havoc", "roxy", "gobble", "jelly", "town", "woods", "phoenix"] as const;
+export const PLAY_GAMES = ["havoc", "roxy", "gobble", "jelly", "town", "woods", "phoenix", "squishy"] as const;
 export type PlayGame = (typeof PLAY_GAMES)[number];
 
 /** Puts what `more` says on top of `into`: sums added, bests kept. */
@@ -128,6 +132,11 @@ export const TROPHIES: readonly Trophy[] = [
 	{ id: "phoenix-rise", game: "phoenix", label: "Phoenix caller", hint: "Make the Phoenix rise 10 times", key: "phoenix.rises", need: 10 },
 	{ id: "phoenix-streak", game: "phoenix", label: "On the beat", hint: "Hit 50 notes in a row", key: "phoenix.streak", need: 50 },
 	{ id: "phoenix-legend", game: "phoenix", label: "Legendary party", hint: "Finish with all 5 flames", key: "phoenix.flames", need: 5 },
+
+	{ id: "squishy-first", game: "squishy", label: "First squish", hint: "Make a squishy", key: "squishy.made", need: 1 },
+	{ id: "squishy-dress", game: "squishy", label: "Squishy stylist", hint: "Dress squishies up 25 times", key: "squishy.wears", need: 25 },
+	{ id: "squishy-care", game: "squishy", label: "Best buddy", hint: "Feed, wash or play ball 20 times", key: "squishy.care", need: 20 },
+	{ id: "squishy-maker", game: "squishy", label: "Squish master", hint: "Make 15 squishies", key: "squishy.made", need: 15 },
 ];
 
 export const trophyHave = (t: Trophy, r: PlayRecords) => Math.min(r[t.key] ?? 0, t.need);

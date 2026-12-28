@@ -5,11 +5,14 @@ import {
 	Castle,
 	Cookie,
 	Crown,
+	Droplet,
 	Eye,
 	FlameKindling,
+	FlaskConical,
 	Footprints,
 	Hammer,
 	Hand,
+	HeartHandshake,
 	Layers,
 	Link2,
 	type LucideIcon,
@@ -19,6 +22,7 @@ import {
 	PartyPopper,
 	PawPrint,
 	Radiation,
+	Ribbon,
 	Rows4,
 	Search,
 	Shirt,
@@ -62,6 +66,10 @@ const ICONS: Record<string, LucideIcon> = {
 	"phoenix-rise": Bird,
 	"phoenix-streak": Zap,
 	"phoenix-legend": PartyPopper,
+	"squishy-first": Droplet,
+	"squishy-dress": Ribbon,
+	"squishy-care": HeartHandshake,
+	"squishy-maker": FlaskConical,
 };
 
 export function TrophyIcon({ id, className }: { id: string; className?: string }) {
@@ -78,6 +86,7 @@ const FACE: Record<GameId, "spell" | "math" | "roxy" | "code"> = {
 	town: "spell",
 	woods: "spell",
 	phoenix: "math",
+	squishy: "roxy",
 };
 
 /** A game's four trophies: earned ones are stickers, the rest say how to get them and how far along they are. */

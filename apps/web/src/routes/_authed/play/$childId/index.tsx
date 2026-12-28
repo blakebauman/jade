@@ -93,6 +93,11 @@ function Home() {
 
 	const holiday = roxy?.holidays[0];
 	const games: Record<GameId, Omit<Tile, "id">> = {
+		squishy: {
+			name: GAMES.squishy.name,
+			line: "Make, dress and care for your own squishy!",
+			go: () => navigate({ to: GAMES.squishy.to, params }),
+		},
 		havoc: {
 			name: GAMES.havoc.name,
 			line: "Build a machine, fling a bot and set off a chain reaction!",

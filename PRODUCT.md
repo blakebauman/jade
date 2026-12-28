@@ -96,6 +96,7 @@ Success means the child spells the week's list correctly and without help. Misse
 
 **Play** (games pay their own tickets; nothing in Play is about spelling or math):
 - **Havoc Lab:** a physics sandbox: build machines, fling a robot and set off chain reactions for a score. It pays tickets at three chaos-point goals a day.
+- **Squishy Studio:** mix, knead and dress a squishy, then feed, wash and play with it. No score and no tickets: it's for making.
 - **Roxy:** a dress-up studio (clothes, pets, holiday collections, saved looks no one else has), her home to decorate, and a 3D town (park, pet shop, school) with five finds hidden in each place.
 - **Gobble Town:** steer a hole through a toy town, swallow what fits and grow, against computer players, two minutes a go.
 - **Jelly Blocks:** falling blocks in a jar, made of wobbling jelly, at a slow, medium or fast start.

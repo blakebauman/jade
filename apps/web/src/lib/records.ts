@@ -195,6 +195,8 @@ export function bestLine(game: PlayGame, r: PlayRecords): string | undefined {
 				: n("roxy.tries") > 0
 					? "Dressed up"
 					: undefined;
+		case "squishy":
+			return n("squishy.made") > 0 ? `${n("squishy.made")} ${n("squishy.made") === 1 ? "squishy" : "squishies"} made` : undefined;
 		default:
 			return n(`${game}.best`) > 0 ? `Best: ${n(`${game}.best`).toLocaleString()}` : undefined;
 	}

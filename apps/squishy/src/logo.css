@@ -1,0 +1,75 @@
+.squishy-logo {
+	display: flex;
+	align-items: center;
+	gap: 0.24em;
+	font:
+		700 1em / 1 "Fredoka Variable",
+		sans-serif;
+	letter-spacing: -0.008em;
+	white-space: nowrap;
+	filter: drop-shadow(0 0.07em 0.005em #7951bd) drop-shadow(0 0.07em 0.09em #52298752);
+}
+.squishy-logo::before {
+	content: "";
+	width: 1.38em;
+	height: 1.23em;
+	flex: none;
+	background: url("./assets/i7.webp") center / contain no-repeat;
+	transform: rotate(-11deg);
+}
+.squishy-logo > span {
+	position: relative;
+	color: #bf176f;
+	paint-order: stroke fill;
+	-webkit-text-stroke: 0.18em white;
+}
+.squishy-logo > span:last-child {
+	color: #5931b2;
+}
+.squishy-logo > span::after {
+	content: attr(data-word);
+	position: absolute;
+	inset: -0.055em -0.08em auto;
+	padding-inline: 0.08em;
+	-webkit-text-stroke: 0;
+	color: transparent;
+	background: linear-gradient(#fe4e9b 10%, #ffaddb 23%, #ff6db5 38%, #fb2b8e 65%, #ff73bc 88%);
+	background-clip: text;
+}
+.squishy-logo > span:last-child::after {
+	background-image: linear-gradient(#9462ff 10%, #dac5ff 23%, #aa83ff 38%, #7741ef 65%, #ab84ff 88%);
+}
+@media (max-width: 480px) {
+	.squishy-logo {
+		display: grid;
+		grid-template-columns: auto auto;
+		align-items: center;
+		justify-items: center;
+		gap: 0 0.16em;
+		font-size: 0.91em;
+		line-height: 0.98;
+	}
+	.squishy-logo::before {
+		grid-row: span 2;
+		width: 1.8em;
+		height: 1.72em;
+	}
+}
+@media (forced-colors: active) {
+	.squishy-logo > span::after {
+		display: none;
+	}
+	.squishy-logo > span {
+		-webkit-text-stroke: 0;
+	}
+}
+/* Leave room for the shared back button and three action keys. */
+@media (max-width: 350px) {
+	.squishy-logo.embedded-logo {
+		display: flex;
+		justify-content: center;
+	}
+	.squishy-logo.embedded-logo > span {
+		display: none;
+	}
+}

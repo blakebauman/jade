@@ -143,17 +143,19 @@ test("a kid with an older saved order finds the new games first, and Code in its
 	);
 	await page.goto(`/play/${childId}`);
 	const games = page.getByRole("list", { name: "Games" }).getByRole("button");
-	await expect(games.nth(0)).toHaveAccessibleName(/^Havoc Lab(,|$)/);
-	await expect(games.nth(1)).toHaveAccessibleName(/^Phoenix DJ Party(,|$)/);
-	await expect(games.nth(2)).toHaveAccessibleName(/^Roxy(,|$)/);
+	await expect(games.nth(0)).toHaveAccessibleName(/^Squishy Studio(,|$)/);
+	await expect(games.nth(1)).toHaveAccessibleName(/^Havoc Lab(,|$)/);
+	await expect(games.nth(2)).toHaveAccessibleName(/^Phoenix DJ Party(,|$)/);
 	const learn = page.getByRole("list", { name: "Learn" }).getByRole("button");
 	await expect(learn.nth(2)).toHaveAccessibleName(/^Code(,|$)/);
 	// Playing a game saves the whole order: the new ones settle in behind it.
 	await homeTile(page, "Gobble Town").click();
 	await expect(page).toHaveURL(/\/gobble/);
+	// The game has opened, so its page isn't still on the way in when we leave.
+	await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible({ timeout: 30_000 });
 	await page.goto(`/play/${childId}`);
 	await expect(games.nth(0)).toHaveAccessibleName(/^Gobble Town(,|$)/);
-	await expect(games.nth(1)).toHaveAccessibleName(/^Havoc Lab(,|$)/);
+	await expect(games.nth(1)).toHaveAccessibleName(/^Squishy Studio(,|$)/);
 	// Learn stays put, so each subject is always in the same place.
 	await expect(learn.nth(0)).toHaveAccessibleName(/^Spelling(,|$)/);
 });
