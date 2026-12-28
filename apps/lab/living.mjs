@@ -20,6 +20,18 @@ try {
 	const shot = (name) => page.screenshot({ path: "artifacts/run/life-" + name + ".png" });
 	await trial("chase");
 	await shot("start");
+	// Restore an older chamber with the shorter Windigo standing on the floor.
+	await page.evaluate(() => {
+		const save = JSON.parse(localStorage.getItem("havocBuild"));
+		save.poses[save.actors[1].index][1] = 1.41;
+		delete save.actors;
+		localStorage.setItem("havocBuild.blueprint", JSON.stringify(save));
+	});
+	await tap("blueprints");
+	await tap("load-plan");
+	const monster = (await state()).actors[1];
+	assert.equal(monster.kind, "windigo");
+	assert(Math.abs(monster.y - 1.8) < 0.01);
 	await tap("toolbox");
 	for (const name of ["builder", "windigo", "blob", "cat", "rabbit"]) {
 		const portrait = page.locator(`#${name} img`);
