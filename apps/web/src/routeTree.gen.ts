@@ -32,6 +32,7 @@ import { Route as AuthedPlayChildIdGamesGobbleRouteImport } from './routes/_auth
 import { Route as AuthedPlayChildIdGamesHavocRouteImport } from './routes/_authed/play/$childId/games/havoc'
 import { Route as AuthedPlayChildIdGamesJellyRouteImport } from './routes/_authed/play/$childId/games/jelly'
 import { Route as AuthedPlayChildIdGamesPhoenixRouteImport } from './routes/_authed/play/$childId/games/phoenix'
+import { Route as AuthedPlayChildIdGamesSquishyRouteImport } from './routes/_authed/play/$childId/games/squishy'
 import { Route as AuthedPlayChildIdGamesWoodsRouteImport } from './routes/_authed/play/$childId/games/woods'
 import { Route as AuthedPlayChildIdMathIndexRouteImport } from './routes/_authed/play/$childId/math/index'
 import { Route as AuthedPlayChildIdMathTopicRouteImport } from './routes/_authed/play/$childId/math/$topic'
@@ -167,6 +168,12 @@ const AuthedPlayChildIdGamesPhoenixRoute =
     path: '/phoenix',
     getParentRoute: () => AuthedPlayChildIdGamesRouteRoute,
   } as any)
+const AuthedPlayChildIdGamesSquishyRoute =
+  AuthedPlayChildIdGamesSquishyRouteImport.update({
+    id: '/squishy',
+    path: '/squishy',
+    getParentRoute: () => AuthedPlayChildIdGamesRouteRoute,
+  } as any)
 const AuthedPlayChildIdGamesWoodsRoute =
   AuthedPlayChildIdGamesWoodsRouteImport.update({
     id: '/woods',
@@ -243,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/play/$childId/games/havoc': typeof AuthedPlayChildIdGamesHavocRoute
   '/play/$childId/games/jelly': typeof AuthedPlayChildIdGamesJellyRoute
   '/play/$childId/games/phoenix': typeof AuthedPlayChildIdGamesPhoenixRoute
+  '/play/$childId/games/squishy': typeof AuthedPlayChildIdGamesSquishyRoute
   '/play/$childId/games/woods': typeof AuthedPlayChildIdGamesWoodsRoute
   '/play/$childId/math/$topic': typeof AuthedPlayChildIdMathTopicRoute
   '/play/$childId/code/': typeof AuthedPlayChildIdCodeIndexRoute
@@ -273,6 +281,7 @@ export interface FileRoutesByTo {
   '/play/$childId/games/havoc': typeof AuthedPlayChildIdGamesHavocRoute
   '/play/$childId/games/jelly': typeof AuthedPlayChildIdGamesJellyRoute
   '/play/$childId/games/phoenix': typeof AuthedPlayChildIdGamesPhoenixRoute
+  '/play/$childId/games/squishy': typeof AuthedPlayChildIdGamesSquishyRoute
   '/play/$childId/games/woods': typeof AuthedPlayChildIdGamesWoodsRoute
   '/play/$childId/math/$topic': typeof AuthedPlayChildIdMathTopicRoute
   '/play/$childId/code': typeof AuthedPlayChildIdCodeIndexRoute
@@ -308,6 +317,7 @@ export interface FileRoutesById {
   '/_authed/play/$childId/games/havoc': typeof AuthedPlayChildIdGamesHavocRoute
   '/_authed/play/$childId/games/jelly': typeof AuthedPlayChildIdGamesJellyRoute
   '/_authed/play/$childId/games/phoenix': typeof AuthedPlayChildIdGamesPhoenixRoute
+  '/_authed/play/$childId/games/squishy': typeof AuthedPlayChildIdGamesSquishyRoute
   '/_authed/play/$childId/games/woods': typeof AuthedPlayChildIdGamesWoodsRoute
   '/_authed/play/$childId/math/$topic': typeof AuthedPlayChildIdMathTopicRoute
   '/_authed/play/$childId/code/': typeof AuthedPlayChildIdCodeIndexRoute
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/play/$childId/games/havoc'
     | '/play/$childId/games/jelly'
     | '/play/$childId/games/phoenix'
+    | '/play/$childId/games/squishy'
     | '/play/$childId/games/woods'
     | '/play/$childId/math/$topic'
     | '/play/$childId/code/'
@@ -373,6 +384,7 @@ export interface FileRouteTypes {
     | '/play/$childId/games/havoc'
     | '/play/$childId/games/jelly'
     | '/play/$childId/games/phoenix'
+    | '/play/$childId/games/squishy'
     | '/play/$childId/games/woods'
     | '/play/$childId/math/$topic'
     | '/play/$childId/code'
@@ -407,6 +419,7 @@ export interface FileRouteTypes {
     | '/_authed/play/$childId/games/havoc'
     | '/_authed/play/$childId/games/jelly'
     | '/_authed/play/$childId/games/phoenix'
+    | '/_authed/play/$childId/games/squishy'
     | '/_authed/play/$childId/games/woods'
     | '/_authed/play/$childId/math/$topic'
     | '/_authed/play/$childId/code/'
@@ -588,6 +601,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedPlayChildIdGamesPhoenixRouteImport
       parentRoute: typeof AuthedPlayChildIdGamesRouteRoute
     }
+    '/_authed/play/$childId/games/squishy': {
+      id: '/_authed/play/$childId/games/squishy'
+      path: '/squishy'
+      fullPath: '/play/$childId/games/squishy'
+      preLoaderRoute: typeof AuthedPlayChildIdGamesSquishyRouteImport
+      parentRoute: typeof AuthedPlayChildIdGamesRouteRoute
+    }
     '/_authed/play/$childId/games/woods': {
       id: '/_authed/play/$childId/games/woods'
       path: '/woods'
@@ -683,6 +703,7 @@ interface AuthedPlayChildIdGamesRouteRouteChildren {
   AuthedPlayChildIdGamesHavocRoute: typeof AuthedPlayChildIdGamesHavocRoute
   AuthedPlayChildIdGamesJellyRoute: typeof AuthedPlayChildIdGamesJellyRoute
   AuthedPlayChildIdGamesPhoenixRoute: typeof AuthedPlayChildIdGamesPhoenixRoute
+  AuthedPlayChildIdGamesSquishyRoute: typeof AuthedPlayChildIdGamesSquishyRoute
   AuthedPlayChildIdGamesWoodsRoute: typeof AuthedPlayChildIdGamesWoodsRoute
   AuthedPlayChildIdGamesIndexRoute: typeof AuthedPlayChildIdGamesIndexRoute
   AuthedPlayChildIdGamesRoxyHomeRoute: typeof AuthedPlayChildIdGamesRoxyHomeRoute
@@ -698,6 +719,7 @@ const AuthedPlayChildIdGamesRouteRouteChildren: AuthedPlayChildIdGamesRouteRoute
     AuthedPlayChildIdGamesHavocRoute: AuthedPlayChildIdGamesHavocRoute,
     AuthedPlayChildIdGamesJellyRoute: AuthedPlayChildIdGamesJellyRoute,
     AuthedPlayChildIdGamesPhoenixRoute: AuthedPlayChildIdGamesPhoenixRoute,
+    AuthedPlayChildIdGamesSquishyRoute: AuthedPlayChildIdGamesSquishyRoute,
     AuthedPlayChildIdGamesWoodsRoute: AuthedPlayChildIdGamesWoodsRoute,
     AuthedPlayChildIdGamesIndexRoute: AuthedPlayChildIdGamesIndexRoute,
     AuthedPlayChildIdGamesRoxyHomeRoute: AuthedPlayChildIdGamesRoxyHomeRoute,

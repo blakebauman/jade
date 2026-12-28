@@ -38,6 +38,7 @@
 		"three": "catalog:",
 		"zod": "catalog:",
 		"zustand": "catalog:",
+		"@jade/squishy": "workspace:*",
 		"@jade/lab": "workspace:*"
 	},
 	"devDependencies": {

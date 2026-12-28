@@ -1,0 +1,29 @@
+{
+	"name": "@jade/squishy",
+	"type": "module",
+	"private": true,
+	"exports": {
+		".": "./src/mount.ts",
+		"./logo.css": "./src/logo.css"
+	},
+	"scripts": {
+		"dev": "vite --port 5190 --strictPort",
+		"build": "vite build",
+		"typecheck": "tsc --noEmit",
+		"test:e2e": "pnpm test:browser",
+		"test:browser": "vite build && node qa.mjs",
+		"preview": "vite preview --port 4190 --strictPort"
+	},
+	"dependencies": {
+		"three": "catalog:",
+		"lucide": "^0.542.0",
+		"@fontsource-variable/fredoka": "catalog:"
+	},
+	"devDependencies": {
+		"@playwright/test": "catalog:",
+		"@types/three": "catalog:",
+		"pngjs": "^7.0.0",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
+}

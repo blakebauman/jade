@@ -56,7 +56,7 @@ describe("tileOrder", () => {
 
 	it("shows a game added since the order was saved first, and drops ids it doesn't know", () => {
 		localStorage.setItem("jade.shelf.k", JSON.stringify(["roxy", "gone", "town", "gobble", "jelly", "woods", "spelling", "math", "code"]));
-		expect(tileOrder("k").slice(0, 3)).toEqual(["havoc", "phoenix", "roxy"]);
+		expect(tileOrder("k").slice(0, 4)).toEqual(["squishy", "havoc", "phoenix", "roxy"]);
 	});
 
 	it("survives a broken saved order", () => {
