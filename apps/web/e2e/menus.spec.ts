@@ -23,6 +23,7 @@ const setState = (page: Page, name: string) =>
 		name,
 	);
 
+const today = () => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const menu = (page: Page) => page.getByRole("dialog", { name: "Paused" });
 
 for (const { path, opens, restart } of [
@@ -42,7 +43,9 @@ for (const { path, opens, restart } of [
 		}
 		const pause = page.getByRole("button", { name: path === "havoc" ? "Menu" : "Pause", exact: true }).last();
 		await expect(pause).toBeEnabled(SLOW);
-		await pause.click();
+		// Campfire Woods holds the mouse while it's played (where the browser lets it), so there P pauses.
+		if (path === "woods") await page.keyboard.press("KeyP");
+		else await pause.click();
 		await expect(menu(page)).toBeVisible();
 		await expect(page.getByRole("button", { name: "Carry on" })).toBeFocused();
 
@@ -83,7 +86,7 @@ test("a go started again pays nothing for the one it dropped", async ({ page }) 
 	await page.getByRole("dialog", { name: "Start again?" }).getByRole("button", { name: "Start again" }).click();
 	await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
 	await expect(page.getByText(/^0 rows|^Rows$/).first()).toBeAttached();
-	const status = await (await page.request.get(`/api/children/${id}/play?day=2026-12-28`)).json();
+	const status = await (await page.request.get(`/api/children/${id}/play?day=${today()}`)).json();
 	expect(status.wallet.tickets).toBe(0);
 });
 
@@ -118,7 +121,7 @@ test("Havoc Lab pays a day's goal once, and nothing for chaos made while games a
 			headers,
 			data: { free: on, stars: false, practiceFirst: false, goal: "round", timeCosts: false },
 		});
-	const tickets = async () => (await (await page.request.get(`/api/children/${id}/play?day=2026-12-28`)).json()).wallet.tickets as number;
+	const tickets = async () => (await (await page.request.get(`/api/children/${id}/play?day=${today()}`)).json()).wallet.tickets as number;
 	const points = () =>
 		page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{"points":0}').points as number, `jade.havoc.today.${id}`);
 	const nearly = (n: number) =>
