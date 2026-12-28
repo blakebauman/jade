@@ -2,6 +2,7 @@
 
 High-signal notes an agent is likely to miss. Full detail is in CLAUDE.md.
 
+- **Production deployments** must run through GitHub Actions from the current tip of `main` after merge. Never deploy from a local checkout, feature branch, PR ref or tag, or directly through Cloudflare. If the GitHub deployment workflow is unavailable, stop and report the blocker.
 - **Dev port:** 5190. Port 5173 is taken by another local project, so don't "fix" it back.
 - **Workers AI in dev:** it runs against real Cloudflare (`"remote": true`) and is billed. Tests never call it; they stub `AI` via `fakeAi()`.
 - **Compatibility date:** pinned to `2026-08-22` in `cloudflare.config.ts` and `wrangler.test.jsonc`, the newest the test pool's workerd supports.
