@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { Curtain } from "#/components/play/Curtain.tsx";
 import { useChild } from "#/lib/child.ts";
 import { childrenQuery } from "#/lib/queries.ts";
 import { speaker } from "#/lib/speaker.ts";
@@ -19,8 +20,12 @@ function PlayLayout() {
 		speaker.rate = child.settings.rate;
 	}, [child.settings.voice, child.settings.rate]);
 	return (
-		<div data-font={child.settings.font} className={child.settings.highContrast ? "contrast-125" : undefined}>
-			<Outlet />
-		</div>
+		<>
+			<div data-font={child.settings.font} className={child.settings.highContrast ? "contrast-125" : undefined}>
+				<Outlet />
+			</div>
+			{/* Over whatever page is under it, so it stays put while a game opens. */}
+			<Curtain childId={child.id} />
+		</>
 	);
 }

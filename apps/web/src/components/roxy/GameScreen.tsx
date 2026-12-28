@@ -1,5 +1,6 @@
 import { Clock, Maximize, Minimize, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
+import { useArrive } from "#/lib/curtain.ts";
 import { useWakeLock } from "#/lib/hooks.ts";
 import { usePlayClockValue } from "#/lib/play.ts";
 
@@ -72,6 +73,7 @@ export function GameScreen({
 	const full = useFullscreen();
 	// A game is played at arm's length with long pauses to look; the screen stays on while it's open.
 	useWakeLock(true);
+	useArrive();
 	const sheet = open && !!panel;
 	const clock = usePlayClockValue();
 	// A go under way holds off the time-up sheet until it's over.

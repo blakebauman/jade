@@ -587,7 +587,7 @@ function JellyScreen() {
 					data-backend={backend ?? undefined}
 				>
 					<NoWebGL>
-						<Suspense fallback={<GameLoading label="Getting the jelly ready…" />}>
+						<Suspense fallback={<GameLoading game="jelly" label="Getting the jelly ready…" />}>
 							<JellyScene
 								game={game}
 								input={input}

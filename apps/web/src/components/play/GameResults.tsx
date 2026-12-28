@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, LayoutGrid, RotateCcw, Trophy } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { TileArt } from "#/components/home/TileArt.tsx";
+import { boxesOf, raise } from "#/lib/curtain.ts";
 import { GAMES, gameName, nextUp } from "#/lib/games.ts";
 import { useQuests } from "#/lib/quests.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
@@ -88,7 +89,16 @@ function NextGame({ childId, from }: { childId: string; from: GameId }) {
 		),
 	);
 	return (
-		<Link to={GAMES[next.id].to} params={{ childId }} className="next-game" onClick={() => markPlayed(childId, next.id)}>
+		<Link
+			to={GAMES[next.id].to}
+			params={{ childId }}
+			className="next-game"
+			onClick={(e) => {
+				if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+				markPlayed(childId, next.id);
+				raise(next.id, boxesOf(e.currentTarget.firstElementChild!));
+			}}
+		>
 			<span className="relative size-14 shrink-0 overflow-hidden rounded-xl" aria-hidden>
 				<TileArt id={next.id} look={look} sizes="3.5rem" />
 			</span>

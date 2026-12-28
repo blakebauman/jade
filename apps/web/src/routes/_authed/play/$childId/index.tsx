@@ -19,6 +19,7 @@ import { QuestBoard } from "#/components/play/QuestBoard.tsx";
 import { listIsFor, newestFirst } from "#/lib/api.ts";
 import { useChild } from "#/lib/child.ts";
 import { resumableCode } from "#/lib/codeRound.ts";
+import { boxesOf, raise } from "#/lib/curtain.ts";
 import { GAMES, gameName, questGame } from "#/lib/games.ts";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { resumableMath } from "#/lib/mathRound.ts";
@@ -215,8 +216,9 @@ function Home() {
 
 	const { quests: today, state: questState } = useQuests(child.id);
 	const questIn = new Map(today.filter((q) => !questDone(q, questState)).map((q) => [questGame(q), q]));
-	const open = (id: TileId, go: () => void) => () => {
+	const open = (id: TileId, go: () => void) => (from?: Element) => {
 		markPlayed(child.id, id);
+		if (isGame(id)) raise(id, from && boxesOf(from));
 		speaker.unlock();
 		go();
 	};
@@ -358,7 +360,7 @@ function Home() {
 						play={play}
 						childId={child.id}
 						go={
-							<button type="button" className="key" data-variant="go" onClick={practice.go}>
+							<button type="button" className="key" data-variant="go" onClick={() => practice.go()}>
 								Go to {practice.name}
 							</button>
 						}

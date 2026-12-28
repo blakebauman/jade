@@ -152,6 +152,7 @@ Secrets:
 **Menus shared by every game (`components/play/`):**
 - **Pause:** `PauseMenu`, passed to `GameScreen` as `menu`: Carry on, Start again (asks first; the dropped go pays nothing), Sound, How to play, All games. The rest of the screen is `inert` under it; P or Escape carries on. Campfire Woods has no Start again, since its island is kept. Phoenix DJ Party pauses between songs too.
 - **Results:** `GameResults` and `ResultsActions` for games with rounds: score, best, tickets, quests, and another game to try (`nextUp` in `lib/games.ts`: one with a quest still to do, else the one played longest ago). `GAMES` there has every game's name and route.
+- **Loading:** one curtain over all the play routes (`Curtain` in `play/$childId.tsx`, state in `lib/curtain.ts`), with the game's tile art and logo. A pressed tile calls `raise(id, boxesOf(el))` and it grows from there; `GameLoading game=…` (a Suspense fallback) keeps it up, or raises it for a game opened by its address. It lifts once `GameScreen` has called `useArrive` and nothing is loading, after 0.7s at least and 20s at most. Reduced motion only fades. `e2e/loading.spec.ts`.
 - **Sound:** one setting for all games, `jade.games.muted` (`lib/gameSound.ts`). Each game's `sound.ts` follows it with `onMute`; `SoundOrb` is the corner key.
 - `e2e/menus.spec.ts` runs the same checks on every game: add a new game to it.
 
