@@ -177,8 +177,8 @@ importers:
   apps/lab:
     dependencies:
       '@dimforge/rapier2d-compat':
-        specifier: ^0.21.0
-        version: 0.21.0
+        specifier: ^0.19.3
+        version: 0.19.3
       '@fontsource-variable/space-grotesk':
         specifier: ^6.0.1
         version: 6.0.1
@@ -1190,8 +1190,8 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@dimforge/rapier2d-compat@0.21.0':
-    resolution: {integrity: sha512-cMStLQZbY5D/ajAPjOwTwoYuAJAungTYB45MNFEa5B+LGaMiZfxLwjHsfpxH5B0sDa+gkmcQFJJKiHNKnlpMnA==}
+  '@dimforge/rapier2d-compat@0.19.3':
+    resolution: {integrity: sha512-5HZUgiSpu9Uba3He+4SCPVte3h2vgxcodkxWThRjd3X/zgq/Z4OyRUKpNEOsOR6AC+OfulPkkZ5asZGzRMpcwA==}
 
   '@dimforge/rapier3d-compat@0.21.0':
     resolution: {integrity: sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==}
@@ -6102,7 +6102,7 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
-  '@dimforge/rapier2d-compat@0.21.0': {}
+  '@dimforge/rapier2d-compat@0.19.3': {}
 
   '@dimforge/rapier3d-compat@0.21.0': {}
 
