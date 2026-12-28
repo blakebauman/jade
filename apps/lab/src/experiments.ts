@@ -1,6 +1,48 @@
 import type { Game } from "./game";
+import { equip } from "./living";
 
 export const experiments = [
+	{
+		id: "chase",
+		name: "Monster chase",
+		icon: "windigo",
+		description: "Brick cuts the link. Can Windigo catch up?",
+		build(game: Game) {
+			game.spawn("builder", 3, 1.06);
+			game.spawn("crate", 1.25, 0.68);
+			game.spawn("crate", -0.5, 0.68);
+			const [brick, a, b] = game.parts.values();
+			equip(game, brick!, "sword");
+			game.link(a!);
+			game.link(b!);
+			game.spawn("windigo", -6, 1.41);
+			game.spawn("blob", -8, 0.6);
+		},
+	},
+	{
+		id: "mutants",
+		name: "Mutation station",
+		icon: "radium",
+		description: "Compare Bunny’s green super jump with Cat’s purple wings.",
+		build(game: Game) {
+			game.spawn("uranium", -2, 0.64);
+			game.spawn("rabbit", -4, 0.74);
+			game.spawn("radium", 2, 0.64);
+			game.spawn("cat", 4, 0.66);
+			game.spawn("wall", 0, 1.5);
+		},
+	},
+	{
+		id: "fetch",
+		name: "Fetch and snooze",
+		icon: "cat",
+		description: "Watch the pets play ball. Grab a sleepy pet to wake it.",
+		build(game: Game) {
+			game.spawn("cat", -5, 0.66);
+			game.spawn("rabbit", 5, 0.74);
+			game.spawn("ball", 0, 0.51);
+		},
+	},
 	{
 		id: "rover",
 		name: "Crash rover",

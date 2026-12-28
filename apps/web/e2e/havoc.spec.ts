@@ -32,6 +32,12 @@ test("Havoc Lab launches from Games, remembers a personal best and respects the 
 	await expect(page.locator("#grid")).toBeVisible();
 	await page.locator("#blueprints").click();
 	await page.locator("#examples").click();
+	await page.locator("#chase").click();
+	await tools.click();
+	await page.getByRole("button", { name: "Equip Mallet" }).click();
+	await expect(page.locator("#wear_mallet")).toHaveAttribute("aria-pressed", "true");
+	await page.locator("#blueprints").click();
+	await page.locator("#examples").click();
 	await page.locator("#loft").click();
 	await afterRender();
 	await page.screenshot({ path: `../../artifacts/lab/${info.project.name}-loft.png` });

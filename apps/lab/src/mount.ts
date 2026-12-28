@@ -23,6 +23,7 @@ import {
 	Wrench,
 } from "lucide";
 import * as T from "three";
+import { equip, gear } from "./living";
 import { actions, toy, toys } from "./workshop";
 import "@fontsource/barlow-condensed/900-italic.css";
 import "@fontsource/barlow-condensed/800-italic.css";
@@ -236,7 +237,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		slots.hidden = planName.hidden = true;
 		el("plan-title").textContent = "Experiments";
 		el("details").textContent = "Pick a setup to replace your chamber. Your saved blueprints stay safe.";
-		el("rover").focus();
+		el(experiments[0]!.id).focus();
 	});
 	const cancelPlan = button("actions", "cancel", "Back to chamber", "Back to chamber", () => {
 		if (mode === "browse" || mode === "replace") plans.close();
@@ -327,7 +328,8 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		opener.setAttribute("aria-pressed", String(!!extra || !!action));
 		opener.innerHTML = extra ? el(name).querySelector("img")!.outerHTML + extra[0] : action ? el(name).innerHTML : `${icon("wrench")}Tools`;
 		refresh();
-		for (const b of root.querySelectorAll("#extras button,#actions-extra button")) b.setAttribute("aria-pressed", String(b.id === name));
+		for (const b of root.querySelectorAll("#extras button,#actions-extra button,#gear button"))
+			b.setAttribute("aria-pressed", String(b.id === name));
 		canvas.style.cursor = tool === "grab" ? "grab" : "crosshair";
 		if (action || extra) {
 			tell(action ? action[1] : extra![3]);
@@ -382,6 +384,21 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 			workshop.close();
 			select(id);
 		});
+	}
+	for (const item of [...gear.slice(1), gear[0]]) {
+		const id = `wear_${item}` as const;
+		const [label, hint] = actions[id];
+		const choice = button(
+			"gear",
+			id,
+			item === "bare" ? "Remove gear" : `Equip ${label}${item === "mallet" ? "" : " sword"}`,
+			(item === "bare" ? icon("undo-2") : image(item)) + label,
+			() => {
+				workshop.close();
+				select(id);
+			},
+		);
+		choice.setAttribute("aria-description", hint);
 	}
 	for (const [id, [label, , , hint]] of Object.entries(toys)) {
 		const choice = button("extras", id, label, image(id) + label, () => {
@@ -573,6 +590,17 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 				tell("Tap a part");
 				return;
 			}
+			const item = gear.find((g) => tool === `wear_${g}`);
+			if (item) {
+				if (!equip(game, part, item)) {
+					tell("Choose Brick, a bot or Windigo");
+					return;
+				}
+				active = true;
+				tell(item === "bare" ? "Gear removed" : "Gear equipped");
+				effects.emit("add", pos);
+				return;
+			}
 			if (tool === "copy") {
 				const bot = ["head", "torso", "leg", "arm"].includes(part.kind);
 				const kind = bot ? "bot" : part.kind;
@@ -591,6 +619,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		if (tool === "grab") {
 			if (!part) return;
 			if (game.held?.id === part.id) game.release();
+			if (part.life) part.life.clock = 0;
 			game.drag = part;
 			game.target = pos;
 			canvas.setPointerCapture(e.pointerId);
@@ -721,6 +750,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 						paused,
 						speed,
 						links: game.links.length,
+						actors: [...game.parts.values()].flatMap((p) => (p.life ? [{ kind: p.kind, ...p.life, ...p.body.translation() }] : [])),
 						rabbitY: [...game.parts.values()].find((p) => p.kind === "rabbit")?.body.translation().y,
 						ballY: [...game.parts.values()].find((p) => p.kind === "ball")?.body.translation().y,
 						beamY: [...game.parts.values()].find((p) => p.kind === "beam")?.body.translation().y,

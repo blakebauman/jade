@@ -2,6 +2,16 @@
 
 Play Dr. Havoc from a remote science console. Grab the hanging robot to release it over a launch pad. Chain impacts and explosions within three simulation seconds to build a multiplier up to 12×. Jade’s World keeps a local best for each child.
 
+## Living sandbox v3
+
+Open the folder, choose **Try an experiment**, then press Play. Pause to change one thing and test again.
+
+- **Monster chase** starts with Brick cutting a link. Windigo and Slime chase Brick, bots or balls and jump away from bombs. Open Tools, choose Ice, Sun or Mallet, then tap Brick, Windigo or any bot limb. Swords cut nearby links. Mallets send loose objects flying. Use Clear to take gear off.
+- **Mutation station** gives Bunny a green crest and higher jumps. Cat gets purple wings and falls slowly. Move them away from the source and watch the change wear off after six simulation seconds.
+- **Fetch and snooze** gives two pets a ball. They wander, chase the ball, flee monsters and nap after seven seconds. Grab a pet or add a boombox to wake it.
+
+Blueprints and undo remember gear, sleep cycles and remaining mutation time. Older builds open with empty hands and awake creatures.
+
 ## Sandbox v2
 
 Pick **Fan** to place a fixed updraft. The arrows show the air column. Lift fades over six chamber units, so a loose object settles into a hover. Switch to Grab and move the fan sideways while the simulation runs to drop its cargo. **Ball** places a rubber ball that rebounds off the chamber and other parts. Flick one into a stack or catch it in a fan.

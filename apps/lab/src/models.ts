@@ -265,6 +265,30 @@ function build(kind: string) {
 			disk(glow, 0.066, 0.04, 0, 0, 0.43);
 			break;
 		}
+		case "mallet":
+			box(ink, 0.18, 1.9, 0.2, 0, -0.14, 0, 0.045);
+			box(orange, 0.23, 0.6, 0.24, 0, -0.76, 0, 0.04);
+			box(steel, 1.28, 0.72, 0.6, 0, 0.72, 0, 0.09);
+			for (const side of sides) box(cyan, 0.18, 0.8, 0.64, side * 0.54, 0.72, 0, 0.04);
+			break;
+		case "sleep":
+			for (const i of [0, 1]) {
+				for (const sign of sides) box(cyan, 0.32, 0.075, 0.055, i * 0.44, i * 0.36 + sign * 0.14, 0);
+				box(cyan, 0.071, 0.39, 0.055, i * 0.44, i * 0.36, 0, 0, -0.75);
+			}
+			break;
+		case "crest":
+			for (const i of [-1, 0, 1]) {
+				box(0x96ff2a, 0.21, i ? 0.5 : 0.72, 0.17, i * 0.29, 0, 0, 0.045, -i * 0.42);
+				disk(white, 0.055, 0.04, i * 0.29, 0, 0.09);
+			}
+			break;
+		case "wings":
+			for (const i of sides)
+				for (let j = 0; j < 3; j++) {
+					box(0xd487ff, 1.22 - j * 0.2, 0.21, 0.18, i * (0.99 - j * 0.08), 0.32 - j * 0.28, 0, 0.08, i * (0.56 - j * 0.2));
+				}
+			break;
 		case "sword":
 		case "saber": {
 			const glow = kind === "sword" ? cyan : orange;

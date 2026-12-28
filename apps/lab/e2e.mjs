@@ -9,6 +9,7 @@ try {
 	await import("./workshop.mjs");
 	await import("./library.mjs");
 	await import("./rotation.mjs");
+	await import("./living.mjs");
 } finally {
 	await server.close();
 }

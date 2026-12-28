@@ -69,6 +69,7 @@ try {
 			"havocBuild.blueprint",
 			JSON.stringify({
 				...blueprint,
+				actors: undefined,
 				kinds: ["crate", "crate", "sword"],
 				links: [[0, 1]],
 				poses: [

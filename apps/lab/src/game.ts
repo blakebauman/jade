@@ -1,11 +1,12 @@
 import R from "@dimforge/rapier2d-compat";
 import * as T from "three";
+import { decorate, expose, type Life, life, tick } from "./living";
 import { model } from "./models";
 import { rig } from "./rig";
 import { toy } from "./workshop";
 
 type Point = { x: number; y: number };
-type Part = { body: R.RigidBody; kind: string; mesh: T.Group; id: number; until: number; speed: number; fuse: number };
+export type Part = { life?: Life; body: R.RigidBody; kind: string; mesh: T.Group; id: number; until: number; speed: number; fuse: number };
 const zero = { x: 0, y: 0 };
 const size: Record<string, [number, number]> = {
 	head: [0.72, 0.62],
@@ -145,7 +146,7 @@ export class Game {
 			const collider = this.world.createCollider(shape, body);
 			const mesh = model(name);
 			this.scene.add(mesh);
-			const p = { body, kind: name, id, mesh, until: 0, speed: 0, fuse: name === "bomb" ? this.time + 1.6 : Infinity };
+			const p = { life: life(name), body, kind: name, id, mesh, until: 0, speed: 0, fuse: name === "bomb" ? this.time + 1.6 : Infinity };
 			this.parts.set(collider.handle, p);
 			return p;
 		};
@@ -252,13 +253,15 @@ export class Game {
 		const origin = p.body.translation();
 		const bass = p.kind === "boombox";
 		this.cue(bass ? "bass" : p.kind === "uranium" ? "push" : "pull", origin);
-		for (const { body } of this.parts.values()) {
+		for (const q of this.parts.values()) {
+			const { body } = q;
 			if (body === p.body || body.isFixed()) continue;
 			const pos = body.translation(),
 				dx = pos.x - origin.x,
 				dy = pos.y - origin.y;
 			const d = Math.hypot(dx, dy);
 			if (d >= 4) continue;
+			expose(q, p.kind);
 			const f = ((4 - d) * (p.kind === "radium" ? -3 : 3)) / (d + 0.25);
 			body.setLinvel({ x: dx * f, y: bass ? 9 : dy * f + 4 }, true);
 		}
@@ -288,6 +291,7 @@ export class Game {
 				dy = v.y - origin.y;
 			const d = Math.hypot(dx, dy);
 			if (d > 6) continue;
+			if (q.life) q.life.clock = 0;
 			if (q.kind === "barrel" || q.kind === "bomb") q.fuse = Math.min(q.fuse, this.time + 0.15 + d * 0.045);
 			const f = (6 - d) * 4;
 			q.body.setLinvel({ x: (f * dx) / (d + 0.35), y: f * (0.83 + dy / (d + 0.5)) }, true);
@@ -330,19 +334,12 @@ export class Game {
 			b.setLinvel({ x: v.x / s, y: v.y / s }, true);
 		}
 		for (const p of this.parts.values()) {
+			if (p.life) tick(this, p, p.life);
 			if (p.kind === "fan") this.blow(p.body.translation());
 			if (p.until > this.time) continue;
 			if (p.kind === "boombox" || p.kind === "uranium" || p.kind === "radium") {
 				this.pulse(p);
 				p.until = this.time + (p.kind === "boombox" ? 0.8 : 1.4);
-			} else if (
-				(p.kind === "rabbit" || p.kind === "cat" || p.kind === "windigo") &&
-				p !== this.drag &&
-				Math.abs(p.body.linvel().y) < 0.15 &&
-				p.body.translation().y < 1.65
-			) {
-				p.body.setLinvel({ x: p.body.translation().x > 0 ? -2 : 2, y: p.kind === "windigo" ? 9 : p.kind === "rabbit" ? 6 : 4 }, true);
-				p.until = this.time + 1.65;
 			}
 		}
 		for (const p of this.parts.values()) {
@@ -410,6 +407,7 @@ export class Game {
 			const t = p.body.translation();
 			p.mesh.position.set(t.x, t.y, 0);
 			p.mesh.rotation.z = p.body.rotation();
+			if (p.life) decorate(p, p.life, this.time);
 			if (p.kind === "fan") {
 				const jet = p.mesh.getObjectByName("airflow")!;
 				jet.position.y = (this.time * 2) % 1;
