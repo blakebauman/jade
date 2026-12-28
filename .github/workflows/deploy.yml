@@ -1,0 +1,62 @@
+name: Deploy
+
+# Puts the current tip of main on https://jadesworld.app. Started by hand (Actions → Deploy → Run workflow, or
+# `gh workflow run deploy.yml --ref main`), never by a push or a pull request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# One release at a time, and never stopped half way.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'blakebauman/jade'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and should only allow the main branch.
+    environment:
+      name: production
+      url: https://jadesworld.app
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: This is the tip of main, and CI passed on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/releasable.sh
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm --filter @jade/web build
+      - name: Check the build can be deployed
+        run: pnpm --filter @jade/web exec cf deploy --prebuilt --dry-run
+      # Main may have moved while this was building.
+      - name: Still the tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/releasable.sh
+      # Before the new code, which may need them. So a migration has to work with the code that's live now too.
+      - name: Database migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm db:migrate:remote
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter @jade/web exec cf deploy --prebuilt --message "main ${GITHUB_SHA}"
+      - name: Every file is live
+        run: node .github/scripts/check-live.mjs https://jadesworld.app apps/web/.cloudflare/output/v1/workers/default/assets

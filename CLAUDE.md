@@ -389,6 +389,8 @@ Production: **https://jadesworld.app** (Worker `jade`, custom domain). It was fi
 
 **Deploy to production only through GitHub Actions from the current tip of `main`.** Merge the PR first. Confirm that the workflow runs on `refs/heads/main` and that the release commit matches GitHub’s current `main` SHA. Build and publish that commit in the workflow, including any required production migrations.
 
+The workflow is `.github/workflows/deploy.yml`, started by hand: Actions → Deploy → Run workflow, or `gh workflow run deploy.yml --ref main`. It stops unless the run is for the tip of `main` and CI passed on that commit (`.github/scripts/releasable.sh`), then builds, applies D1 migrations, deploys, and checks that every built file is live (`check-live.mjs`). Migrations run before the new code, so each has to work with the code that's already live. Its Cloudflare token and account id are secrets on the `production` environment.
+
 Never deploy from a local checkout (including local `main`), a feature branch, a PR ref or a tag. Do not bypass GitHub with a direct Cloudflare CLI, API or dashboard deployment. If the workflow is missing, unavailable or fails, stop and report the blocker. Local builds and previews are fine.
 
 - `BETTER_AUTH_URL` is the production origin only in a production build (`mode === "production"` in `cloudflare.config.ts`). Dev and preview take it from `BETTER_AUTH_URL=http://localhost:5190` in `apps/web/.dev.vars`, so keep that line or local sign-in breaks.

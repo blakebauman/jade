@@ -31,6 +31,7 @@ import "@fontsource-variable/space-grotesk";
 import doctor from "./assets/doctor.webp?url";
 import logo from "./assets/havoc.webp";
 import { parseBuild, restore, snapshot } from "./build";
+import { isCharacter, portraitUrl } from "./characters";
 import { experiments } from "./experiments";
 import { Effects } from "./fx";
 import { Game } from "./game";
@@ -306,6 +307,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	portrait.position.z = 5;
 	renderer.setSize(128, 128, false);
 	function image(name: string) {
+		if (isCharacter(name)) return `<img alt="" src="${portraitUrl(name)}">`;
 		thumb.clear();
 		lights(thumb);
 		const m = model(name === "bot" ? "head" : name);
@@ -405,6 +407,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 			workshop.close();
 			select(id);
 		});
+		if (isCharacter(id)) choice.classList.add("character");
 		choice.title = hint;
 		choice.setAttribute("aria-description", hint);
 	}
