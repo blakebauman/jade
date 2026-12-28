@@ -271,7 +271,7 @@ export const useCodeRound = create<CodeRoundState>()(
 	),
 );
 
-/** A code round that can be picked up where it was left, for the home shelf. */
+/** A code round that can be picked up where it was left, for the kid's home. */
 export function resumableCode(childId: string) {
 	const s = useCodeRound.getState();
 	const left = s.puzzles.length - s.attempts.length;

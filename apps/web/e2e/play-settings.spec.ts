@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openLanding, shelfTile } from "./helpers.ts";
+import { homeTile, openLanding } from "./helpers.ts";
 
 test("parents can give time, lower a goal and open play without changing item settings", async ({ page }) => {
 	await openLanding(page);
@@ -19,9 +19,9 @@ test("parents can give time, lower a goal and open play without changing item se
 	await expect(page.getByText(/Added 10 minutes/)).toBeVisible();
 	expect(await status()).toMatchObject({ open: false, shut: true, time: { secondsLeft: 600 } });
 	await page.goto(`/play/${id}`);
-	const games = page.getByRole("list", { name: "Games, Spelling, Math and Code" });
-	await expect(shelfTile(page, "Havoc Lab")).toHaveAttribute("aria-disabled", "true");
-	await expect(shelfTile(page, "Spelling")).toBeEnabled();
+	const games = page.getByRole("list", { name: "Games" });
+	await expect(homeTile(page, "Havoc Lab")).toHaveAttribute("aria-disabled", "true");
+	await expect(homeTile(page, "Spelling")).toBeEnabled();
 	await page.goto(`/parent/kids?edit=${id}`);
 	await page.getByRole("button", { name: "Turn off practice goal and timer" }).click();
 	await expect.poll(async () => (await status()).open).toBe(true);
@@ -33,5 +33,5 @@ test("parents can give time, lower a goal and open play without changing item se
 	});
 	await page.goto(`/play/${id}`);
 	await expect(games.getByRole("button").first()).toBeEnabled();
-	await expect(page.getByRole("button", { name: "More time" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /of play time left/ })).toHaveCount(0);
 });

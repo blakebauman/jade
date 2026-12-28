@@ -1,5 +1,5 @@
 /*
- * Jade's World: a kids' games portal laid out as a console home, a plain shell with one shelf of game tiles; maple
+ * Jade's World: a kids' games portal laid out as a console home, a plain shell with one wall of game tiles; maple
  * letter tiles stay in rounds, where you handle and check them.
  * Colour laws (one meaning each, everywhere):
  *   marigold = right · coral = wrong letter · sky = missing letter · stone = extra letter
@@ -687,242 +687,171 @@
 	:root:not([data-theme="day"]) .sticker[data-place] { filter: saturate(0.9) brightness(0.94); }
 
 	/*
-	 * The home shelf: one row of big square tiles, like a console's home. Each tile is filled edge to edge with its
-	 * game's art; the lit one wears a thick select-blue ring standing off its corners, grows a touch, and shows its name
-	 * above it. The row scrolls sideways and snaps; it's padded so the ring, the name and the lift never clip.
+	 * The home: a wall of games, every one in sight, then Learn. The shell stays plain, so the tiles carry the colour.
 	 */
-	.shelf {
-		--tile: clamp(10rem, min(44dvh, 34vw), 24rem);
-		--gutter: max(1.25rem, var(--safe-left));
-		--gutter-end: max(1.25rem, var(--safe-right));
-		display: flex;
-		gap: clamp(0.9rem, 1.6vw, 1.5rem);
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scroll-snap-type: x mandatory;
-		scroll-padding-inline: var(--gutter) var(--gutter-end);
-		padding: 3.75rem var(--gutter-end) 1.25rem var(--gutter);
-		scrollbar-width: none;
+	.home {
+		--gap: clamp(0.7rem, 1.2vw, 1.15rem);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: clamp(1rem, 2vw, 1.6rem);
+		min-height: 100dvh;
+		max-width: 92rem;
+		margin-inline: auto;
+		padding: max(1rem, var(--safe-top)) max(1rem, var(--safe-right)) max(1.5rem, var(--safe-bottom)) max(1rem, var(--safe-left));
 	}
-	.shelf::-webkit-scrollbar { display: none; }
-	@media (min-width: 48rem) { .shelf { --gutter: max(3rem, var(--safe-left)); --gutter-end: max(3rem, var(--safe-right)); } }
-	/* A phone: tiles take most of the width, so the next one peeks in from the edge. */
-	@media (max-width: 40rem) { .shelf { --tile: min(62vw, 38dvh); } }
-	/* A tablet held upright: tall and narrow, so the tiles grow to fill the height the row would leave empty. */
-	@media (orientation: portrait) and (min-width: 40rem) { .shelf { --tile: min(60vw, 40dvh); } }
-	/* A phone on its side: the shelf, its line and the buttons all fit without the page scrolling. */
-	@media (orientation: landscape) and (max-height: 32rem) and (width < 64rem) {
-		.shelf { --tile: min(30dvh, 28vw); padding-block: 2.4rem 0.5rem; }
-		.shelf-name { bottom: calc(100% + 0.75rem); }
-		/* Too small a tile for words on its lock: the line under the shelf says why. */
-		.shelf-lock > span { display: none; }
-		.shelf-lock { padding: 0.4rem; }
-		.shelf-label { padding: 1.6em 0.6em 0.55em; }
+	@media (min-width: 48rem) {
+		.home { padding-inline: max(2.5rem, var(--safe-left)) max(2.5rem, var(--safe-right)); }
 	}
-	.shelf-slot {
-		position: relative;
-		flex: none;
-		scroll-snap-align: start;
+	/* `wallLayout` works out all three layouts, each in whole rows; the screen picks one. */
+	.wall {
+		--cols: var(--cols-wide);
+		display: grid;
+		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+		gap: var(--gap);
 	}
-	.shelf-slot:last-child { margin-right: var(--gutter-end); }
-	.shelf-name {
-		position: absolute;
-		left: 0.15rem;
-		bottom: calc(100% + 1.2rem);
-		font-family: var(--font-display);
-		/* Sized from the tile, so a big upright-iPad tile gets a name to match. */
-		font-size: clamp(1.3rem, calc(var(--tile) * 0.085), 2.6rem);
-		font-weight: 600;
-		line-height: 1;
-		white-space: nowrap;
-		color: var(--color-select);
-		opacity: 0;
-		transform: translateY(0.3rem);
-		transition: opacity 160ms ease-out, transform 220ms var(--ease-out-expo);
-		pointer-events: none;
+	.wall > li { grid-area: var(--wide); }
+	@media (orientation: portrait) {
+		.wall { --cols: var(--cols-mid); }
+		.wall > li { grid-area: var(--mid); }
 	}
-	:root[data-theme="day"] .shelf-name { color: color-mix(in oklab, var(--color-select) 70%, black); }
-	.shelf-name[data-lit] { opacity: 1; transform: none; }
-	.shelf-tile {
-		position: relative;
-		display: block;
-		width: var(--tile);
-		aspect-ratio: 1;
-		overflow: hidden;
+	@media (max-width: 40rem) {
+		.wall { --cols: var(--cols-narrow); }
+		.wall > li { grid-area: var(--narrow); }
+	}
+	/* Learn lines up with the wall above it: three tiles, and the badges in the room beside them. */
+	.learn { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.25rem var(--gap); align-items: start; }
+	.learn > ul { display: grid; grid-column: span 3; grid-template-columns: subgrid; }
+	.badge-case { grid-column: span 2; }
+	@media (orientation: portrait), (max-width: 40rem) {
+		.learn { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.badge-case { grid-column: 1 / -1; }
+	}
+	.badge-case {
+		display: grid;
+		align-content: space-between;
+		gap: 1rem;
+		width: 100%;
+		padding: 1.25rem;
+		text-align: left;
 		border-radius: 1.4rem;
 		background: var(--color-page-raised);
-		box-shadow:
-			0 0.5rem 1rem -0.4rem var(--tone-drop-deep),
-			0 0.08rem 0.2rem var(--tone-drop);
-		outline: 0.3rem solid transparent;
-		outline-offset: 0.35rem;
-		transition:
-			transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
-			outline-color 120ms ease-out,
-			box-shadow 260ms var(--ease-out-expo),
-			filter 160ms;
+		box-shadow: 0 0.35rem 0.8rem -0.4rem var(--tone-drop-deep), 0 0.05rem 0.15rem var(--tone-drop);
+		outline: 0.25rem solid transparent;
+		outline-offset: 0.2rem;
+		transition: outline-color 120ms ease-out;
+		touch-action: manipulation;
+	}
+	.badge-case-row { display: grid; grid-template-columns: repeat(6, minmax(0, 3.25rem)); gap: 0.6rem; justify-content: space-between; }
+	@media (orientation: portrait) and (min-width: 40.01rem) { .badge-case-row { grid-template-columns: repeat(12, minmax(0, 3.25rem)); } }
+	.badge-case:focus-visible { outline-color: var(--color-select); }
+	@media (hover: hover) { .badge-case:hover { outline-color: var(--color-select); } }
+
+	/* A tile: one big picture with the game's logo on it. The select ring is only ever under the pointer or the keyboard. */
+	.game-tile {
+		container-type: size;
+		position: relative;
+		display: block;
+		width: 100%;
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: clamp(1.1rem, 1.7vw, 1.6rem);
+		background: var(--color-page-raised);
+		box-shadow: 0 0.5rem 1rem -0.4rem var(--tone-drop-deep), 0 0.08rem 0.2rem var(--tone-drop);
+		outline: 0.28rem solid transparent;
+		outline-offset: 0.2rem;
+		scroll-margin: 1.5rem;
+		transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), outline-color 120ms ease-out;
 		touch-action: manipulation;
 		-webkit-touch-callout: none;
 	}
-	/* The gloss: a soft band of light across the top corner, as on a glossy game card. */
-	.shelf-tile::after {
-		content: "";
+	.game-tile:focus-visible { outline-color: var(--color-select); transform: scale(1.025); z-index: 1; }
+	@media (hover: hover) { button.game-tile:hover { outline-color: var(--color-select); transform: scale(1.025); z-index: 1; } }
+	button.game-tile:active { transform: scale(0.98); }
+	.game-tile[data-nudge] { animation: tile-nudge 360ms var(--ease-out-expo); }
+	.tile-logo {
+		position: absolute;
+		inset: auto 6% 5%;
+		width: 88%;
+		height: 42%;
+		object-fit: contain;
+		object-position: bottom;
+		filter: drop-shadow(0 0.2rem 0.25rem rgb(0 0 0 / 0.35));
+	}
+	.tile-lettering {
 		position: absolute;
 		inset: 0;
-		border-radius: inherit;
-		background: linear-gradient(150deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.04) 28%, transparent 29%);
-		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
-		pointer-events: none;
+		width: 100%;
+		height: 100%;
+		font-family: var(--font-display);
+		font-weight: 700;
 	}
-	.shelf-tile[data-lit] {
-		outline-color: var(--color-select);
-		transform: scale(1.035);
-		box-shadow:
-			0 0.9rem 1.8rem -0.6rem var(--tone-drop-deep),
-			0 0.1rem 0.25rem var(--tone-drop);
-	}
-	.shelf-tile:focus-visible { outline-color: var(--color-select); border-radius: 1.4rem; }
-	.shelf-tile:active { transform: scale(0.98); }
-	/* A shut game shakes once when pressed: it heard the kid, and the line under the shelf says why. */
-	.shelf-tile[data-nudge] { animation: tile-nudge 360ms var(--ease-out-expo); }
-	/* With focus on a button below, the lit tile keeps its place but its ring steps back, so only one ring is bright. */
-	main:has(.home-action:focus-visible) .shelf-tile[data-lit] { outline-color: color-mix(in oklab, var(--color-select) 35%, transparent); }
-	@media (prefers-reduced-motion: reduce) {
-		.shelf-tile, .shelf-name { transition: none; }
-		.shelf-tile[data-lit] { transform: none; }
-		.shelf-tile[data-nudge] { animation: none; }
-	}
-	/* A game while Play is shut: its art greyed and a lock on it, never hidden. */
-	.shelf-tile[data-locked] > img,
-	.shelf-tile[data-locked] > svg { filter: saturate(0.35) brightness(0.85); }
-	.shelf-lock {
+	/* Shut by a parent's limit: greyed with a lock, never hidden. */
+	.game-tile[data-locked] > :is(img, svg) { filter: saturate(0.3) brightness(0.8); }
+	/* Corner marks grow with the tile. */
+	.tile-count,
+	.tile-quest {
+		--mark: clamp(1.5rem, 13cqw, 2.4rem);
 		position: absolute;
-		left: 50%;
-		bottom: 0.8rem;
-		translate: -50% 0;
-		max-width: calc(100% - 1rem);
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		padding: 0.35rem 0.8rem;
-		border-radius: 9999px;
-		font: 600 0.85rem/1 var(--font-body);
-		white-space: nowrap;
-		color: #fff;
-		background: rgb(20 23 30 / 0.82);
-	}
-	/*
-	 * Every tile's name along its foot, on a soft shade of the art, so a kid can tell the tiles apart without lighting
-	 * each one. The lit tile's name moves above it, big and blue, so its own plate fades away.
-	 */
-	.shelf-label {
-		position: absolute;
-		inset: auto 0 0;
-		display: flex;
-		align-items: center;
-		gap: 0.4em;
-		padding: 2.2em 0.85em 0.75em;
-		font: 600 clamp(0.75rem, calc(var(--tile) * 0.06), 1.2rem)/1.15 var(--font-display);
-		color: #fff;
-		text-shadow: 0 0.05em 0.2em rgb(0 0 0 / 0.45);
-		background: linear-gradient(to top, rgb(14 16 22 / 0.78), rgb(14 16 22 / 0.5) 45%, transparent);
-		pointer-events: none;
-		transition: opacity 160ms ease-out;
-	}
-	.shelf-tile[data-lit] > .shelf-label { opacity: 0; }
-	/* A round's bar runs along the foot; the name sits just above it. */
-	.shelf-tile:has(> .shelf-progress) > .shelf-label { padding-bottom: 1.6rem; }
-	/* Waiting words or facts: a red count on the corner, as a console marks news. Corner marks grow with the tile. */
-	.shelf-count,
-	.shelf-quest {
-		--mark: clamp(1.5rem, calc(var(--tile) * 0.1), 2.25rem);
-	}
-	.shelf-count {
-		position: absolute;
-		top: 0.65rem;
-		right: 0.65rem;
-		min-width: var(--mark);
+		top: 0.6rem;
 		height: var(--mark);
-		padding-inline: 0.45rem;
 		display: grid;
 		place-items: center;
 		border-radius: 9999px;
+	}
+	.tile-count {
+		right: 0.6rem;
+		min-width: var(--mark);
+		padding-inline: 0.45rem;
 		font: 650 calc(var(--mark) * 0.5) / 1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		color: #fff;
 		background: var(--color-brand);
-		box-shadow: 0 0 0 0.18rem #fff, 0 0.2rem 0.4rem rgb(0 0 0 / 0.3);
+		box-shadow: 0 0 0 0.16rem #fff, 0 0.2rem 0.4rem rgb(0 0 0 / 0.3);
 	}
-	/* A game with one of today's quests in it: a small white disc on the corner, the Quests button's own face. */
-	.shelf-quest {
-		position: absolute;
-		top: 0.65rem;
-		left: 0.65rem;
+	.tile-quest {
+		left: 0.6rem;
 		width: var(--mark);
-		height: var(--mark);
-		display: grid;
-		place-items: center;
-		border-radius: 9999px;
 		color: #1b2130;
 		background: radial-gradient(120% 120% at 30% 15%, #ffffff, #e9ecf1);
 		box-shadow: 0 0.2rem 0.4rem rgb(0 0 0 / 0.3);
 	}
-	/* A round to finish: how far it has come, a red bar along the tile's foot. */
-	.shelf-progress {
+	.tile-quest > svg { width: 54%; height: 54%; }
+	/* A best score or finds, while the tile is pointed at or focused. */
+	.tile-stat {
 		position: absolute;
-		inset: auto 0.8rem 0.8rem;
+		top: 0.6rem;
+		right: 0.6rem;
+		max-width: calc(100% - 4rem);
+		padding: 0.4rem 0.75rem;
+		border-radius: 9999px;
+		font: 600 0.85rem/1.1 var(--font-body);
+		font-variant-numeric: tabular-nums;
+		color: #fff;
+		background: rgb(20 23 30 / 0.85);
+		opacity: 0;
+		transition: opacity 160ms ease-out;
+	}
+	.game-tile:focus-visible > .tile-stat { opacity: 1; }
+	@media (hover: hover) { .game-tile:hover > .tile-stat { opacity: 1; } }
+	/* A round to finish: how far it has come, a red bar along the foot, with the logo lifted clear of it. */
+	.tile-progress {
+		position: absolute;
+		inset: auto 0.7rem 0.6rem;
 		height: 0.45rem;
 		border-radius: 9999px;
-		background: rgb(20 23 30 / 0.55);
+		background: rgb(20 23 30 / 0.6);
 		overflow: hidden;
 	}
-	.shelf-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); }
-	/* The round white buttons under the shelf, each with its word beneath. */
-	.home-action {
-		display: inline-flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.45rem;
-		font: 600 0.875rem/1 var(--font-body);
-		color: var(--color-page-ink);
-		border-radius: 1rem;
-		touch-action: manipulation;
+	.tile-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); }
+	.game-tile:has(> .tile-progress) > .tile-logo { bottom: 11%; }
+	@media (prefers-reduced-motion: reduce) {
+		.game-tile { transition: none; }
+		button.game-tile:is(:hover, :focus-visible, :active) { transform: none; }
+		.game-tile[data-nudge] { animation: none; }
 	}
-	.home-action > span {
-		display: grid;
-		place-items: center;
-		width: 3.5rem;
-		height: 3.5rem;
-		border-radius: 9999px;
-		color: #1b2130;
-		background: radial-gradient(120% 120% at 30% 15%, #ffffff, #f1f3f6 60%, #e3e7ec);
-		box-shadow:
-			inset 0 -0.15rem 0 rgb(27 33 48 / 0.08),
-			0 0.35rem 0.7rem -0.25rem var(--tone-drop-deep),
-			0 0.05rem 0.12rem var(--tone-drop);
-		transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-	.shelf-quest > svg { width: 52%; height: 52%; }
-	/* By day the white discs sit on a pale page: a hairline keeps their edge. */
-	:root[data-theme="day"] .home-action > span,
-	:root[data-theme="day"] .shelf-quest { outline: 1px solid rgb(27 33 48 / 0.12); outline-offset: -1px; }
-	@media (hover: hover) { .home-action:hover > span { transform: translateY(-2px); } }
-	.home-action:active > span { transform: scale(0.95); }
-	.home-action:focus-visible { outline-color: var(--color-select); outline-offset: 0.4rem; }
-	@media (orientation: landscape) and (max-height: 32rem) and (width < 64rem) {
-		.home-action > span { width: 2.75rem; height: 2.75rem; }
-	}
-	/* A quest still to do, in the Quests sheet: a card that takes the kid to its game, lit like a shelf tile. */
-	.quest-go {
-		outline: 0.2rem solid transparent;
-		outline-offset: 0.2rem;
-		transition: transform 160ms var(--ease-out-expo), outline-color 120ms ease-out;
-		touch-action: manipulation;
-	}
-	@media (hover: hover) { .quest-go:hover { outline-color: var(--color-select); } }
-	.quest-go:focus-visible { outline-color: var(--color-select); }
-	.quest-go:active { transform: scale(0.98); }
-	.home-action-count {
+	/* Something to collect: a red count on a key's corner. */
+	.key-count {
 		position: absolute;
 		top: -0.35rem;
 		right: -0.45rem;
@@ -937,6 +866,16 @@
 		background: var(--color-brand);
 		box-shadow: 0 0 0 0.15rem #fff;
 	}
+	/* A quest still to do, in the Quests sheet: a card that takes the kid to its game, lit like a tile on the wall. */
+	.quest-go {
+		outline: 0.2rem solid transparent;
+		outline-offset: 0.2rem;
+		transition: transform 160ms var(--ease-out-expo), outline-color 120ms ease-out;
+		touch-action: manipulation;
+	}
+	@media (hover: hover) { .quest-go:hover { outline-color: var(--color-select); } }
+	.quest-go:focus-visible { outline-color: var(--color-select); }
+	.quest-go:active { transform: scale(0.98); }
 	/* "Who's playing?": a kid's sticker under the pointer or the keyboard wears the select ring and lifts. */
 	.user-pick-ring {
 		display: inline-grid;
@@ -952,7 +891,7 @@
 
 	/*
 	 * Roxy's wardrobe tiles. The thing under the pointer or the keyboard wears the select-blue ring (one light, as on the
-	 * home shelf); what she's wearing keeps an ink ring and a check; a locked thing she's trying on has a dashed ring.
+	 * home); what she's wearing keeps an ink ring and a check; a locked thing she's trying on has a dashed ring.
 	 */
 	.studio-item {
 		outline: 0.2rem solid transparent;

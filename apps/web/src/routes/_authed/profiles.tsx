@@ -1,13 +1,18 @@
 import { KidTile } from "@jade/ui/components/kid-tile";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Settings2 } from "lucide-react";
 import { Brand } from "#/components/Brand.tsx";
 import { childrenQuery } from "#/lib/queries.ts";
 import { speaker } from "#/lib/speaker.ts";
 
 export const Route = createFileRoute("/_authed/profiles")({
-	loader: ({ context }) => context.queryClient.ensureQueryData(childrenQuery),
+	loader: async ({ context }) => {
+		const kids = await context.queryClient.ensureQueryData(childrenQuery);
+		// One kid has nobody to choose between, so they go straight to their games (which carry the Parents key instead).
+		const only = kids.length === 1 && kids[0];
+		if (only) throw redirect({ to: "/play/$childId", params: { childId: only.id }, replace: true });
+	},
 	component: Profiles,
 });
 
@@ -35,7 +40,7 @@ function Profiles() {
 						{kids.map((k) => (
 							<li key={k.id}>
 								{/* Each kid is their own round sticker, big enough to tap from across the table; the one under the
-								    pointer or the keyboard wears the shelf's select ring, as a console's user picker does. */}
+								    pointer or the keyboard wears the wall's select ring, as a console's user picker does. */}
 								<Link
 									to="/play/$childId"
 									params={{ childId: k.id }}
