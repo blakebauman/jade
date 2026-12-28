@@ -29,10 +29,11 @@ import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree, usePlayClockValue } from "#/lib/play.ts";
 import { type Finished, NOTHING, played } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 
 const scene = () => import("#/components/jelly/JellyScene.tsx");
 // three.js only loads on game screens.
-const JellyScene = lazy(() => scene().then((m) => ({ default: m.JellyScene })));
+const JellyScene = lazy(() => orReload(scene()).then((m) => ({ default: m.JellyScene })));
 
 export const Route = createFileRoute("/_authed/play/$childId/games/jelly")({
 	component: JellyScreen,

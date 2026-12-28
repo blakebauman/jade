@@ -1,10 +1,11 @@
 import { sizeOf, TURTLE } from "@jade/core/code";
 import { lazy, Suspense, useState } from "react";
+import { orReload } from "#/lib/recover.ts";
 import { FlatBoard } from "./FlatBoard.tsx";
 import type { BoardViewProps } from "./view.ts";
 
 /** three.js loads only on a code round, never on the topic picker or any other practice screen. */
-const CodeBoard3D = lazy(() => import("./CodeBoard3D.tsx"));
+const CodeBoard3D = lazy(() => orReload(import("./CodeBoard3D.tsx")));
 
 const webgl = (() => {
 	let ok: boolean | null = null;

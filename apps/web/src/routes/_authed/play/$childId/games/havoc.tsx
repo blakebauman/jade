@@ -12,6 +12,7 @@ import { useMuted } from "#/lib/gameSound.ts";
 import { scoredChaos } from "#/lib/havoc.ts";
 import { useGamesFree, usePlayClockValue } from "#/lib/play.ts";
 import { newsOf } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/havoc")({ component: Havoc });
 
@@ -49,7 +50,7 @@ function Havoc() {
 			if (news.some(Boolean)) setMessage(news.filter(Boolean).join(" "));
 		};
 		const timer = setInterval(count, COUNT_MS);
-		void import("@jade/lab")
+		void orReload(import("@jade/lab"))
 			.then(({ mountLab }) =>
 				mountLab(node, controller.signal, {
 					buildKey: `jade.havoc.build.${childId}`,

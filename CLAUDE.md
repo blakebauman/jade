@@ -124,6 +124,8 @@ Secrets:
   - The service worker's `jade-data` cache (NetworkFirst) holds children, lists, list words, progress, `/api/parent` and word info. The spelling home prefetches every list's words.
   - Round loaders use `roundProgress` (fresh, else cached).
   - Sign-out forgets the device (user, `jade-data`, query cache) only after the server confirms it; offline it says it couldn't.
+  - **A file that didn't arrive** (`lib/recover.ts`): for a minute or so after a deploy, some of Cloudflare's servers answer for a new file with the app's page and a 200. `jadeReload` (inline in `index.html`) loads the page again after 1, 4, then 10 seconds and then stops, counted in sessionStorage (`jade.reloads`). Wrap any `import()` a screen needs before play starts in `orReload`, so it isn't mistaken for a device without 3D.
+  - The service worker checks each script, stylesheet, font and model against its checksum (`checksums` in `vite.config.ts`), so a page is never kept as a script. If one is wrong the install fails and the old version carries on until the next visit.
   - `pnpm test:e2e:offline` checks all this against a production build on port 4173. It builds with `--mode preview`, so the preview trusts `BETTER_AUTH_URL` from `.dev.vars` (5190), not the production origin.
 
 **Parent PIN** (optional, `parent_settings.pin_hash`):

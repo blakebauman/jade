@@ -41,11 +41,12 @@ import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
 import { type Finished, NOTHING, played } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 
 const scene = () => import("#/components/phoenix/PhoenixScene.tsx");
 // three.js only loads on game screens.
-const PhoenixScene = lazy(() => scene().then((m) => ({ default: m.PhoenixScene })));
+const PhoenixScene = lazy(() => orReload(scene()).then((m) => ({ default: m.PhoenixScene })));
 
 export const Route = createFileRoute("/_authed/play/$childId/games/phoenix")({
 	component: PhoenixScreen,

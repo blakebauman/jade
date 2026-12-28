@@ -12,7 +12,7 @@ const origin = `http://localhost:${process.env.E2E_PORT ?? 5190}`;
 export default defineConfig({
 	testDir: "./e2e",
 	// Needs the production service worker; run with `pnpm test:e2e:offline`.
-	testIgnore: /offline\.spec\.ts$/,
+	testIgnore: /(offline|recover)\.spec\.ts$/,
 	// CI runners are several times slower than a laptop (cold Vite compiles, WebKit): more time, and one retry
 	// that Playwright still reports as "flaky".
 	timeout: process.env.CI ? 60_000 : 30_000,
@@ -28,7 +28,7 @@ export default defineConfig({
 			name: "laptop",
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 820 } },
 			...(group === "games" && { testMatch: GAMES }),
-			...(group === "other" && { testIgnore: [/offline\.spec\.ts$/, GAMES] }),
+			...(group === "other" && { testIgnore: [/(offline|recover)\.spec\.ts$/, GAMES] }),
 		},
 		{ name: "ipad", use: { ...devices["iPad Pro 11"] } },
 		{ name: "phone", use: { ...devices["iPhone 15"] } },

@@ -44,10 +44,11 @@ import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
 import { questEvent } from "#/lib/quests.ts";
 import { newsOf, record } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 
 const scene = () => import("#/components/woods/WoodsScene.tsx");
 // three.js only loads on game screens.
-const WoodsScene = lazy(() => scene().then((m) => ({ default: m.WoodsScene })));
+const WoodsScene = lazy(() => orReload(scene()).then((m) => ({ default: m.WoodsScene })));
 
 export const Route = createFileRoute("/_authed/play/$childId/games/woods")({
 	component: WoodsScreen,

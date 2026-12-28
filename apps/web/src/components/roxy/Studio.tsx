@@ -57,6 +57,7 @@ import { ApiError } from "#/lib/api.ts";
 import { useOnline } from "#/lib/hooks.ts";
 import { useGamesFree } from "#/lib/play.ts";
 import { newsOf, played } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 import {
 	LOOK_NAMES,
 	type OpenHoliday,
@@ -78,7 +79,7 @@ import { SoundOrb } from "./SoundOrb.tsx";
 import * as sound from "./sound.ts";
 
 // three.js only loads on game screens.
-const StudioStage = lazy(() => import("./three/StudioStage.tsx").then((m) => ({ default: m.StudioStage })));
+const StudioStage = lazy(() => orReload(import("./three/StudioStage.tsx")).then((m) => ({ default: m.StudioStage })));
 
 /**
  * The studio's drawers: the catalog's tabs with Makeup folded into Face and Gems into Extras, so a kid scans eight, not
