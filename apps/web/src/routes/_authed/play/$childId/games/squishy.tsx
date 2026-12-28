@@ -10,6 +10,7 @@ import { GameScreen } from "#/components/roxy/GameScreen.tsx";
 import { useMuted } from "#/lib/gameSound.ts";
 import { usePlayClockValue } from "#/lib/play.ts";
 import { newsOf, record } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/squishy")({ component: Squishy });
 
@@ -31,7 +32,7 @@ function Squishy() {
 		setControls(undefined);
 		setMenu(false);
 		setFailed(false);
-		void import("@jade/squishy")
+		void orReload(import("@jade/squishy"))
 			.then(({ mountStudio }) => {
 				if (!signal.aborted)
 					setControls(

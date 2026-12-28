@@ -1,9 +1,42 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+/** Where the browser's files were built to, for `checksums`. */
+let built = "";
+const builtTo: Plugin = {
+	name: "jade-built-to",
+	applyToEnvironment: (env) => env.name === "client",
+	writeBundle(options) {
+		built = options.dir ?? "";
+	},
+};
+
+/** What the service worker checks before keeping a file. Not the page or the pictures, which a proxy may rewrite. */
+const CHECKED = /\.(js|css|woff2|glb)$/;
+
+/**
+ * Gives each file the service worker keeps its checksum. Just after a release a server without the new files answers
+ * with the page and a 200, and without this it would be kept as the script for good. With it the install fails, the
+ * old version carries on, and the browser tries again on the next visit.
+ */
+async function checksums<T extends { url: string }>(entries: T[]) {
+	if (!built) throw new Error("The service worker was made before the browser's files were built");
+	const manifest = await Promise.all(
+		entries.map(async (entry) => {
+			if (!CHECKED.test(entry.url)) return entry;
+			const file = await readFile(join(built, entry.url));
+			return { ...entry, integrity: `sha384-${createHash("sha384").update(file).digest("base64")}` };
+		}),
+	);
+	return { manifest };
+}
 
 export default defineConfig({
 	resolve: { tsconfigPaths: true },
@@ -15,6 +48,7 @@ export default defineConfig({
 		// JADE_LOCAL_ONLY=1 (CI e2e) turns off remote bindings, so the dev server starts without Cloudflare credentials.
 		// Workers AI then isn't reachable; e2e stubs speech and word info in the browser, and the client falls back.
 		cloudflare({ remoteBindings: process.env.JADE_LOCAL_ONLY !== "1" }),
+		builtTo,
 		VitePWA({
 			registerType: "autoUpdate",
 			includeAssets: ["favicon.svg", "apple-touch-icon.png"],
@@ -36,6 +70,11 @@ export default defineConfig({
 				],
 			},
 			workbox: {
+				// Names the store of the app's files. Changed once, when checksums came in: a bad copy kept before then has the
+				// same name as the good file, so only starting a new store clears it. The old one is deleted.
+				cacheId: "jade-2",
+				cleanupOutdatedCaches: true,
+				manifestTransforms: [checksums],
 				navigateFallback: "/index.html",
 				navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
 				globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2,glb}"],

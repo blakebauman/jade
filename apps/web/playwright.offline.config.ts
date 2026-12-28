@@ -2,11 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Offline cold start needs the service worker, which only exists in a production build: this serves `vite preview`
- * on 4173 (dev keeps 5190) and runs e2e/offline.spec.ts on Chromium.
+ * on 4173 (dev keeps 5190) and runs e2e/offline.spec.ts and
+ * e2e/recover.spec.ts on Chromium.
  */
 export default defineConfig({
 	testDir: "./e2e",
-	testMatch: /offline\.spec\.ts$/,
+	testMatch: /(offline|recover)\.spec\.ts$/,
 	use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
 	webServer: {
 		command: "pnpm preview --port 4173 --strictPort",

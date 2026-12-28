@@ -1,7 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { RouteAnnouncer } from "#/components/RouteAnnouncer.tsx";
+import { isLoadError, reloadNow } from "#/lib/recover.ts";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
 	component: () => (
@@ -21,25 +22,48 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 			</div>
 		</main>
 	),
-	errorComponent: ({ error, reset }) => (
+	errorComponent: ({ error, reset }) =>
+		isLoadError(error) ? (
+			<NotLoaded error={error} />
+		) : (
+			<main className="grid min-h-dvh place-items-center p-safe-6 text-center">
+				<div className="max-w-md space-y-5">
+					<h1 className="text-4xl font-semibold">Something slipped off the board</h1>
+					{/* A raw error (a validation dump, a stack) means nothing to a kid and can run off a phone's edge; keep it for the console. */}
+					<p className="text-page-muted">Try again, or head back to the start.</p>
+					<div className="flex flex-wrap justify-center gap-3">
+						<button type="button" className="key" data-variant="go" onClick={reset}>
+							Try again
+						</button>
+						<a href="/" className="key">
+							Back to the start
+						</a>
+					</div>
+					<ErrorLog error={error} />
+				</div>
+			</main>
+		),
+});
+
+/** A screen's code didn't arrive: the page loads itself again a few times, then leaves it to whoever's there. */
+function NotLoaded({ error }: { error: unknown }) {
+	const [trying, setTrying] = useState(true);
+	useEffect(() => setTrying(window.jadeReload?.() ?? false), []);
+	return (
 		<main className="grid min-h-dvh place-items-center p-safe-6 text-center">
-			<div className="max-w-md space-y-5">
-				<h1 className="text-4xl font-semibold">Something slipped off the board</h1>
-				{/* A raw error (a validation dump, a stack) means nothing to a kid and can run off a phone's edge; keep it for the console. */}
-				<p className="text-page-muted">Try again, or head back to the start.</p>
-				<div className="flex flex-wrap justify-center gap-3">
-					<button type="button" className="key" data-variant="go" onClick={reset}>
+			<div className="max-w-md space-y-5" role="status">
+				<h1 className="text-4xl font-semibold">{trying ? "One moment" : "This page didn’t load"}</h1>
+				<p className="text-page-muted">{trying ? "Getting this page ready…" : "Check the internet, then try again."}</p>
+				{!trying && (
+					<button type="button" className="key" data-variant="go" onClick={reloadNow}>
 						Try again
 					</button>
-					<a href="/" className="key">
-						Back to the start
-					</a>
-				</div>
+				)}
 				<ErrorLog error={error} />
 			</div>
 		</main>
-	),
-});
+	);
+}
 
 function ErrorLog({ error }: { error: unknown }) {
 	useEffect(() => console.error(error), [error]);

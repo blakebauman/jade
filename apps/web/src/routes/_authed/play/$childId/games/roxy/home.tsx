@@ -29,10 +29,11 @@ import { useDrive } from "#/components/roxy/world/useDrive.ts";
 import { ApiError } from "#/lib/api.ts";
 import { useChild } from "#/lib/child.ts";
 import { useOnline } from "#/lib/hooks.ts";
+import { orReload } from "#/lib/recover.ts";
 import { type Pay, roxyApi, roxyQuery, type Studio, shownLook, useHomeDraft, useRevealed, useSendFinds } from "#/lib/roxy.ts";
 
 // three.js only loads here, never on the practice screens.
-const HomeScene = lazy(() => import("#/components/roxy/world/HomeScene.tsx").then((m) => ({ default: m.HomeScene })));
+const HomeScene = lazy(() => orReload(import("#/components/roxy/world/HomeScene.tsx")).then((m) => ({ default: m.HomeScene })));
 
 /** If this device can't draw 3D, say so and keep the rest of the screen (decorating still saves). */
 class NoWebGL extends Component<{ children: ReactNode }, { failed: boolean }> {

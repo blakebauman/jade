@@ -27,10 +27,11 @@ import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
 import { type Finished, NOTHING, played } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 
 const scene = () => import("#/components/gobble/GobbleScene.tsx");
 // three.js only loads on game screens.
-const GobbleScene = lazy(() => scene().then((m) => ({ default: m.GobbleScene })));
+const GobbleScene = lazy(() => orReload(scene()).then((m) => ({ default: m.GobbleScene })));
 
 export const Route = createFileRoute("/_authed/play/$childId/games/gobble")({
 	component: GobbleScreen,

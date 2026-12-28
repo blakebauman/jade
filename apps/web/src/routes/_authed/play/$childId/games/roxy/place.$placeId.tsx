@@ -19,12 +19,13 @@ import { useChild } from "#/lib/child.ts";
 import { useOnline } from "#/lib/hooks.ts";
 import { useGamesFree } from "#/lib/play.ts";
 import { newsOf, played } from "#/lib/records.ts";
+import { orReload } from "#/lib/recover.ts";
 import { pendingFinds, recordFind, roxyQuery, type Studio, shownLook, useSendFinds } from "#/lib/roxy.ts";
 import { speaker } from "#/lib/speaker.ts";
 
 const scene = () => import("#/components/roxy/world/PlaceScene.tsx");
 // three.js only loads on game screens.
-const PlaceScene = lazy(() => scene().then((m) => ({ default: m.PlaceScene })));
+const PlaceScene = lazy(() => orReload(scene()).then((m) => ({ default: m.PlaceScene })));
 
 export const Route = createFileRoute("/_authed/play/$childId/games/roxy/place/$placeId")({
 	params: {
