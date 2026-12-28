@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { homeTile, openLanding } from "./helpers.ts";
 
 test("Havoc Lab launches from Games, remembers a personal best and respects the timer", async ({ page }, info) => {
-	test.setTimeout(60000);
+	// Allow for software rendering across the workshop, experiments and relaunch on CI.
+	test.setTimeout(process.env.CI && info.project.name === "laptop" ? 120_000 : 60_000);
 	const errors: string[] = [];
 	page.on("pageerror", (e) => errors.push(e.message));
 	await openLanding(page);
@@ -87,8 +88,9 @@ test("Havoc Lab launches from Games, remembers a personal best and respects the 
 	expect(errors).toEqual([]);
 });
 
-test("lab restores a linked build paused for its owner and reset clears it", async ({ page }) => {
-	test.setTimeout(90000);
+test("lab restores a linked build paused for its owner and reset clears it", async ({ page }, info) => {
+	// This flow recreates the WebGL scene across multiple reloads and profiles.
+	test.setTimeout(process.env.CI && info.project.name === "laptop" ? 150_000 : 90_000);
 	await openLanding(page);
 	const headers = { Origin: new URL(page.url()).origin };
 	await page.request.post("/api/auth/sign-up/email", {
@@ -155,7 +157,7 @@ test("lab restores a linked build paused for its owner and reset clears it", asy
 	await page.locator("#save-plan").click();
 	await page.locator("#blueprints").click();
 	await expect(page.locator("#slot-2")).toHaveAccessibleName("Slot 2, Test rover");
-	await page.screenshot({ path: `../../artifacts/lab/${test.info().project.name}-blueprints.png` });
+	await page.screenshot({ path: `../../artifacts/lab/${info.project.name}-blueprints.png` });
 	await page.locator("#slot-1").click();
 	await page.locator("#load-plan").click();
 	expect((await read()).links).toEqual([[27, 28]]);
