@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import { Component, type KeyboardEvent, lazy, type ReactNode, Suspense, useId, useMemo, useRef, useState } from "react";
 import { Confirm } from "#/components/Confirm.tsx";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { BuyChoice, CornerWallet } from "#/components/play/BuyChoice.tsx";
 import { ApiError } from "#/lib/api.ts";
 import { useOnline } from "#/lib/hooks.ts";
@@ -284,6 +285,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 		draft.set(p === "stand" ? rest : { ...rest, pose: p });
 	}
 
+	const title = shown.slots.pet && shown.petName ? `${name} and ${shown.petName}` : name;
 	return (
 		<GameScreen
 			panelLabel="Dress-up panel"
@@ -305,12 +307,8 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 				</Link>
 			}
 			eyebrow={`${name}’s studio`}
-			title={
-				<>
-					{name}
-					{shown.slots.pet && shown.petName && <span> and {shown.petName}</span>}
-				</>
-			}
+			title={title}
+			logo={<GameLogo text={title} />}
 			reveal={naming ? "name" : null}
 			prompt={
 				// After a new kid's first look is picked, so the two never pile up over the stage.

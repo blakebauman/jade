@@ -2,8 +2,9 @@ import type { LabControls } from "@jade/lab";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, CircleHelp, Volume2, VolumeX, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { accent, GameScreen } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen } from "#/components/roxy/GameScreen.tsx";
 import { usePlayClockValue } from "#/lib/play.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/havoc")({ component: Havoc });
@@ -39,7 +40,8 @@ function Havoc() {
 	}, [childId, up]);
 	return (
 		<GameScreen
-			title={accent("Havoc Lab")}
+			title="Havoc Lab"
+			logo={<GameLogo id="havoc" />}
 			eyebrow="Games"
 			panelLabel="Lab manual"
 			back={

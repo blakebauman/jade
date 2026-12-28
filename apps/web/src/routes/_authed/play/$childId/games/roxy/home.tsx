@@ -17,6 +17,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Footprints, Lock, Paintbrush, RotateCw, Trash2 } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useId, useState } from "react";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { BuyChoice, CornerWallet } from "#/components/play/BuyChoice.tsx";
 import { Destinations } from "#/components/roxy/Destinations.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
@@ -258,11 +259,8 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 				</Link>
 			}
 			eyebrow={`${name}’s world`}
-			title={
-				<>
-					Roxy’s <span>home</span>
-				</>
-			}
+			title={`${name}’s home`}
+			logo={<GameLogo text={`${name}’s home`} />}
 			orbs={
 				<>
 					<SoundOrb scene="home" />

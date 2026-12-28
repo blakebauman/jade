@@ -5,9 +5,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, Calculator, Gift, PawPrint, Search } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { Destinations } from "#/components/roxy/Destinations.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { accent, GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
 import { SoundOrb } from "#/components/roxy/SoundOrb.tsx";
 import * as sound from "#/components/roxy/sound.ts";
 import { TouchControls } from "#/components/roxy/TouchControls.tsx";
@@ -218,7 +219,8 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 				</Link>
 			}
 			eyebrow={`${name}’s town`}
-			title={accent(info.label)}
+			title={info.label}
+			logo={<GameLogo text={info.label} />}
 			orbs={
 				<>
 					<SoundOrb scene={place} />

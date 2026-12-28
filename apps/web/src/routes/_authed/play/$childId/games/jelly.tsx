@@ -15,6 +15,7 @@ import {
 	VolumeX,
 } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import type { Backend, Slot } from "#/components/jelly/JellyScene.tsx";
 import { FLAVOURS, JAR_H, JAR_W } from "#/components/jelly/look.ts";
 import {
@@ -35,7 +36,7 @@ import * as sound from "#/components/jelly/sound.ts";
 import { Tickets } from "#/components/play/PlayBits.tsx";
 import { QuestsDone } from "#/components/play/QuestsDone.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { accent, GameScreen, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useChild } from "#/lib/child.ts";
 import { earnTickets, useGamesFree, usePlayClockValue } from "#/lib/play.ts";
 import { questEvent } from "#/lib/quests.ts";
@@ -589,7 +590,7 @@ function JellyScreen() {
 							/>
 						</Suspense>
 					</NoWebGL>
-					<Trays hud={hud} slotRef={slotRef} />
+					<Trays hud={hud} slotRef={slotRef} waiting={phase === "ready"} />
 					{/* What just happened, over the jar: it never catches a touch. */}
 					<div className="pointer-events-none absolute inset-x-0 top-[30%] flex justify-center px-4">
 						<p
@@ -617,7 +618,9 @@ function JellyScreen() {
 				</Link>
 			}
 			eyebrow="Games"
-			title={accent("Jelly Blocks")}
+			title="Jelly Blocks"
+			logo={<GameLogo id="jelly" />}
+			splash={phase === "ready"}
 			orbs={
 				<>
 					<button
@@ -752,7 +755,7 @@ const SLOT_PAD =
  * Hold and Next beside the jar on wide screens and a phone on its side; on an upright phone a strip above it with the
  * score. The middle cell is the slot the scene fits the jar into.
  */
-function Trays({ hud, slotRef }: { hud: Hud; slotRef: React.RefObject<HTMLDivElement | null> }) {
+function Trays({ hud, slotRef, waiting }: { hud: Hud; slotRef: React.RefObject<HTMLDivElement | null>; waiting: boolean }) {
 	const stats = (
 		<dl className="grid grid-cols-[auto_auto] items-baseline gap-x-3 gap-y-0.5 text-sm">
 			<dt className="text-page-muted">Score</dt>
@@ -774,8 +777,10 @@ function Trays({ hud, slotRef }: { hud: Hud; slotRef: React.RefObject<HTMLDivEle
 					</div>
 				</Tray>
 			</div>
-			{/* An upright phone: one strip above the jar. */}
-			<div className="glass flex items-center justify-between gap-3 rounded-2xl px-3 py-2 md:hidden short:hidden">
+			{/* An upright phone: one strip above the jar. Before the start the logo is there instead; the strip keeps its room. */}
+			<div
+				className={`glass flex items-center justify-between gap-3 rounded-2xl px-3 py-2 md:hidden short:hidden ${waiting ? "invisible" : ""}`}
+			>
 				<section className="flex flex-col items-center" aria-label="Hold">
 					<h2 className="eyebrow">Hold</h2>
 					<div className={`grid h-8 w-12 place-items-center ${hud.holdUsed ? "opacity-40" : ""}`}>
