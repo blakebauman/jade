@@ -79,11 +79,11 @@ describe("woods sound", () => {
 		const s = await import("./sound.ts");
 		expect(s.isMuted()).toBe(false);
 		s.setMuted(true);
-		expect(localStorage.getItem("jade.woods.muted")).toBe("1");
+		expect(localStorage.getItem("jade.games.muted")).toBe("1");
 		vi.resetModules();
 		const again = await import("./sound.ts");
 		expect(again.isMuted()).toBe(true);
 		again.setMuted(false);
-		expect(localStorage.getItem("jade.woods.muted")).toBe("0");
+		expect(localStorage.getItem("jade.games.muted")).toBe("0");
 	});
 });

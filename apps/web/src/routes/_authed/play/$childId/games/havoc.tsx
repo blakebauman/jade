@@ -1,49 +1,146 @@
+import { HAVOC_GOALS } from "@jade/core";
 import type { LabControls } from "@jade/lab";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CircleHelp, Volume2, VolumeX, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, Menu as MenuIcon, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
+import { PauseMenu } from "#/components/play/PauseMenu.tsx";
+import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen } from "#/components/roxy/GameScreen.tsx";
-import { usePlayClockValue } from "#/lib/play.ts";
+import { useMuted } from "#/lib/gameSound.ts";
+import { scoredChaos } from "#/lib/havoc.ts";
+import { useGamesFree, usePlayClockValue } from "#/lib/play.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/havoc")({ component: Havoc });
+
+/** How often what was scored is counted: a chain lands many hits a second. */
+const COUNT_MS = 500;
 
 function Havoc() {
 	const { childId } = Route.useParams();
 	const { up } = usePlayClockValue();
+	const free = useGamesFree(childId);
+	const [muted] = useMuted();
 	const host = useRef<HTMLDivElement>(null);
 	const [controls, setControls] = useState<LabControls>();
-	const [muted, setMuted] = useState(false);
 	const [failed, setFailed] = useState(false);
+	const [menu, setMenu] = useState(false);
 	const [{ score, combo }, setScore] = useState({ score: 0, combo: 0 });
+	const [message, setMessage] = useState<string | null>(null);
+
 	useEffect(() => {
 		const node = host.current;
 		if (!node || up) return;
 		const controller = new AbortController();
 		setFailed(false);
 		setControls(undefined);
-		setMuted(false);
+		setMenu(false);
+		// What's been scored since it was last counted. A build put back starts from the score it was left at.
+		let last: number | null = null;
+		let points = 0;
+		let chain = 0;
+		const count = () => {
+			if (points === 0) return;
+			const { quests, tickets } = scoredChaos(childId, points, chain, free.current);
+			points = chain = 0;
+			const news = [...quests.map((q) => `Quest done: ${q.label}`), ...(tickets > 0 ? [`${tickets} tickets for today’s chaos!`] : [])];
+			if (news.length > 0) setMessage(news.join(" · "));
+		};
+		const timer = setInterval(count, COUNT_MS);
 		void import("@jade/lab")
 			.then(({ mountLab }) =>
 				mountLab(node, controller.signal, {
 					buildKey: `jade.havoc.build.${childId}`,
 					bestKey: `jade.havoc.best.${childId}`,
-					onScore: (score, combo) => setScore({ score, combo }),
+					onScore: (score, combo) => {
+						if (last !== null && score > last) {
+							points += score - last;
+							chain = Math.max(chain, combo);
+						}
+						last = score;
+						setScore({ score, combo });
+					},
 					onReady: setControls,
 				}),
 			)
 			.catch(() => {
 				if (!controller.signal.aborted) setFailed(true);
 			});
-		return () => controller.abort();
-	}, [childId, up]);
+		return () => {
+			clearInterval(timer);
+			count();
+			controller.abort();
+		};
+	}, [childId, up, free]);
+
+	useEffect(() => controls?.setMuted(muted), [controls, muted]);
+	useEffect(() => controls?.hold(menu), [controls, menu]);
+	useEffect(() => {
+		if (!message) return;
+		const t = setTimeout(() => setMessage(null), 4000);
+		return () => clearTimeout(t);
+	}, [message]);
+	// P opens the menu, as in every game; Space stays the lab's own pause, for building.
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (e.code !== "KeyP" || e.repeat || e.defaultPrevented || !controls) return;
+			const t = e.composedPath()[0];
+			if (t instanceof Element && t.closest("dialog, [role='dialog']")) return;
+			setMenu(true);
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [controls]);
+
 	return (
 		<GameScreen
 			title="Havoc Lab"
 			logo={<GameLogo id="havoc" />}
 			eyebrow="Games"
 			panelLabel="Lab manual"
+			menu={
+				menu && (
+					<PauseMenu
+						childId={childId}
+						onResume={() => setMenu(false)}
+						onRestart={() => {
+							controls?.reset();
+							setMenu(false);
+						}}
+						restartNote="This clears the chamber and its score. Your blueprint and best score stay."
+						how={
+							<>
+								<ul>
+									<li>Pick a part and tap the chamber to build. Grab a part to drag or fling it.</li>
+									<li>Launches, crashes and blasts score chaos. Keep them coming for a bigger chain.</li>
+									<li>Detonate sets off every barrel and bomb.</li>
+									{!free.current && (
+										<li>
+											Chaos pays tickets at{" "}
+											{HAVOC_GOALS.map((g) => g.points.toLocaleString())
+												.join(", ")
+												.replace(/, ([^ ]+)$/, " and $1")}{" "}
+											points each day.
+										</li>
+									)}
+								</ul>
+								<button
+									type="button"
+									className="key mt-3 w-full"
+									onClick={() => {
+										setMenu(false);
+										// Once the menu has gone: nothing behind it can open while it's up.
+										setTimeout(() => controls?.help());
+									}}
+								>
+									<BookOpen className="size-5" aria-hidden /> Lab manual
+								</button>
+							</>
+						}
+					/>
+				)
+			}
 			back={
 				<Link to="/play/$childId/games" params={{ childId }} className="orb glass" aria-label="Back to Games" title="Back to Games">
 					<ArrowLeft aria-hidden />
@@ -60,31 +157,21 @@ function Havoc() {
 						<strong className="font-display text-lg">{score.toLocaleString()}</strong>
 						{combo > 1 && <span className="font-display text-sm text-roxy">×{combo}</span>}
 					</div>
-					<button
-						type="button"
-						className="orb glass"
-						disabled={!controls}
-						aria-label={muted ? "Sound on" : "Sound off"}
-						title={muted ? "Sound on" : "Sound off"}
-						onClick={() => controls && setMuted(controls.toggleSound())}
-					>
-						{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-					</button>
-					<button
-						type="button"
-						className="orb glass"
-						disabled={!controls}
-						aria-label="Lab manual"
-						title="Lab manual"
-						onClick={() => controls?.help()}
-					>
-						<CircleHelp aria-hidden />
+					<SoundOrb disabled={!controls} />
+					{/* Not a pause key: the lab has its own, for building with everything still. */}
+					<button type="button" className="orb glass" disabled={!controls} aria-label="Menu" title="Menu" onClick={() => setMenu(true)}>
+						<MenuIcon aria-hidden />
 					</button>
 				</>
 			}
 			scene={
 				<>
 					<div className="absolute inset-0" ref={host} />
+					<div className="pointer-events-none absolute inset-x-0 top-[calc(max(0.75rem,var(--safe-top))+8rem)] flex justify-center px-3">
+						<p role="status" className={message ? "glass glass-pill text-center text-sm font-medium" : "sr-only"}>
+							{message ?? ""}
+						</p>
+					</div>
 					{failed ? (
 						<div role="alert" className="glass absolute inset-x-6 top-1/3 mx-auto max-w-md rounded-3xl p-6 text-center">
 							The lab needs WebGL 2. Try another browser or device.

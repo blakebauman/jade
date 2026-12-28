@@ -45,7 +45,7 @@ describe("jelly sound", () => {
 	it("remembers muting on the device", async () => {
 		const s = await import("./sound.ts");
 		s.setMuted(true);
-		expect(localStorage.getItem("jade.jelly.muted")).toBe("1");
+		expect(localStorage.getItem("jade.games.muted")).toBe("1");
 	});
 
 	it("has a file for every recorded sound, and several takes of the quick ones", () => {

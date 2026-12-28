@@ -33,6 +33,7 @@ export function GameScreen({
 	panelOpen = true,
 	reveal,
 	goInProgress = false,
+	menu,
 }: {
 	scene: ReactNode;
 	/** The way back: a round `.orb.glass` link named by its aria-label ("Back to Town"). */
@@ -63,6 +64,8 @@ export function GameScreen({
 	reveal?: string | null;
 	/** A go is under way (a Gobble round): when play time runs out it's finished first, then the screen closes. */
 	goInProgress?: boolean;
+	/** The pause menu (`PauseMenu`), over everything else, which can't be reached while it's up. */
+	menu?: ReactNode;
 }) {
 	const id = useId();
 	const [open, setOpen] = usePanelOpen(panelKey, panelOpen);
@@ -82,94 +85,97 @@ export function GameScreen({
 	}, [reveal]);
 	return (
 		<main className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink">
-			{/* The scene fills what the panel leaves: beside it on wide screens, above it on narrow ones. */}
-			<div className={`absolute inset-0 ${sheet ? SCENE_BESIDE_PANEL : ""}`}>{scene}</div>
+			<div className="contents" inert={!!menu}>
+				{/* The scene fills what the panel leaves: beside it on wide screens, above it on narrow ones. */}
+				<div className={`absolute inset-0 ${sheet ? SCENE_BESIDE_PANEL : ""}`}>{scene}</div>
 
-			<header
-				className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 ${GUTTER_TOP} ${sheet ? "short:right-[21rem] lg:right-[29.5rem]" : ""}`}
-			>
-				<div className="flex min-w-0 flex-1 items-start gap-3 max-md:gap-2">
-					<div className="pointer-events-auto">{back}</div>
-					{/* The game's own logo, outlined so it reads on any scene; the name and where it belongs are said, not shown.
+				<header
+					className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 ${GUTTER_TOP} ${sheet ? "short:right-[21rem] lg:right-[29.5rem]" : ""}`}
+				>
+					<div className="flex min-w-0 flex-1 items-start gap-3 max-md:gap-2">
+						<div className="pointer-events-auto">{back}</div>
+						{/* The game's own logo, outlined so it reads on any scene; the name and where it belongs are said, not shown.
 					    It takes what the keys leave, and steps aside where that's too little to read. */}
-					<h1 className="game-logo" data-splash={splash || undefined}>
-						<span className="sr-only">
-							{eyebrow}: {title}
-						</span>
-						{logo}
-					</h1>
-				</div>
-				<div className="pointer-events-auto flex flex-none items-center justify-end gap-2 max-md:gap-1.5">
-					{clock.metered && <PlayTime minutes={clock.minutes} warn={clock.warn} />}
-					{orbs}
-					{full.supported && (
-						<button
-							type="button"
-							className="orb glass max-md:hidden"
-							onClick={full.toggle}
-							aria-pressed={full.on}
-							aria-label={full.on ? "Exit full screen" : "Full screen"}
-							title={full.on ? "Exit full screen" : "Full screen"}
-						>
-							{full.on ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
-						</button>
-					)}
-					{panel && (
-						<button
-							type="button"
-							className="orb glass"
-							aria-expanded={open}
-							aria-controls={open ? `${id}-panel` : undefined}
-							onClick={() => setOpen(!open)}
-							aria-label={`${open ? "Hide" : "Show"} ${panelLabel.toLowerCase()}`}
-							title={`${open ? "Hide" : "Show"} ${panelLabel.toLowerCase()}`}
-						>
-							{open ? <PanelRightClose aria-hidden /> : <PanelRightOpen aria-hidden />}
-						</button>
-					)}
-				</div>
-			</header>
-
-			<div
-				className={`pointer-events-none absolute inset-x-0 z-10 flex flex-col gap-3 ${sheet ? `${GUTTER_ABOVE_PANEL} ${BAR_BESIDE_PANEL}` : `bottom-0 ${GUTTER_BOTTOM}`}`}
-			>
-				<div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3">
-					{/* Hints only where there's room beside the actions (a container query on this corner). */}
-					<div className="@container flex min-w-0 items-end">
-						{hints && (
-							<div
-								className={`glass ${FINE_ONLY} flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full px-3.5 py-2 text-xs whitespace-nowrap text-page-muted`}
+						<h1 className="game-logo" data-splash={splash || undefined}>
+							<span className="sr-only">
+								{eyebrow}: {title}
+							</span>
+							{logo}
+						</h1>
+					</div>
+					<div className="pointer-events-auto flex flex-none items-center justify-end gap-2 max-md:gap-1.5">
+						{clock.metered && <PlayTime minutes={clock.minutes} warn={clock.warn} />}
+						{orbs}
+						{full.supported && (
+							<button
+								type="button"
+								className="orb glass max-md:hidden"
+								onClick={full.toggle}
+								aria-pressed={full.on}
+								aria-label={full.on ? "Exit full screen" : "Full screen"}
+								title={full.on ? "Exit full screen" : "Full screen"}
 							>
-								{hints}
-							</div>
+								{full.on ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+							</button>
+						)}
+						{panel && (
+							<button
+								type="button"
+								className="orb glass"
+								aria-expanded={open}
+								aria-controls={open ? `${id}-panel` : undefined}
+								onClick={() => setOpen(!open)}
+								aria-label={`${open ? "Hide" : "Show"} ${panelLabel.toLowerCase()}`}
+								title={`${open ? "Hide" : "Show"} ${panelLabel.toLowerCase()}`}
+							>
+								{open ? <PanelRightClose aria-hidden /> : <PanelRightOpen aria-hidden />}
+							</button>
 						)}
 					</div>
-					<div className="flex flex-col items-center gap-2">
-						{prompt && <div className="pointer-events-auto">{prompt}</div>}
-						{actions && (
-							<div className="glass pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-[1.4rem] p-1.5 max-md:text-sm">
-								{actions}
-							</div>
-						)}
-					</div>
-					<div className="flex items-end justify-end">
-						{/* One status, moved up under the title on a phone, where the bottom belongs to the stick. */}
-						{status && (
-							<div className="max-md:fixed max-md:top-[calc(max(0.75rem,var(--safe-top))+3.6rem)] max-md:left-[calc(max(0.75rem,var(--safe-left))+3.75rem)]">
-								{status}
-							</div>
-						)}
-					</div>
-				</div>
-				{/* The stick and Hop get their own row on a touch screen, under the actions. */}
-				{touch && !sheet && <div className={`${TOUCH_ONLY} pointer-events-auto`}>{touch}</div>}
-			</div>
+				</header>
 
-			{sheet && (
-				<section id={`${id}-panel`} aria-label={panelLabel} className={`glass ${PANEL}`}>
-					{panel}
-				</section>
-			)}
+				<div
+					className={`pointer-events-none absolute inset-x-0 z-10 flex flex-col gap-3 ${sheet ? `${GUTTER_ABOVE_PANEL} ${BAR_BESIDE_PANEL}` : `bottom-0 ${GUTTER_BOTTOM}`}`}
+				>
+					<div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3">
+						{/* Hints only where there's room beside the actions (a container query on this corner). */}
+						<div className="@container flex min-w-0 items-end">
+							{hints && (
+								<div
+									className={`glass ${FINE_ONLY} flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full px-3.5 py-2 text-xs whitespace-nowrap text-page-muted`}
+								>
+									{hints}
+								</div>
+							)}
+						</div>
+						<div className="flex flex-col items-center gap-2">
+							{prompt && <div className="pointer-events-auto">{prompt}</div>}
+							{actions && (
+								<div className="glass pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-[1.4rem] p-1.5 max-md:text-sm">
+									{actions}
+								</div>
+							)}
+						</div>
+						<div className="flex items-end justify-end">
+							{/* One status, moved up under the title on a phone, where the bottom belongs to the stick. */}
+							{status && (
+								<div className="max-md:fixed max-md:top-[calc(max(0.75rem,var(--safe-top))+3.6rem)] max-md:left-[calc(max(0.75rem,var(--safe-left))+3.75rem)]">
+									{status}
+								</div>
+							)}
+						</div>
+					</div>
+					{/* The stick and Hop get their own row on a touch screen, under the actions. */}
+					{touch && !sheet && <div className={`${TOUCH_ONLY} pointer-events-auto`}>{touch}</div>}
+				</div>
+
+				{sheet && (
+					<section id={`${id}-panel`} aria-label={panelLabel} className={`glass ${PANEL}`}>
+						{panel}
+					</section>
+				)}
+			</div>
+			{menu}
 		</main>
 	);
 }

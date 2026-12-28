@@ -1,5 +1,8 @@
 import { type Animal, B, isLeaves, isLog, isPlant } from "@jade/core/woods";
+import { isMuted, onMute, setMuted } from "#/lib/gameSound.ts";
 import { LOOPS, type Loop, loadSamples, loopBuffer, type Shot, shotBuffer } from "./samples.ts";
+
+export { isMuted, setMuted };
 
 /**
  * Campfire Woods' sounds. The ones that carry the island are recordings (`samples.ts`): blocks giving way by what
@@ -14,35 +17,21 @@ import { LOOPS, type Loop, loadSamples, loopBuffer, type Shot, shotBuffer } from
  * Nothing here plays until `unlock()` has run from a tap or key press: before that every call is a no-op.
  */
 
-const MUTE_KEY = "jade.woods.muted";
 const LEVEL = 0.5;
 /** At most this many one-shots sound at once; more are dropped rather than piling up. */
 const MAX_VOICES = 24;
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
-let muted = readMuted();
+let muted = isMuted();
 /** Two seconds of white noise, made once and shared by every crunch, step, crackle and breeze. */
 let noiseBuf: AudioBuffer | null = null;
 let voices = 0;
 
-function readMuted() {
-	try {
-		return localStorage.getItem(MUTE_KEY) === "1";
-	} catch {
-		return false;
-	}
-}
-
-export const isMuted = () => muted;
-
-export function setMuted(m: boolean) {
+onMute((m) => {
 	muted = m;
-	try {
-		localStorage.setItem(MUTE_KEY, m ? "1" : "0");
-	} catch {}
 	if (ctx && out) out.gain.setTargetAtTime(m ? 0 : LEVEL, ctx.currentTime, 0.05);
-}
+});
 
 /** Call from a tap or key press: browsers only let sound begin from one. */
 export function unlock() {

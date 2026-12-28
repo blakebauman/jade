@@ -72,6 +72,7 @@ test("a quest still to do takes the kid straight to its game", async ({ page }) 
 		studio: /\/games\/roxy$/,
 		woods: /\/games\/woods$/,
 		phoenix: /\/games\/phoenix$/,
+		havoc: /\/games\/havoc$/,
 	};
 	await expect(page).toHaveURL(where[game]);
 });

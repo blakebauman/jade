@@ -1,5 +1,8 @@
+import { isMuted, onMute, setMuted } from "#/lib/gameSound.ts";
 import { musicLoop } from "#/lib/music.ts";
 import { LOOPS, loadSamples, loopBuffer, type Shot, shotBuffer } from "./samples.ts";
+
+export { isMuted, setMuted };
 
 /**
  * Gobble Town's sounds. Most are recordings (`samples.ts`): gulps that grow with the thing that fell in, a gobble
@@ -9,34 +12,20 @@ import { LOOPS, loadSamples, loopBuffer, type Shot, shotBuffer } from "./samples
  * device.
  */
 
-const MUTE_KEY = "jade.gobble.muted";
 /** The music sits well under the gulps. */
 const MUSIC_LEVEL = 0.22;
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
-let muted = readMuted();
+let muted = isMuted();
 /** Gulps come in bursts; this keeps a sweep of flowers from turning into a roar. */
 let lastGulp = 0;
 const music = musicLoop(MUSIC_LEVEL, () => loopBuffer("music"), LOOPS.music);
 
-function readMuted() {
-	try {
-		return localStorage.getItem(MUTE_KEY) === "1";
-	} catch {
-		return false;
-	}
-}
-
-export const isMuted = () => muted;
-
-export function setMuted(m: boolean) {
+onMute((m) => {
 	muted = m;
-	try {
-		localStorage.setItem(MUTE_KEY, m ? "1" : "0");
-	} catch {}
 	if (out) out.gain.value = m ? 0 : 0.5;
-}
+});
 
 /** Call from a tap or key press (Start): browsers only let sound begin from one. */
 export function unlock() {

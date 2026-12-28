@@ -2,7 +2,7 @@ import { MAX_TICKETS_PER_GO, type Quest } from "@jade/core";
 import { starterLook } from "@jade/core/roxy";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Disc3, Flame, Pause, Play, RotateCcw, Trophy, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Disc3, Flame, Pause, Play, Trophy } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { GUEST_NAMES, MOOD_COLOUR } from "#/components/phoenix/crowd.tsx";
@@ -32,11 +32,13 @@ import {
 } from "#/components/phoenix/sim.ts";
 import * as sound from "#/components/phoenix/sound.ts";
 import { type Mood, TRACK, TRACKS, type Track } from "#/components/phoenix/tracks.ts";
-import { Tickets } from "#/components/play/PlayBits.tsx";
-import { QuestsDone } from "#/components/play/QuestsDone.tsx";
+import { GameResults, ResultsActions } from "#/components/play/GameResults.tsx";
+import { PauseMenu } from "#/components/play/PauseMenu.tsx";
+import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useChild } from "#/lib/child.ts";
+import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
 import { questEvent } from "#/lib/quests.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
@@ -116,6 +118,7 @@ const snapshot = (g: Game): Hud => ({
 function PhoenixScreen() {
 	const child = useChild();
 	const free = useGamesFree(child.id);
+	const coarse = useCoarsePointer();
 	const { data: roxy } = useQuery(roxyQuery(child.id));
 	const look = useMemo(() => (roxy ? shownLook(child.id, roxy) : starterLook(child.id)), [roxy, child.id]);
 	const [level, setLevel] = useState(readLevel);
@@ -127,7 +130,6 @@ function PhoenixScreen() {
 	const [newBest, setNewBest] = useState(false);
 	const [earned, setEarned] = useState(0);
 	const [questsDone, setQuestsDone] = useState<Quest[]>([]);
-	const [muted, setMuted] = useState(sound.isMuted);
 	const [frozen, setFrozen] = useState(false);
 	/** Test only: stop drawing the 3D (the song, the clock and the highway carry on), for timing tests on slow runners. */
 	const [drawScene, setDrawScene] = useState(true);
@@ -305,20 +307,34 @@ function PhoenixScreen() {
 
 	function togglePause() {
 		// Inside the tap or key press: iOS only lets sound resume from one.
-		const next = phase === "song" ? "paused" : phase === "paused" ? "song" : phase;
+		// Between songs too: carrying on goes back to whichever it was. Not while a record is going on.
+		if (loading) return;
+		const next =
+			phase === "song" || phase === "crate"
+				? "paused"
+				: phase === "paused"
+					? live.current.game.phase === "crate"
+						? "crate"
+						: "song"
+					: phase;
 		if (next !== phase) sound.setPaused(next === "paused");
 		sound.unlock();
 		setPhase(next);
 	}
 
 	function start() {
+		// Starting again from a pause drops the song that was on.
+		if (phase === "paused") {
+			sound.stopSong();
+			sound.setPaused(false);
+		}
 		sound.unlock();
 		sound.setCrowd(0.4);
 		setMessage(null);
 		setQuestsDone([]);
 		setEarned(0);
 		setNewBest(false);
-		const s = phase === "over" ? Math.floor(Math.random() * 1e9) : seed;
+		const s = phase === "ready" ? seed : Math.floor(Math.random() * 1e9);
 		setSeed(s);
 		live.current.game = newGame(s, level);
 		live.current.moments.length = 0;
@@ -448,6 +464,23 @@ function PhoenixScreen() {
 
 	return (
 		<GameScreen
+			menu={
+				phase === "paused" && (
+					<PauseMenu
+						childId={child.id}
+						onResume={togglePause}
+						onRestart={start}
+						how={
+							<ul>
+								<li>Someone at the party asks for a kind of song. Pick a record that fits.</li>
+								<li>Tap each pad as its note lands. Hits in a row score more.</li>
+								<li>Good hits fill the hype meter. When it’s full, the Phoenix rises and everything scores double.</li>
+								<li>{coarse ? "Tap the four pads." : "The pads are D F J K, or the arrows."}</li>
+							</ul>
+						}
+					/>
+				)
+			}
 			panelLabel="How to play"
 			// The go is the whole set: tickets and quests are paid at its end, so time running out between songs waits too.
 			goInProgress={inSet}
@@ -463,7 +496,7 @@ function PhoenixScreen() {
 							/>
 						</Suspense>
 					</NoWebGL>
-					{(phase === "song" || phase === "paused") && (
+					{(phase === "song" || phase === "crate") && (
 						<>
 							<HypeMeter hype={hud.hype} rise={hud.rise} />
 							<div className="absolute inset-x-0 bottom-[max(0.75rem,var(--safe-bottom))] flex justify-center px-3 md:bottom-[max(1.25rem,var(--safe-bottom))]">
@@ -502,28 +535,10 @@ function PhoenixScreen() {
 			splash={phase === "ready"}
 			orbs={
 				<>
-					<button
-						type="button"
-						className="orb glass"
-						onClick={() => {
-							sound.setMuted(!muted);
-							setMuted(!muted);
-						}}
-						aria-pressed={muted}
-						aria-label={muted ? "Sound on" : "Sound off"}
-						title={muted ? "Sound on" : "Sound off"}
-					>
-						{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-					</button>
-					{(phase === "song" || phase === "paused") && (
-						<button
-							type="button"
-							className="orb glass"
-							onClick={togglePause}
-							aria-label={phase === "paused" ? "Carry on" : "Pause"}
-							title={phase === "paused" ? "Carry on" : "Pause"}
-						>
-							{phase === "paused" ? <Play aria-hidden /> : <Pause aria-hidden />}
+					<SoundOrb />
+					{(phase === "song" || phase === "crate") && (
+						<button type="button" className="orb glass" onClick={togglePause} aria-label="Pause" title="Pause">
+							<Pause aria-hidden />
 						</button>
 					)}
 				</>
@@ -613,8 +628,7 @@ function PhoenixScreen() {
 							</ul>
 						</div>
 					)}
-					{phase === "paused" && <p className="glass glass-pill font-display font-semibold">Paused</p>}
-					{phase === "over" && <Results g={g} earned={earned} quests={questsDone} best={best} newBest={newBest} />}
+					{phase === "over" && <Results childId={child.id} g={g} earned={earned} quests={questsDone} best={best} newBest={newBest} />}
 				</div>
 			}
 			actions={
@@ -623,18 +637,7 @@ function PhoenixScreen() {
 						<Play className="size-5" aria-hidden /> Start the party
 					</button>
 				) : phase === "over" ? (
-					<>
-						<button type="button" className="key" onClick={start}>
-							<RotateCcw className="size-5" aria-hidden /> Play again
-						</button>
-						<Link to="/play/$childId/games" params={{ childId: child.id }} className="key" data-variant="felt">
-							Games
-						</Link>
-					</>
-				) : phase === "paused" ? (
-					<button type="button" className="key" onClick={togglePause}>
-						<Play className="size-5" aria-hidden /> Carry on
-					</button>
+					<ResultsActions childId={child.id} onAgain={start} />
 				) : null
 			}
 		/>
@@ -661,13 +664,35 @@ function HypeMeter({ hype, rise }: { hype: number; rise: boolean }) {
 	);
 }
 
-function Results({ g, earned, quests, best, newBest }: { g: Game; earned: number; quests: Quest[]; best: number; newBest: boolean }) {
+function Results({
+	childId,
+	g,
+	earned,
+	quests,
+	best,
+	newBest,
+}: {
+	childId: string;
+	g: Game;
+	earned: number;
+	quests: Quest[];
+	best: number;
+	newBest: boolean;
+}) {
 	const f = flames(g);
-	const headline = ["", "Nice set!", "Good party!", "Great party!", "Amazing party!", "Legendary party!"][f];
+	const headline = ["", "Nice set!", "Good party!", "Great party!", "Amazing party!", "Legendary party!"][f]!;
 	return (
-		<div className="glass max-w-sm rounded-[1.4rem] p-5 text-center">
-			<p className="font-display text-3xl font-semibold">{headline}</p>
-			<p className="mt-2 flex justify-center gap-1" role="img" aria-label={`${f} of 5 flames`}>
+		<GameResults
+			childId={childId}
+			game="phoenix"
+			headline={headline}
+			score={g.score}
+			best={best}
+			newBest={newBest}
+			earned={earned}
+			quests={quests}
+		>
+			<p className="flex justify-center gap-1" role="img" aria-label={`${f} of 5 flames`}>
 				{[1, 2, 3, 4, 5].map((k) => (
 					<Flame
 						key={k}
@@ -677,31 +702,12 @@ function Results({ g, earned, quests, best, newBest }: { g: Game; earned: number
 					/>
 				))}
 			</p>
-			<p className="mt-2 text-sm">
-				You scored <span className="font-semibold tabular-nums">{g.score.toLocaleString()}</span>, hit{" "}
-				<span className="font-semibold tabular-nums">{Math.round(accuracy(g) * 100)}%</span> of the beats, with a best streak of{" "}
-				<span className="font-semibold tabular-nums">{g.bestCombo}</span>.
-			</p>
-			<p className="mt-1 text-sm text-page-muted">
+			<p className="mt-2">
+				You hit <span className="font-semibold tabular-nums">{Math.round(accuracy(g) * 100)}%</span> of the beats, with a best streak of{" "}
+				<span className="font-semibold tabular-nums">{g.bestCombo}</span>.{" "}
 				{g.rises > 0 ? `The Phoenix rose ${g.rises === 1 ? "once" : `${g.rises} times`}` : "The Phoenix stayed on its perch"}, and you
 				played {g.requestsMet} of {SONGS_PER_SET} requests.
 			</p>
-			{earned > 0 && (
-				<p className="mt-3 flex justify-center">
-					<Tickets count={earned} />
-				</p>
-			)}
-			<QuestsDone quests={quests} />
-			<p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium">
-				<Trophy className="size-4" aria-hidden />{" "}
-				{newBest ? (
-					"A new best!"
-				) : (
-					<>
-						Your best: <span className="tabular-nums">{best.toLocaleString()}</span>
-					</>
-				)}
-			</p>
-		</div>
+		</GameResults>
 	);
 }

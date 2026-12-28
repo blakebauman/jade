@@ -24,10 +24,12 @@ import {
 } from "@jade/core/woods";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Flame, Hand, Heart, Pause, PawPrint, Play, Star, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { ArrowLeft, Flame, Hand, Heart, Pause, PawPrint, Play, Star, WifiOff } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
+import { PauseMenu } from "#/components/play/PauseMenu.tsx";
 import { Tickets } from "#/components/play/PlayBits.tsx";
+import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
 import { TouchControls } from "#/components/roxy/TouchControls.tsx";
@@ -117,7 +119,6 @@ function WoodsScreen() {
 	const phaseRef = useRef(phase);
 	phaseRef.current = phase;
 	const [hud, setHud] = useState<Hud>(() => readHud(world, null));
-	const [muted, setMuted] = useState(sound.isMuted);
 	const [message, setMessage] = useState<ReactNode>(null);
 	const [kicked, setKicked] = useState<string | null>(null);
 	const [selected, setSelected] = useState<number>(B.woolRed);
@@ -610,6 +611,19 @@ function WoodsScreen() {
 
 	return (
 		<GameScreen
+			menu={
+				phase === "paused" && (
+					<PauseMenu
+						childId={child.id}
+						onResume={start}
+						how={
+							<ul>
+								<HowToPlay />
+							</ul>
+						}
+					/>
+				)
+			}
 			panelLabel="Your things"
 			panelKey="woods"
 			panelOpen={false}
@@ -666,28 +680,10 @@ function WoodsScreen() {
 			splash={phase === "ready"}
 			orbs={
 				<>
-					<button
-						type="button"
-						className="orb glass"
-						onClick={() => {
-							sound.setMuted(!muted);
-							setMuted(!muted);
-						}}
-						aria-pressed={muted}
-						aria-label={muted ? "Sound on" : "Sound off"}
-						title={muted ? "Sound on" : "Sound off"}
-					>
-						{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-					</button>
-					{phase !== "ready" && (
-						<button
-							type="button"
-							className="orb glass"
-							onClick={togglePause}
-							aria-label={phase === "paused" ? "Carry on" : "Pause"}
-							title={phase === "paused" ? "Carry on" : "Pause"}
-						>
-							{phase === "paused" ? <Play aria-hidden /> : <Pause aria-hidden />}
+					<SoundOrb />
+					{playing && (
+						<button type="button" className="orb glass" onClick={togglePause} aria-label="Pause" title="Pause">
+							<Pause aria-hidden />
 						</button>
 					)}
 				</>
@@ -751,7 +747,6 @@ function WoodsScreen() {
 							{(hud.status === "connecting" || hud.status === "reconnecting") && <p className="mt-3 text-sm">Finding your island…</p>}
 						</div>
 					)}
-					{phase === "paused" && <p className="glass glass-pill font-display font-semibold">Paused</p>}
 					{playing && hud.status === "reconnecting" && (
 						<p className="glass glass-pill font-display font-semibold">Finding your island again…</p>
 					)}
@@ -766,10 +761,6 @@ function WoodsScreen() {
 				phase === "ready" ? (
 					<button type="button" className="key" data-variant="go" onClick={start} disabled={!ready && !kicked}>
 						<Play className="size-5" aria-hidden /> {kicked ? "Try again" : "Start"}
-					</button>
-				) : phase === "paused" ? (
-					<button type="button" className="key" onClick={start}>
-						<Play className="size-5" aria-hidden /> Carry on
 					</button>
 				) : (
 					running &&
@@ -1161,17 +1152,24 @@ function Things({
 			<section aria-label="How to play">
 				<h2 className="text-sm font-semibold">How to play</h2>
 				<ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-page-muted">
-					<li>Hold on a block to dig it. It goes in your bag.</li>
-					<li>Tap (or right click) to build with the block in your hand.</li>
-					<li>Logs, planks and coal keep the campfire going. Stand by it and press Use.</li>
-					<li>At night, find lost animals in the woods and lead them to the firelight.</li>
-					<li>Wool and torches top up every morning.</li>
-					<li>
-						Split logs into planks, and make torches from coal and planks. By the fire, sand melts into glass and stone bakes into brick.
-					</li>
+					<HowToPlay />
 				</ul>
 			</section>
 		</div>
+	);
+}
+
+/** How to play, as list items: in the panel and the pause menu. */
+function HowToPlay() {
+	return (
+		<>
+			<li>Hold on a block to dig it. It goes in your bag.</li>
+			<li>Tap (or right click) to build with the block in your hand.</li>
+			<li>Logs, planks and coal keep the campfire going. Stand by it and press Use.</li>
+			<li>At night, find lost animals in the woods and lead them to the firelight.</li>
+			<li>Wool and torches top up every morning.</li>
+			<li>Split logs into planks, and make torches from coal and planks. By the fire, sand melts into glass and stone bakes into brick.</li>
+		</>
 	);
 }
 

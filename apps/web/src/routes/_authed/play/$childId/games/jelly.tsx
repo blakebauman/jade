@@ -1,19 +1,6 @@
 import { MAX_TICKETS_PER_GO, type Quest } from "@jade/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-	ArrowLeft,
-	ChevronDown,
-	ChevronLeft,
-	ChevronRight,
-	ChevronsDown,
-	Pause,
-	Play,
-	RotateCcw,
-	RotateCw,
-	Trophy,
-	Volume2,
-	VolumeX,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, Pause, Play, RotateCw, Trophy } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import type { Backend, Slot } from "#/components/jelly/JellyScene.tsx";
@@ -33,11 +20,13 @@ import {
 	upcoming,
 } from "#/components/jelly/sim.ts";
 import * as sound from "#/components/jelly/sound.ts";
-import { Tickets } from "#/components/play/PlayBits.tsx";
-import { QuestsDone } from "#/components/play/QuestsDone.tsx";
+import { GameResults, ResultsActions } from "#/components/play/GameResults.tsx";
+import { PauseMenu } from "#/components/play/PauseMenu.tsx";
+import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useChild } from "#/lib/child.ts";
+import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree, usePlayClockValue } from "#/lib/play.ts";
 import { questEvent } from "#/lib/quests.ts";
 
@@ -102,6 +91,7 @@ const CLEAR_WORDS = ["", "", "Double!", "Triple!", "Jelly jackpot!"];
 function JellyScreen() {
 	const child = useChild();
 	const free = useGamesFree(child.id);
+	const coarse = useCoarsePointer();
 	const [speed, setSpeed] = useState(readSpeed);
 	const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
 	const [game, setGame] = useState(() => newGame(seed, START_LEVELS[speed]));
@@ -115,7 +105,6 @@ function JellyScreen() {
 	const [earned, setEarned] = useState(0);
 	/** Daily quests this game finished. */
 	const [questsDone, setQuestsDone] = useState<Quest[]>([]);
-	const [muted, setMuted] = useState(sound.isMuted);
 	const [frozen, setFrozen] = useState(false);
 	const [backend, setBackend] = useState<Backend | null>(null);
 	const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -232,7 +221,7 @@ function JellyScreen() {
 	function start() {
 		sound.unlock();
 		setMessage(null);
-		if (phase === "over" || game.pieces > 0 || game.startLevel !== START_LEVELS[speed]) {
+		if (phase !== "ready" || game.pieces > 0 || game.startLevel !== START_LEVELS[speed]) {
 			const s = Math.floor(Math.random() * 1e9);
 			const g = newGame(s, START_LEVELS[speed]);
 			setSeed(s);
@@ -562,6 +551,27 @@ function JellyScreen() {
 
 	return (
 		<GameScreen
+			menu={
+				phase === "paused" && (
+					<PauseMenu
+						childId={child.id}
+						onResume={togglePause}
+						onRestart={start}
+						how={
+							<ul>
+								<li>Fill a whole row across the jar and it pops. Four at once is a jelly jackpot!</li>
+								<li>Hold saves a piece for later. The pale shape shows where yours will land.</li>
+								<li>The jar’s full when the jelly reaches the top.</li>
+								<li>
+									{coarse
+										? "Swipe to move, tap to turn, flick down to drop and up to hold, or use the keys."
+										: "Arrows move and turn, Space drops, C holds and Z turns back."}
+								</li>
+							</ul>
+						}
+					/>
+				)
+			}
 			panelLabel="How to play"
 			goInProgress={inGame}
 			scene={
@@ -623,28 +633,10 @@ function JellyScreen() {
 			splash={phase === "ready"}
 			orbs={
 				<>
-					<button
-						type="button"
-						className="orb glass"
-						onClick={() => {
-							sound.setMuted(!muted);
-							setMuted(!muted);
-						}}
-						aria-pressed={muted}
-						aria-label={muted ? "Sound on" : "Sound off"}
-						title={muted ? "Sound on" : "Sound off"}
-					>
-						{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-					</button>
+					<SoundOrb />
 					{inGame && (
-						<button
-							type="button"
-							className="orb glass"
-							onClick={togglePause}
-							aria-label={phase === "paused" ? "Carry on" : "Pause"}
-							title={phase === "paused" ? "Carry on" : "Pause"}
-						>
-							{phase === "paused" ? <Play aria-hidden /> : <Pause aria-hidden />}
+						<button type="button" className="orb glass" onClick={togglePause} aria-label="Pause" title="Pause">
+							<Pause aria-hidden />
 						</button>
 					)}
 				</>
@@ -694,32 +686,20 @@ function JellyScreen() {
 							)}
 						</div>
 					)}
-					{phase === "paused" && <p className="glass glass-pill font-display font-semibold">Paused</p>}
 					{phase === "over" && (
-						<div className="glass max-w-sm rounded-[1.4rem] p-5 text-center">
-							<p className="font-display text-3xl font-semibold">{ended === "time" ? "Time’s up!" : "The jar’s full!"}</p>
-							<p className="mt-1 text-sm">
-								You popped <span className="font-semibold tabular-nums">{hud.lines}</span> {hud.lines === 1 ? "row" : "rows"} and scored{" "}
-								<span className="font-semibold tabular-nums">{hud.score.toLocaleString()}</span>
-								{hud.level > START_LEVELS[speed] && <>, up to level {hud.level}</>}.
-							</p>
-							{earned > 0 && (
-								<p className="mt-3 flex justify-center">
-									<Tickets count={earned} />
-								</p>
-							)}
-							<QuestsDone quests={questsDone} />
-							<p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium">
-								<Trophy className="size-4" aria-hidden />{" "}
-								{newBest ? (
-									"A new best!"
-								) : (
-									<>
-										Your best: <span className="tabular-nums">{best.toLocaleString()}</span>
-									</>
-								)}
-							</p>
-						</div>
+						<GameResults
+							childId={child.id}
+							game="jelly"
+							headline={ended === "time" ? "Time’s up!" : "The jar’s full!"}
+							score={hud.score}
+							best={best}
+							newBest={newBest}
+							earned={earned}
+							quests={questsDone}
+						>
+							You popped <span className="font-semibold tabular-nums">{hud.lines}</span> {hud.lines === 1 ? "row" : "rows"}
+							{hud.level > START_LEVELS[speed] && <>, up to level {hud.level}</>}.
+						</GameResults>
 					)}
 				</div>
 			}
@@ -729,18 +709,7 @@ function JellyScreen() {
 						<Play className="size-5" aria-hidden /> Start
 					</button>
 				) : phase === "over" ? (
-					<>
-						<button type="button" className="key" onClick={start}>
-							<RotateCcw className="size-5" aria-hidden /> Play again
-						</button>
-						<Link to="/play/$childId/games" params={{ childId: child.id }} className="key" data-variant="felt">
-							Games
-						</Link>
-					</>
-				) : phase === "paused" ? (
-					<button type="button" className="key" onClick={togglePause}>
-						<Play className="size-5" aria-hidden /> Carry on
-					</button>
+					<ResultsActions childId={child.id} onAgain={start} />
 				) : null
 			}
 		/>
