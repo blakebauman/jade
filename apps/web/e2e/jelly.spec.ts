@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { homeTile, openLanding } from "./helpers.ts";
+import { homeTile, negativeTouchIds, openLanding } from "./helpers.ts";
 
 async function setup(page: Page) {
 	await openLanding(page);
@@ -84,6 +84,7 @@ test("a finger swipes, taps and flicks the jelly, and holds a touch key", async 
 	test.slow();
 	const context = await browser.newContext({ viewport: { width: 600, height: 860 }, hasTouch: true, isMobile: true });
 	const page = await context.newPage();
+	await negativeTouchIds(page);
 	const id = await setup(page);
 	await page.goto(`/play/${id}/games/jelly`);
 	await page.getByRole("button", { name: "Start" }).tap();
@@ -94,7 +95,7 @@ test("a finger swipes, taps and flicks the jelly, and holds a touch key", async 
 	/** One touch event, `after` seconds after the last (the event's own time, whatever the page is doing). */
 	const finger = (type: "touchStart" | "touchMove" | "touchEnd", after: number, x?: number, y?: number) => {
 		clock += after;
-		return cdp.send("Input.dispatchTouchEvent", { type, timestamp: clock, touchPoints: x === undefined ? [] : [{ x, y: y!, id: -7 }] });
+		return cdp.send("Input.dispatchTouchEvent", { type, timestamp: clock, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 7 }] });
 	};
 	const peek = () => page.evaluate(() => (window as unknown as { __THREE_GAME_TEST_HOOKS__: Hooks }).__THREE_GAME_TEST_HOOKS__.peek());
 	const until = { timeout: 20_000 };

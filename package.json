@@ -6,7 +6,7 @@
 	"description": "Spelling bee practice for kids, on Cloudflare Workers.",
 	"packageManager": "pnpm@10.11.0",
 	"engines": {
-		"node": ">=22"
+		"node": ">=22.22.2"
 	},
 	"scripts": {
 		"build": "turbo run build",

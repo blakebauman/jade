@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { homeTile, openLanding } from "./helpers.ts";
+import { homeTile, negativeTouchIds, openLanding } from "./helpers.ts";
 
 type Peek = {
 	status: string;
@@ -169,6 +169,7 @@ test("a finger drags to look round, holds to dig and taps to build", async ({ br
 	test.slow();
 	const context = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
 	const page = await context.newPage();
+	await negativeTouchIds(page);
 	const f = await family(page);
 	const id = await f.kid("Ava");
 	await slowDown(page);
@@ -181,7 +182,7 @@ test("a finger drags to look round, holds to dig and taps to build", async ({ br
 	const cdp = await context.newCDPSession(page);
 	// iOS can hand a finger a negative id.
 	const finger = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, y?: number) =>
-		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: -3 }] });
+		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 3 }] });
 	const peek = () => hooks(page, (h) => h.peek());
 
 	// A drag across turns the view.

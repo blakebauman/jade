@@ -20,7 +20,7 @@ pnpm dev                 # Apply local D1 migrations, then Vite + Worker on http
                          # (5190, not 5173: another local project owns 5173 on this machine).
                          # Workers AI (TTS, OCR, sentences) always calls Cloudflare, even in dev, so
                          # `wrangler login` is required and usage is billed (fractions of a cent).
-pnpm test                # All unit tests: core (vitest), api (vitest-pool-workers + miniflare D1/R2), web (jsdom)
+pnpm test                # All unit tests: core (vitest), api (@cloudflare/vitest-plugin + miniflare D1/R2), web (jsdom)
 pnpm test:e2e            # Playwright: laptop (Chromium), iPad Pro 11 (WebKit), iPhone 15. Starts `pnpm dev` if needed.
                           # E2E_GROUP=games runs only the 3D games' specs (one at a time), E2E_GROUP=other the rest;
                           # CI runs the laptop as those two jobs side by side, and stops a job after 3 failures.
@@ -352,7 +352,7 @@ Read `PRODUCT.md` (product truth) and `DESIGN.md` (the visual system) before any
   - They call `api.request(path, init, { ...env, AI: fakeAi(...) }, ctx)` directly, which lets each test stub Workers AI.
   - `vi.spyOn(globalThis, "fetch")` stubs the dictionary API.
   - Migrations come from `packages/db/migrations` via `readD1Migrations`.
-- **Compatibility date:** pinned to 2026-08-22, the newest the vitest-pool-workers workerd supports. Keep `wrangler.jsonc` and `wrangler.test.jsonc` in step.
+- **Compatibility date:** pinned to 2026-08-22, the newest the @cloudflare/vitest-plugin workerd supports. Keep `wrangler.jsonc` and `wrangler.test.jsonc` in step.
 - **e2e:**
   - Stubs `/api/tts` with silent WAV and records only `<audio>` loads.
   - Prefetches of the next word are `fetch` requests and must not count as "spoken".
