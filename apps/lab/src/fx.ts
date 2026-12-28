@@ -68,6 +68,9 @@ export class Effects {
 		const o = ctx.createOscillator();
 		const [a, b, d] = (
 			{
+				bass: [155, 32, 0.23],
+				push: [355, 880, 0.18],
+				pull: [860, 250, 0.18],
 				blast: [120, 26, 0.38],
 				hit: [220, 54, 0.09],
 				launch: [140, 960, 0.22],
@@ -83,22 +86,29 @@ export class Effects {
 		o.start();
 		o.stop(t + d);
 	}
+	private lastPulse = new Map<Cue, number>();
 	emit = (c: Cue, { x, y }: { x: number; y: number }) => {
-		this.sound(c);
+		const pulse = c === "bass" || c === "push" || c === "pull";
+		if (pulse) {
+			if (this.audio && this.audio.currentTime - (this.lastPulse.get(c) ?? -1) > 0.08) {
+				this.sound(c);
+				this.lastPulse.set(c, this.audio.currentTime);
+			}
+		} else this.sound(c);
 		const blast = c === "blast",
 			fire = blast || c === "hit";
 		if (blast && !matchMedia("(prefers-reduced-motion: reduce)").matches) this.shake = 0.21;
-		for (let i = 0; i < (blast ? 82 : 10); i++) {
-			const r = this.random() * 6.28,
-				v = (0.18 + this.random()) * (blast ? 13 : 4);
+		for (let i = 0; i < (blast ? 82 : pulse ? 20 : 10); i++) {
+			const r = pulse ? (i * Math.PI) / 10 : this.random() * 6.28,
+				v = pulse ? 10 : (0.18 + this.random()) * (blast ? 13 : 4);
 			this.particles.push({
 				x,
 				y,
 				vx: v * Math.cos(r),
-				vy: v * Math.sin(r) + 3,
+				vy: v * Math.sin(r) + (pulse ? 1 : 3),
 				t: 0,
-				life: (0.35 + this.random()) * (blast ? 0.7 : 0.29),
-				color: new T.Color(fire ? (i % 2 ? 0xff6515 : 0xffed92) : 0x5ffaff),
+				life: pulse ? 0.4 : (0.35 + this.random()) * (blast ? 0.7 : 0.29),
+				color: new T.Color(c === "push" ? 0x96ff2a : c === "pull" ? 0xd487ff : fire ? (i % 2 ? 0xff6515 : 0xffed92) : 0x5ffaff),
 			});
 		}
 		if (blast) {

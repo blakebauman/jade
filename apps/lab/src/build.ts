@@ -1,5 +1,6 @@
 import R from "@dimforge/rapier2d-compat";
 import type { Game } from "./game";
+import { toy } from "./workshop";
 
 // Body order is defined by Game.spawn. Never persist native handles or WASM memory.
 export function snapshot(game: Game, speed: number) {
@@ -52,7 +53,12 @@ function validate(data: Build) {
 	let count = 0,
 		validHead = held === -1;
 	for (const kind of kinds) {
-		if (count > 112 || !["bot", "wheel", "spring", "beam", "bomb", "barrel", "crate"].includes(kind)) return false;
+		if (
+			count > 112 ||
+			typeof kind !== "string" ||
+			(!toy(kind) && !["bot", "wheel", "spring", "fan", "ball", "beam", "bomb", "barrel", "crate"].includes(kind))
+		)
+			return false;
 		if (kind === "bot" && held === count + 1) validHead = true;
 		count += kind === "bot" ? 6 : 1;
 	}

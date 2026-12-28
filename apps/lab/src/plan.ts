@@ -1,4 +1,5 @@
 import type { snapshot } from "./build";
+import { dimensions } from "./game";
 
 // Diagram of the saved chamber in world coordinates, independent of the live camera.
 export function drawPlan(canvas: HTMLCanvasElement, { poses, links, kinds }: ReturnType<typeof snapshot>) {
@@ -26,13 +27,12 @@ export function drawPlan(canvas: HTMLCanvasElement, { poses, links, kinds }: Ret
 			ctx.translate(x, y);
 			ctx.rotate(r);
 			ctx.fillStyle = kind === "bot" ? "#c0ff38" : "#f4f8ff";
-			if (kind === "bomb" || kind === "wheel") {
+			if (kind === "bomb" || kind === "wheel" || kind === "ball") {
 				ctx.beginPath();
-				ctx.arc(0, 0, kind === "bomb" ? 0.4 : 0.6, 0, 2 * Math.PI);
+				ctx.arc(0, 0, kind === "bomb" ? 0.4 : kind === "ball" ? 0.5 : 0.6, 0, 2 * Math.PI);
 				ctx.stroke();
 			} else {
-				const width = kind === "beam" ? 3 : kind === "spring" ? 1.8 : kind === "bot" ? (j < 2 ? 0.72 : 0.31) : 1.15;
-				const height = kind === "beam" || kind === "spring" ? 0.4 : kind === "bot" ? 0.66 : 1.35;
+				const [width, height] = dimensions(kind === "bot" ? (j === 0 ? "torso" : j === 1 ? "head" : j < 4 ? "leg" : "arm") : kind);
 				ctx.fillRect(-width / 2, -height / 2, width, height);
 			}
 			ctx.restore();

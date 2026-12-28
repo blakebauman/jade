@@ -1,10 +1,12 @@
 import R from "@dimforge/rapier2d-compat";
 import {
 	CircleHelp,
+	Copy,
 	createIcons,
 	Eraser,
 	FolderOpen,
 	Gauge,
+	Hammer,
 	Hand,
 	Link2,
 	Maximize,
@@ -13,20 +15,26 @@ import {
 	Pause,
 	Play,
 	RotateCcw,
+	RotateCw,
+	Scissors,
+	Undo2,
 	Volume2,
 	VolumeX,
+	Wrench,
 } from "lucide";
 import * as T from "three";
+import { actions, toy, toys } from "./workshop";
 import "@fontsource/barlow-condensed/900-italic.css";
 import "@fontsource/barlow-condensed/800-italic.css";
 import "@fontsource-variable/space-grotesk";
 import doctor from "./assets/doctor.webp?url";
+import logo from "./assets/havoc.webp";
 import { parseBuild, restore, snapshot } from "./build";
 import { experiments } from "./experiments";
 import { Effects } from "./fx";
 import { Game } from "./game";
+import { library } from "./library";
 import { model, modelsReady } from "./models";
-import { drawPlan } from "./plan";
 import { makeRoom } from "./room";
 import shell from "./shell.html?raw";
 import css from "./style.css?inline";
@@ -35,9 +43,7 @@ const ready = Promise.all([R.init(), modelsReady]);
 export interface LabControls {
 	help: () => void;
 	setMuted: (muted: boolean) => void;
-	/** Holds the chamber still while the app's menu is over it; the lab's own pause (build mode) is left as it was. */
 	hold: (held: boolean) => void;
-	/** Clears the chamber for a new score. The blueprint and best score stay. */
 	reset: () => void;
 }
 interface Profile {
@@ -53,7 +59,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	const container = profile ? (host.shadowRoot ?? host.attachShadow({ mode: "open" })) : host;
 	const root = document.createElement("div");
 	root.className = profile ? "embedded" : "standalone";
-	root.innerHTML = shell.replaceAll("__avatar__", doctor);
+	root.innerHTML = shell.replace("__logo__", logo).replaceAll("__avatar__", doctor);
 	const style = document.createElement("style");
 	style.textContent = profile ? css : css.replaceAll(":host", "#lab");
 	container.replaceChildren(style, root);
@@ -78,7 +84,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		world.add(key, new T.HemisphereLight(0xe2faff, 0x91a1bd, 2));
 	}
 	lights(scene);
-	makeRoom(scene, signal);
+	const room = makeRoom(scene, signal);
 	const effects = new Effects(scene);
 	const game = new Game(scene, effects.emit);
 	const icons = {
@@ -92,7 +98,13 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		VolumeX,
 		Maximize,
 		CircleHelp,
+		Copy,
+		Wrench,
+		Hammer,
+		Scissors,
+		RotateCw,
 		RotateCcw,
+		Undo2,
 		Orbit,
 		Gauge,
 		OctagonAlert,
@@ -131,6 +143,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	}
 	function pause() {
 		paused = !paused;
+		grid.hidden = !paused || !snapping;
 		el("pause").innerHTML = icon(paused ? "play" : "pause");
 		el("pause").title = paused ? "Resume" : "Pause";
 		el("pause").setAttribute("aria-label", el("pause").title);
@@ -153,10 +166,16 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	});
 	button("time", "reset", "Reset chamber", icon("rotate-ccw"), reset);
 	const plans = root.querySelector<HTMLDialogElement>("#plans")!;
-	const drawing = root.querySelector<HTMLCanvasElement>("#drawing")!;
-	const planKey = `${buildKey}.blueprint`;
-	let blueprint: ReturnType<typeof parseBuild>;
-	let replacing = false;
+	const slots = el("slots");
+	const book = library(slots, buildKey, inspecting, showBlueprint);
+	const planName = root.querySelector<HTMLInputElement>("#plan-name")!;
+	let blueprint: ReturnType<typeof book.read>;
+	let mode: "browse" | "replace" | "rename" | "delete" = "browse";
+	function label(b: HTMLButtonElement, text: string) {
+		b.title = text;
+		b.textContent = text;
+		b.setAttribute("aria-label", text);
+	}
 	const loadPlan = button("actions", "load-plan", "Rebuild from blueprint", "Rebuild from blueprint", () => {
 		if (!blueprint) return;
 		plans.close();
@@ -165,64 +184,106 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		tell("Rebuilt · Press play");
 	});
 	const savePlan = button("actions", "save-plan", "Save blueprint", "Save blueprint", () => {
-		if (blueprint && !replacing) {
-			replacing = true;
-			el("details").textContent = "Replace your saved blueprint with the current chamber?";
-			savePlan.textContent = "Yes, replace blueprint";
-			savePlan.setAttribute("aria-label", savePlan.textContent);
-			loadPlan.hidden = true;
-			el("examples").hidden = true;
+		if (blueprint && mode === "browse") {
+			confirmPlan("replace", "Replace this blueprint with the current chamber?", "Yes, replace blueprint");
 			return;
 		}
 		try {
-			const data = snapshot(game, speed);
-			data.score = data.combo = 0;
-			if (!inspecting) localStorage.setItem(planKey, JSON.stringify(data));
-			blueprint = data;
+			if (mode === "delete") {
+				book.write();
+				showBlueprint();
+				el("details").textContent = `Slot ${book.number} cleared. Your chamber hasn't changed.`;
+				return;
+			}
+			const data = mode === "rename" && blueprint ? blueprint : snapshot(game, speed);
+			const name = planName.value.trim();
+			book.write({ ...data, name, score: 0, combo: 0 });
+			if (mode === "rename") {
+				showBlueprint();
+				return;
+			}
 			plans.close();
-			tell("Blueprint saved");
+			tell(`Blueprint saved · Slot ${book.number}`);
 		} catch {
 			el("details").textContent = "Couldn’t save. Check your browser storage.";
 		}
 	});
+	planName.onkeydown = (e) => {
+		if (e.key === "Enter" && !e.isComposing && !e.repeat) {
+			e.preventDefault();
+			savePlan.click();
+		}
+	};
+	const renamePlan = button("actions", "rename-plan", "Rename", "Rename", () => {
+		confirmPlan("rename", "Choose a name for this blueprint.", "Save name");
+		planName.focus();
+		planName.select();
+	});
+	const deletePlan = button("actions", "delete-plan", "Delete", "Delete", () => {
+		confirmPlan("delete", `Delete the blueprint in slot ${book.number}? This can't be undone.`, "Yes, delete blueprint");
+	});
+	function confirmPlan(next: Exclude<typeof mode, "browse">, question: string, answer: string) {
+		mode = next;
+		el("details").textContent = question;
+		label(savePlan, answer);
+		loadPlan.hidden = renamePlan.hidden = deletePlan.hidden = el("examples").hidden = true;
+		planName.hidden = mode === "delete";
+		label(cancelPlan, "Cancel");
+	}
 	button("actions", "examples", "Try an experiment", "Try an experiment", () => {
 		el("actions").hidden = true;
 		el("experiments").hidden = false;
-		drawing.hidden = true;
+		slots.hidden = planName.hidden = true;
 		el("plan-title").textContent = "Experiments";
-		el("details").textContent = "Pick a setup to replace your chamber. Your saved blueprint stays safe.";
+		el("details").textContent = "Pick a setup to replace your chamber. Your saved blueprints stay safe.";
 		el("rover").focus();
 	});
-	button("actions", "cancel", "Back to chamber", "Back to chamber", () => plans.close());
+	const cancelPlan = button("actions", "cancel", "Back to chamber", "Back to chamber", () => {
+		if (mode === "browse" || mode === "replace") plans.close();
+		else showBlueprint();
+	});
 	button("time", "blueprints", "Blueprint", icon("folder-open"), () => {
 		showBlueprint();
 		plans.showModal();
-		if (blueprint) loadPlan.focus();
+		el(`slot-${book.number}`).focus();
 	});
+	// The last manual blast is reversible within this chamber. Keep it out of
+	// storage so loading a different build or profile never brings it back.
+	let beforeBlast: ReturnType<typeof snapshot> | undefined;
+	const rewind = button("time", "rewind", "Undo detonation", icon("undo-2"), undoBlast);
+	rewind.setAttribute("aria-keyshortcuts", "R");
+	function clearRewind() {
+		beforeBlast = undefined;
+		rewind.disabled = true;
+	}
+	function undoBlast() {
+		if (!beforeBlast) return;
+		loadChamber(beforeBlast);
+		saveBuild();
+		tell("Blast undone · Press play");
+	}
 	function showBlueprint() {
-		el("plan-title").textContent = "Blueprint";
-		el("actions").hidden = el("examples").hidden = false;
+		el("plan-title").textContent = "Blueprints";
+		slots.hidden = el("actions").hidden = el("examples").hidden = false;
 		el("experiments").hidden = true;
-		replacing = false;
-		try {
-			if (!inspecting) blueprint = parseBuild(localStorage.getItem(planKey) ?? "null");
-		} catch {
-			blueprint = undefined;
-		}
-		loadPlan.hidden = drawing.hidden = !blueprint;
-		savePlan.textContent = blueprint ? "Replace blueprint" : "Save blueprint";
-		savePlan.setAttribute("aria-label", savePlan.textContent);
+		mode = "browse";
+		blueprint = book.read();
+		planName.value = typeof blueprint?.name === "string" ? blueprint.name.slice(0, 24) : "";
+		planName.hidden = !!blueprint;
+		loadPlan.hidden = renamePlan.hidden = deletePlan.hidden = !blueprint;
+		label(savePlan, blueprint ? "Replace blueprint" : "Save blueprint");
+		label(cancelPlan, "Back to chamber");
 		el("details").textContent = blueprint
-			? "Rebuild replaces your chamber and starts a new score."
-			: "Save this setup on this device to try it again after a blast. Reset keeps your blueprint.";
-		if (blueprint) drawPlan(drawing, blueprint);
+			? `Slot ${book.number} · ${blueprint.kinds.length} ${blueprint.kinds.length === 1 ? "part" : "parts"}. Rebuild starts paused with zero points.`
+			: `Save the current chamber in slot ${book.number} on this device.`;
 	}
 	function toggleSound() {
 		effects.unlock();
 
 		effects.muted = !effects.muted;
-		el("sound").innerHTML = icon(effects.muted ? "volume-x" : "volume-2");
+		if (!profile) el("sound").innerHTML = icon(effects.muted ? "volume-x" : "volume-2");
 		refresh();
+		return effects.muted;
 	}
 	function help() {
 		el("best").textContent = `Best score · ${best}`;
@@ -248,17 +309,30 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		lights(thumb);
 		const m = model(name === "bot" ? "head" : name);
 		thumb.add(m);
+		if (name === "fan") m.remove(m.getObjectByName("airflow")!);
 		m.rotation.set(0.18, -0.33, name === "beam" ? 0.48 : -0.08);
 		const box = new T.Box3().setFromObject(m).getSize(new T.Vector3());
 		m.scale.setScalar(1.82 / Math.max(box.x, box.y));
 		renderer.render(thumb, portrait);
 		return `<img alt="" src="${canvas.toDataURL()}">`;
 	}
+	let placementAngle = 0;
 	function select(name: string) {
+		placementAngle = 0;
 		tool = name;
 		game.first = undefined;
 		for (const b of el("tools").children) b.setAttribute("aria-pressed", String(b.id === name));
+		const extra = toy(name);
+		const action = actions[name as keyof typeof actions];
+		opener.setAttribute("aria-pressed", String(!!extra || !!action));
+		opener.innerHTML = extra ? el(name).querySelector("img")!.outerHTML + extra[0] : action ? el(name).innerHTML : `${icon("wrench")}Tools`;
+		refresh();
+		for (const b of root.querySelectorAll("#extras button,#actions-extra button")) b.setAttribute("aria-pressed", String(b.id === name));
 		canvas.style.cursor = tool === "grab" ? "grab" : "crosshair";
+		if (action || extra) {
+			tell(action ? action[1] : extra![3]);
+			return;
+		}
 		tell(
 			name === "link"
 				? "Select two parts to connect"
@@ -277,12 +351,101 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		["beam", "Beam"],
 		["wheel", "Wheel"],
 		["spring", "Pad"],
+		["fan", "Fan"],
+		["ball", "Ball"],
 		["bomb", "Bomb"],
 		["link", "Link", "link-2"],
 		["erase", "Erase", "eraser"],
 	] as const) {
 		button("tools", id, label, (symbol ? icon(symbol) : image(id)) + label, () => select(id));
 	}
+	const grid = el("grid");
+	let snapping = false;
+	const snap = el("snap");
+	snap.onclick = () => {
+		snapping = !snapping;
+		snap.setAttribute("aria-pressed", String(snapping));
+		if (snapping && !paused) pause();
+		grid.hidden = !snapping || !paused;
+	};
+	const workshop = root.querySelector<HTMLDialogElement>("#workshop")!;
+	const opener = button("dock", "toolbox", "Tools", `${icon("wrench")}Tools`, () => workshop.showModal());
+	opener.setAttribute("aria-haspopup", "dialog");
+	el("done").onclick = () => workshop.close();
+	for (const [id, [label], symbol] of [
+		["copy", actions.copy, "copy"],
+		["turn", actions.turn, "rotate-cw"],
+		["hammer", actions.hammer, "hammer"],
+		["snip", actions.snip, "scissors"],
+	] as const) {
+		button("actions-extra", id, label, icon(symbol) + label, () => {
+			workshop.close();
+			select(id);
+		});
+	}
+	for (const [id, [label, , , hint]] of Object.entries(toys)) {
+		const choice = button("extras", id, label, image(id) + label, () => {
+			workshop.close();
+			select(id);
+		});
+		choice.title = hint;
+		choice.setAttribute("aria-description", hint);
+	}
+	const sceneKey = `${buildKey}.scene`;
+	function backdrop(name: string, photo?: HTMLImageElement) {
+		room.changeScene(name, photo);
+		for (const b of el("scenes").children) b.setAttribute("aria-pressed", String(b.id === `scene-${name}`));
+		if (!inspecting && !photo) {
+			try {
+				localStorage.setItem(sceneKey, name);
+			} catch {}
+		}
+	}
+	const file = root.querySelector<HTMLInputElement>("#photo")!;
+	for (const [name, label] of [
+		["lab", "Lab"],
+		["forest", "Forest"],
+		["orbit", "Orbit"],
+		["picture", "Photo"],
+	] as const) {
+		button("scenes", `scene-${name}`, label, label, () => {
+			if (name === "picture") {
+				file.click();
+				return;
+			}
+			backdrop(name);
+			workshop.close();
+		});
+	}
+	let initial = "lab";
+	try {
+		if (!inspecting) initial = localStorage.getItem(sceneKey) ?? "lab";
+	} catch {}
+
+	file.onchange = async () => {
+		const photo = file.files?.[0];
+		if (!photo) return;
+		file.value = "";
+		const note = el("photo-note");
+		if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 12 * 1024 * 1024) {
+			note.textContent = "Choose a JPG, PNG or WebP up to 12 MB.";
+			return;
+		}
+		const src = URL.createObjectURL(photo);
+		try {
+			const img = new Image();
+			img.src = src;
+			await img.decode();
+			if (signal.aborted || !workshop.open) return;
+			backdrop("picture", img);
+			note.textContent = "Photo active until you leave or change scenes.";
+			workshop.close();
+		} catch {
+			note.textContent = "Couldn’t open this photo. Try another.";
+		} finally {
+			URL.revokeObjectURL(src);
+		}
+	};
 	for (const experiment of experiments) {
 		const { id, name, description, icon } = experiment;
 		const thumbnail = el(icon).querySelector("img")!.outerHTML;
@@ -315,6 +478,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		const ceiling = profile ? Math.max(70, toolbar.bottom + 4) : mobile ? 114 : 60;
 		const dock = el("tools").getBoundingClientRect();
 		floor = dock.top - Math.min(55, h * 0.064);
+		room.resize(w, floor);
 		scale = Math.min(w / (mobile ? 19 : 24), (floor - (mobile ? 120 : 54)) / 9);
 		camera.left = -w / 2 / scale;
 		camera.right = -camera.left;
@@ -323,8 +487,13 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		camera.updateProjectionMatrix();
 		scene.getObjectByName("Test chamber 03")!.scale.set(w / 24 / scale, camera.top / 10.5, 1);
 		game.bounds(camera.right - 0.06, (floor - ceiling) / scale);
+		grid.style.setProperty("--offset", `${scale / 4}px`);
+		grid.style.top = `${ceiling}px`;
+		grid.style.height = `${floor - ceiling}px`;
+		grid.style.backgroundSize = `${scale / 2}px ${scale / 2}px`;
 	}
 	function reset() {
+		clearRewind();
 		if (paused) pause();
 		active = false;
 		if (!inspecting) {
@@ -341,6 +510,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		select("grab");
 	}
 	resize();
+	backdrop(["forest", "orbit"].includes(initial) ? initial : "lab");
 	let restored: ReturnType<typeof parseBuild>;
 	if (!inspecting) {
 		try {
@@ -354,6 +524,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		prepareChamber(restore(game, data));
 	}
 	function prepareChamber(rate: number) {
+		clearRewind();
 		active = true;
 		speed = rate;
 		effects.update(2);
@@ -389,10 +560,32 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		x: T.MathUtils.clamp((e.clientX - innerWidth / 2) / scale, -game.width + 0.5, game.width - 0.5),
 		y: T.MathUtils.clamp((floor - e.clientY) / scale, 0.23, game.height - 0.5),
 	});
+	function align(pos: { x: number; y: number }) {
+		if (!snapping || !paused) return pos;
+		return { x: Math.round(pos.x * 2) / 2, y: Math.round(pos.y * 2) / 2 };
+	}
 	canvas.onpointerdown = (e) => {
 		if (!e.isPrimary) return;
 		const pos = point(e),
 			part = game.pick(pos);
+		if (Object.hasOwn(actions, tool)) {
+			if (!part) {
+				tell("Tap a part");
+				return;
+			}
+			if (tool === "copy") {
+				const bot = ["head", "torso", "leg", "arm"].includes(part.kind);
+				const kind = bot ? "bot" : part.kind;
+				select(kind);
+				placementAngle = bot ? 0 : part.body.rotation();
+				tell(`Tap to place copies · ${el(kind).getAttribute("aria-label")}`);
+				return;
+			}
+			active = true;
+			tell(game.useTool(tool, part, pos));
+			effects.emit("add", pos);
+			return;
+		}
 		if (!part && ["grab", "erase", "link"].includes(tool)) return;
 		active = true;
 		if (tool === "grab") {
@@ -410,18 +603,14 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 				effects.emit("add", pos);
 			}
 		} else {
-			pos.y = T.MathUtils.clamp(
-				pos.y,
-				tool === "bot" ? 1.2 : tool === "barrel" ? 0.73 : tool === "crate" ? 0.68 : 0.23,
-				game.height - (tool === "bot" ? 1.15 : 0.7),
-			);
-			if (game.spawn(tool, pos.x, pos.y)) effects.emit("add", pos);
+			const target = game.placement(tool, align(pos), placementAngle);
+			if (game.spawn(tool, target.x, target.y, placementAngle)) effects.emit("add", target);
 			else tell("Chamber full · Erase some parts");
 		}
 	};
 	canvas.onpointermove = (e) => {
 		if (!game.drag || !e.isPrimary) return;
-		game.move(point(e), paused);
+		game.move(align(point(e)), paused);
 	};
 	canvas.onlostpointercapture = () => {
 		game.drag = undefined;
@@ -434,6 +623,8 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		{ signal },
 	);
 	function fire() {
+		beforeBlast = snapshot(game, speed);
+		rewind.disabled = false;
 		if (paused) pause();
 		active = true;
 		game.detonate();
@@ -445,16 +636,26 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	window.addEventListener(
 		"keydown",
 		(e) => {
-			if (dialog.open || plans.open || e.repeat || e.composedPath()[0] instanceof HTMLButtonElement || host.closest("[inert]")) return;
+			if (
+				held ||
+				dialog.open ||
+				workshop.open ||
+				plans.open ||
+				e.repeat ||
+				e.composedPath()[0] instanceof HTMLButtonElement ||
+				host.closest("[inert]")
+			)
+				return;
 			effects.unlock();
 			if (e.code === "Space") pause();
 			if (e.code === "KeyD") fire();
+			if (e.code === "KeyR" && !e.ctrlKey && !e.metaKey && !e.altKey) undoBlast();
 			if (e.code === "Escape") select("grab");
 		},
 		{ signal },
 	);
-	let frozen = false;
-	let held = false;
+	let frozen = false,
+		held = false;
 	if (inspecting) {
 		Object.assign(window, {
 			__THREE_GAME_TEST_HOOKS__: {
@@ -481,7 +682,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	function frame(now: number) {
 		const dt = Math.min(0.07, (now - last) / 1000);
 		last = now;
-		const delta = paused || dialog.open || plans.open || frozen || held ? 0 : dt * speed;
+		const delta = paused || dialog.open || workshop.open || plans.open || frozen || held ? 0 : dt * speed;
 		acc += delta;
 		while (acc >= game.world.timestep) {
 			game.step();
@@ -520,6 +721,9 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 						paused,
 						speed,
 						links: game.links.length,
+						rabbitY: [...game.parts.values()].find((p) => p.kind === "rabbit")?.body.translation().y,
+						ballY: [...game.parts.values()].find((p) => p.kind === "ball")?.body.translation().y,
+						beamY: [...game.parts.values()].find((p) => p.kind === "beam")?.body.translation().y,
 						beamX: [...game.parts.values()].find((p) => p.kind === "beam")?.body.translation().x,
 						physics: { bodies: game.parts.size, engine: "rapier", timestep: game.world.timestep },
 						audio: effects.audio?.state,
@@ -540,10 +744,10 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	profile?.onReady({
 		help,
 		reset,
-		setMuted: (m) => {
+		setMuted(m) {
 			effects.muted = m;
 		},
-		hold: (h) => {
+		hold(h) {
 			held = h;
 		},
 	});
@@ -554,6 +758,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 			cancelAnimationFrame(frameId);
 			clearTimeout(timer);
 			dialog.close();
+			workshop.close();
 			plans.close();
 			game.queue.free();
 			game.world.free();

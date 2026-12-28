@@ -23,6 +23,13 @@ try {
 			["rover", 19],
 			["launch", 24],
 			["chain", 41],
+			["float", 11],
+			["ricochet", 14],
+			["lift", 12],
+			["party", 8],
+			["reactor", 7],
+			["loft", 17],
+			["empty", 0],
 		]) {
 			await press("blueprints");
 			await press("examples");
@@ -35,7 +42,7 @@ try {
 			const start = await state();
 			assert(start.paused);
 			assert.equal(start.physics.bodies, count);
-			assert.equal(start.links, name === "rover" ? 2 : 0);
+			assert.equal(start.links, name === "rover" ? 2 : name === "lift" ? 1 : 0);
 			await shot(name);
 			await press("pause");
 			await page.waitForFunction(
@@ -43,6 +50,13 @@ try {
 					const s = window.__THREE_GAME_DIAGNOSTICS__.state;
 					if (name === "rover") return s.beamX > -1 && s.score > 0;
 					if (name === "launch") return s.score >= 30;
+					if (name === "loft") return s.score > 0 && s.ballY > 2;
+					if (name === "empty") return !s.paused && s.physics.bodies === 0;
+					if (name === "party") return s.rabbitY > 2;
+					if (name === "reactor") return s.ballY > 0.7;
+					if (name === "float") return s.ballY > 3;
+					if (name === "ricochet") return s.score >= 30 && s.ballY > 3;
+					if (name === "lift") return s.beamY > 2;
 					return s.physics.bodies <= 35;
 				},
 				name,

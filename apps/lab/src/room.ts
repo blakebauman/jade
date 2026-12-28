@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import chamberUrl from "./assets/room/chamber.webp?url";
 import tallUrl from "./assets/room/tall.webp?url";
+import { landscape } from "./scenery";
 
 const shell = 0x172330;
 const recess = 0x070e17;
@@ -9,7 +10,7 @@ const rim = 0x647f92;
 const stripe = 0xd1ee54;
 
 // Orthographic elevation. Keep the deck lip exactly aligned with the physics plane.
-export function makeRoom(scene: THREE.Scene, signal: AbortSignal): void {
+export function makeRoom(scene: THREE.Scene, signal: AbortSignal) {
 	const chamber = new THREE.Group();
 	chamber.name = "Test chamber 03";
 	scene.add(chamber);
@@ -22,14 +23,27 @@ export function makeRoom(scene: THREE.Scene, signal: AbortSignal): void {
 	const tall = new THREE.TextureLoader().load(tallUrl);
 	tall.colorSpace = THREE.SRGBColorSpace;
 	const portrait = matchMedia("(orientation: portrait)");
+	let custom: THREE.CanvasTexture | undefined;
+	let ratio = 1;
+	let selected = "lab",
+		photo: HTMLImageElement | undefined;
 	const setWall = () => {
-		wall.material.map = portrait.matches ? tall : map;
+		custom?.dispose();
+		custom = undefined;
+		if (selected !== "lab") {
+			custom = new THREE.CanvasTexture(landscape(selected, ratio, photo));
+			custom.colorSpace = THREE.SRGBColorSpace;
+		}
+		wall.material.map = custom ?? (portrait.matches ? tall : map);
+		const bubbles = chamber.getObjectByName("Coolant bubbles");
+		if (bubbles) bubbles.visible = !custom;
 	};
 	setWall();
-	portrait.addEventListener("change", setWall, { signal });
+
 	signal.addEventListener(
 		"abort",
 		() => {
+			custom?.dispose();
 			map.dispose();
 			tall.dispose();
 		},
@@ -101,6 +115,17 @@ export function makeRoom(scene: THREE.Scene, signal: AbortSignal): void {
 	});
 	chamber.add(trim);
 	addBubbles(chamber);
+	return {
+		resize(width: number, height: number) {
+			ratio = width / Math.max(1, height);
+			setWall();
+		},
+		changeScene(name: string, image?: HTMLImageElement) {
+			selected = name;
+			photo = image;
+			setWall();
+		},
+	};
 }
 
 function addBubbles(room: THREE.Group) {
