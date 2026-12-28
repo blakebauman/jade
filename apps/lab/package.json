@@ -6,7 +6,8 @@
 		"dev": "vite --port 5190 --strictPort",
 		"build": "vite build",
 		"typecheck": "tsc --noEmit",
-		"test:browser": "node qa.mjs && node experiments.mjs && node rotation.mjs",
+		"test:e2e": "vite build && node e2e.mjs",
+		"test:browser": "node qa.mjs && node experiments.mjs && node workshop.mjs && node library.mjs && node rotation.mjs && node living.mjs",
 		"preview": "vite preview --port 4190 --strictPort"
 	},
 	"dependencies": {

@@ -109,13 +109,14 @@ function Havoc() {
 							controls?.reset();
 							setMenu(false);
 						}}
-						restartNote="This clears the chamber and its score. Your blueprint and best score stay."
+						restartNote="This clears the chamber and its score. Your blueprints and best score stay."
 						how={
 							<>
 								<ul>
 									<li>Pick a part and tap the chamber to build. Grab a part to drag or fling it.</li>
 									<li>Launches, crashes and blasts score chaos. Keep them coming for a bigger chain.</li>
-									<li>Detonate sets off every barrel and bomb.</li>
+									<li>Detonate sets off every barrel and bomb. Undo takes you back before the blast.</li>
+									<li>Open Tools for toys and wallpapers. The folder holds experiments and four blueprints.</li>
 									{!free.current && (
 										<li>
 											Chaos pays tickets at{" "}

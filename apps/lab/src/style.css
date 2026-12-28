@@ -52,24 +52,13 @@ button svg {
 	height: 21px;
 }
 .brand {
-	font:
-		italic 900 36px / 0.95 "Barlow Condensed",
-		sans-serif;
-	letter-spacing: -1px;
-	gap: 10px;
-	white-space: nowrap;
+	width: auto;
+	height: clamp(44px, 7vh, 66px);
 }
-.brand svg {
-	width: 44px;
-	transform: skew(-9deg);
-}
-em,
-.brand svg,
 b,
 #combo {
 	color: var(--acid);
 }
-small,
 .score {
 	display: block;
 	font:
@@ -78,9 +67,7 @@ small,
 	letter-spacing: 2.45px;
 	color: #b3c3d2;
 }
-small {
-	margin-top: 5px;
-}
+
 button,
 nav,
 #tools {
@@ -171,9 +158,106 @@ footer {
 	background: #090f17f7;
 	border-radius: 17px;
 }
+#workshop {
+	width: min(94vw, 570px);
+	padding: 0 18px 18px;
+	overscroll-behavior: contain;
+}
+.work-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	position: sticky;
+	top: 0;
+	background: #111c27;
+	z-index: 1;
+	padding: 12px 0;
+}
+#workshop h2 {
+	font-size: 16px;
+	margin: 14px 0 7px;
+}
+#workshop button {
+	border-radius: 12px;
+	min-height: 44px;
+	font-size: 14px;
+	background: #203044;
+	box-shadow: none;
+}
+#workshop button:is([aria-pressed="true"], :hover),
+#workshop #done {
+	color: #101820;
+	background: var(--acid);
+}
+#workshop #done {
+	padding: 0 16px;
+}
+#gear,
+#extras,
+#scenes,
+#actions-extra {
+	display: grid;
+	gap: 6px;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#actions-extra button {
+	flex-direction: column;
+	gap: 2px;
+	padding: 5px 0;
+}
+#workshop #snap {
+	width: 100%;
+	margin-top: 6px;
+}
+#snap[aria-pressed="true"]::before {
+	content: "✓";
+}
+#grid {
+	position: fixed;
+	left: 0;
+	right: 0;
+	pointer-events: none;
+	background-image: radial-gradient(circle at center, #e1fffa99 1px, transparent 1.5px);
+	background-position: center bottom;
+	transform: translateY(var(--offset));
+}
+#gear button,
+#extras button {
+	flex-direction: column;
+	padding: 6px 0;
+	gap: 3px;
+}
+#gear img,
+#extras img {
+	width: 55px;
+	height: 50px;
+	object-fit: contain;
+}
+#photo-note {
+	font-size: 12px;
+	color: #c4d6e3;
+	margin: 6px 0;
+}
+@media (max-width: 480px) {
+	#grid {
+		opacity: 0.5;
+	}
+	#workshop {
+		padding: 0 10px 12px;
+	}
+	#workshop button {
+		font-size: 12px;
+		gap: 3px;
+	}
+	#gear img,
+	#extras img {
+		height: 40px;
+		width: 42px;
+	}
+}
 #tools button {
 	position: relative;
-	width: clamp(62px, 5.45vw, 88px);
+	width: clamp(50px, calc((100vw - 280px) / 12), 88px);
 	height: 80px;
 	flex-direction: column;
 	background: linear-gradient(#212e3c, #131c26);
@@ -277,9 +361,6 @@ h1 {
 	width: 100%;
 }
 @media (max-width: 940px), (max-height: 600px) {
-	.brand svg {
-		width: 32px;
-	}
 	nav button {
 		width: 38px;
 		height: 38px;
@@ -294,7 +375,7 @@ h1 {
 	}
 	#tools button {
 		height: 58px;
-		width: 7.8vw;
+		width: calc((100vw - 150px) / 12);
 		gap: 0;
 		font-size: 10px;
 	}
@@ -317,12 +398,7 @@ h1 {
 		padding: 0 10px;
 		height: 58px;
 	}
-	.brand {
-		font-size: 26px;
-		gap: 5px;
-	}
 
-	small,
 	.score {
 		font-size: 8px;
 		letter-spacing: 1.45px;
@@ -352,7 +428,7 @@ h1 {
 @media (max-width: 710px) and (orientation: portrait) {
 	#tools {
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(6, minmax(0, 1fr));
 		width: 95vw;
 	}
 	#tools button {
@@ -384,7 +460,6 @@ h1 {
 	}
 }
 @media (max-width: 710px) and (orientation: landscape) {
-	small,
 	.score,
 	#full {
 		display: none;
@@ -411,11 +486,7 @@ dialog .doctor {
 		display: none;
 	}
 }
-@media (max-width: 370px) {
-	.brand svg {
-		display: none;
-	}
-}
+
 @media (prefers-reduced-motion: reduce) {
 	button {
 		transition: none;
@@ -537,25 +608,92 @@ dialog .doctor {
 #plans {
 	padding: 20px;
 }
-#drawing {
+#slots:not([hidden]) {
+	min-width: 0;
+	border: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 9px;
+	margin: 12px 0;
+}
+#slots .plan-card {
+	box-shadow: none;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: clamp(46px, 9dvh, 78px) auto;
+	gap: 3px;
+	padding: 5px;
+	border: 2px solid #455b71;
+	font-size: 14px;
+	color: #eaf3ff;
+	background: #182635;
+}
+#slots .plan-card[aria-pressed="true"] {
+	border-color: var(--acid);
+	color: var(--acid);
+}
+.embedded #slots .plan-card[aria-pressed="true"] {
+	outline: 3px solid var(--color-select);
+	outline-offset: 1px;
+}
+#slots span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+#slots canvas,
+#slots .plan-card:has(canvas[hidden])::before {
 	width: 100%;
-	height: min(100px, 21dvh);
-	border-radius: 12px;
-	margin-top: 10px;
-	cursor: default;
+	height: 100%;
+	border-radius: 8px;
 	background:
 		repeating-linear-gradient(0deg, #ffffff0e 0 1px, transparent 1px 16px),
 		repeating-linear-gradient(90deg, #ffffff0e 0 1px, transparent 1px 16px), #07131d;
+	pointer-events: none;
 }
-#drawing[hidden],
+#slots .plan-card:has(canvas[hidden])::before {
+	content: "+";
+	display: grid;
+	place-items: center;
+	font-size: 24px;
+}
+#plan-name {
+	width: 100%;
+	min-height: 44px;
+	font: inherit;
+	font-size: 16px;
+	padding: 8px 12px;
+	border: 1px solid currentColor;
+	color: inherit;
+	border-radius: 12px;
+	background: transparent;
+	user-select: text;
+	-webkit-user-select: text;
+}
+#plan-name::placeholder {
+	color: inherit;
+	opacity: 0.75;
+}
+#slots canvas[hidden],
 #actions button[hidden] {
 	display: none;
 }
 #actions {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	display: grid;
 	gap: 7px;
 }
+#actions :is(#load-plan, #save-plan, #examples, #cancel) {
+	grid-column: 1 / -1;
+}
+#actions :is(#rename-plan, #delete-plan) {
+	background: transparent;
+	color: inherit;
+}
 #plans #actions button {
+	box-shadow: none;
 	min-height: 44px;
 	font-size: 15px;
 }
@@ -589,12 +727,8 @@ dialog .doctor {
 	#details {
 		margin: 6px 0;
 	}
-	#drawing {
-		height: 15dvh;
-		margin-top: 5px;
-	}
 }
-@media (min-width: 711px) and (max-width: 760px) {
+@media (min-width: 711px) and (max-width: 815px) {
 	.standalone #full {
 		display: none;
 	}
@@ -666,7 +800,123 @@ dialog .doctor {
 		width: 40px;
 		height: 40px;
 	}
-	#plans:has(#drawing:not([hidden])) #actions {
-		grid-template-columns: repeat(2, 1fr);
+	#plans[open]:has(#slots:not([hidden])) {
+		width: min(94vw, 740px);
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		column-gap: 16px;
+		align-content: start;
+	}
+	#plans:not([open]) {
+		display: none;
+	}
+	#plan-title {
+		grid-column: 1 / -1;
+	}
+	#slots:not([hidden]) {
+		grid-row: 2 / 6;
+		align-self: start;
+		margin-top: 5px;
+	}
+	#slots .plan-card {
+		grid-template-rows: clamp(42px, 15dvh, 72px) auto;
+	}
+	#actions {
+		gap: 4px;
+	}
+	#plans #actions button {
+		min-height: 40px;
+	}
+}
+
+#time #rewind:disabled {
+	opacity: 0.42;
+	cursor: default;
+	background: transparent;
+	color: inherit;
+	transform: none;
+}
+#time #rewind:enabled {
+	background: var(--acid);
+	color: #101820;
+}
+.embedded #time #rewind:enabled {
+	background: var(--color-page-ink);
+	color: var(--color-page);
+}
+
+/* Leave space for the score and multiplier below the phone toolbar. */
+@media (max-width: 639px) and (orientation: portrait) {
+	.embedded #notice {
+		left: 12px;
+		transform: none;
+		max-width: calc(100vw - 10rem);
+		white-space: normal;
+	}
+}
+#toolbox {
+	flex-direction: column;
+	width: 88px;
+	height: 80px;
+	background: #213445;
+	color: var(--acid);
+	border-radius: 16px;
+	font-size: 13px;
+	gap: 2px;
+}
+#toolbox img,
+#toolbox svg {
+	width: 38px;
+	height: 38px;
+	object-fit: contain;
+}
+#toolbox[aria-pressed="true"] {
+	background: var(--acid);
+	color: #122019;
+}
+@media (min-width: 941px) {
+	#tools button {
+		width: clamp(42px, calc((100vw - 400px) / 12), 88px);
+		padding: 0;
+	}
+}
+@media (max-width: 940px) {
+	#toolbox {
+		height: 58px;
+		width: 70px;
+		font-size: 11px;
+	}
+	#toolbox img,
+	#toolbox svg {
+		height: 28px;
+		width: 28px;
+	}
+}
+@media (max-width: 940px) and (orientation: landscape), (min-width: 711px) and (max-width: 940px) {
+	#tools button {
+		width: calc((100vw - 235px) / 12);
+		padding: 0;
+	}
+	#tools img,
+	#tools svg {
+		max-width: 100%;
+	}
+}
+@media (max-width: 710px) and (orientation: portrait) {
+	footer {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		width: 95vw;
+	}
+	#tools {
+		grid-column: 1 / -1;
+	}
+	#toolbox,
+	#blast {
+		width: 100%;
+		height: 44px;
+		flex-direction: row;
+		gap: 7px;
+		font-size: 15px;
 	}
 }

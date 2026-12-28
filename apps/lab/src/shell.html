@@ -1,24 +1,42 @@
 
 <canvas aria-label="Test chamber"></canvas>
+<div id="grid" hidden aria-hidden="true"></div>
 <header>
-<div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M15 2H33V7H31V17L45 38Q48 45 40 45H8Q0 45 3 38L17 17V7H15ZM22 7V19L16 28L24 26L33 29L26 19V7Z M13 38A2 2 0 1 0 17 38A2 2 0 1 0 13 38M23 34A3 3 0 1 0 29 34A3 3 0 1 0 23 34"/><circle cx="39" cy="12" r="3" fill="currentColor"/></svg><div>HAVOC <em>LAB</em><small>PHYSICS SANDBOX</small></div></div>
+<img class="brand" src="__logo__" alt="Havoc Lab">
 <nav id="time"></nav>
 <div id="right"><img class="doctor" src="__avatar__" alt="Dr. Havoc"><div class="score">CHAOS SCORE<strong>000000</strong><span id="combo"></span></div><nav id="options"></nav></div>
 </header>
 <div id="notice" role="status">Initializing chamber…</div>
-<footer><section id="tools"></section><button id="blast" type="button"><i data-lucide="octagon-alert"></i>Detonate</button></footer>
+<footer><section id="tools"></section><div id="dock"></div><button id="blast" type="button"><i data-lucide="octagon-alert"></i>Detonate</button></footer>
 <dialog><img class="doctor" src="__avatar__" alt="Dr. Havoc"><h1>Lab manual</h1>
 <p>You’re Dr. Havoc. Grab the hanging bot to drop it onto the launch pad. Rack up chaos points by launching test bots and chaining explosions within three seconds.</p>
 <p><b>Grab</b> and flick a body to throw it. Choose a part and tap the chamber to build. Pause to assemble in midair.</p>
+<p>Place a <b>Fan</b> under a bot to lift it. Drag the fan away to drop it. Throw a <b>Ball</b> against the walls to make it bounce.</p>
+<p>Open <b>Tools</b> for furniture, walls, monsters, animals and wallpapers. Turn a wall twice to make a shelf. Copy a part, then tap to place more. Snap to grid lines up parts while paused. Snip a link or hit it with a sword.</p>
+<p>Give Brick, a bot or Windigo a sword to cut nearby links or a mallet to launch toys. Grab a sleeping pet to wake it. Try uranium for super jumps or radium for wings. Mutations last six seconds after a pulse.</p>
 <p><b>Link</b> two parts to weld them together. Attach a wheel to drive your invention. Launch pads stay fixed.</p>
-<p><b>Detonate</b> ignites every barrel and bomb. With no explosives left, it fires a shockwave from the center.</p>
-<p>Your build saves when you leave. Open the folder to try experiments or save a <b>blueprint</b>. Reset keeps your blueprint and best score.</p>
-<p>Space pauses · D detonates · Esc selects Grab</p>
+<p><b>Detonate</b> ignites every barrel and bomb. The curved arrow undoes your last detonation and pauses the chamber.</p>
+<p>Your build saves when you leave. Open the folder to try experiments or save up to four <b>blueprints</b>. Reset keeps your blueprints and best score.</p>
+<p>Space pauses · D detonates · R undoes · Esc selects Grab</p>
 <p id="best"></p><button type="button" id="close">Back to lab</button></dialog>
 <dialog id="plans" aria-labelledby="plan-title">
-<h1 id="plan-title">Blueprint</h1>
-<canvas id="drawing" width="680" height="180" aria-hidden="true"></canvas>
+<h1 id="plan-title">Blueprints</h1>
+<fieldset id="slots" aria-label="Blueprint slots"></fieldset>
+<input id="plan-name" type="text" maxlength="24" aria-label="Blueprint name" placeholder="Name your blueprint (optional)" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off">
 <p id="details" role="status"></p>
 <div id="actions"></div>
 <div id="experiments" hidden></div>
+</dialog>
+<dialog id="workshop" aria-labelledby="work-title">
+<div class="work-head"><h1 id="work-title">Tools &amp; toys</h1><button type="button" id="done">Done</button></div>
+<div id="actions-extra"></div>
+<button id="snap" type="button" aria-pressed="false">Snap to grid</button>
+<h2>Give gear to Brick, a bot or Windigo</h2>
+<div id="gear"></div>
+<h2>Wallpapers</h2>
+<div id="scenes"></div>
+<input hidden id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+<p id="photo-note" role="status">Your photo stays on this device until you leave the lab or switch scenes.</p>
+<h2>Parts &amp; characters</h2>
+<div id="extras"></div>
 </dialog>

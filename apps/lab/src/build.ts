@@ -1,11 +1,14 @@
 import R from "@dimforge/rapier2d-compat";
 import type { Game } from "./game";
+import { canEquip, gear, type Life, life } from "./living";
+import { toy } from "./workshop";
 
 // Body order is defined by Game.spawn. Never persist native handles or WASM memory.
 export function snapshot(game: Game, speed: number) {
 	const parts = [...game.parts.values()];
 	return {
 		version: 1,
+		actors: parts.flatMap((p, i) => (p.life ? [{ index: i, ...p.life }] : [])),
 		speed,
 		gravity: game.world.gravity.y,
 		score: game.score,
@@ -49,11 +52,19 @@ function validate(data: Build) {
 		return false;
 	const { poses, kinds, held, links } = data;
 	if (!Array.isArray(kinds) || kinds.length > 113 || !Array.isArray(poses) || !Array.isArray(links) || links.length > 50) return false;
+	const actors = new Map<number, string>();
 	let count = 0,
 		validHead = held === -1;
 	for (const kind of kinds) {
-		if (count > 112 || !["bot", "wheel", "spring", "beam", "bomb", "barrel", "crate"].includes(kind)) return false;
+		if (
+			count > 112 ||
+			typeof kind !== "string" ||
+			(!toy(kind) && !["bot", "wheel", "spring", "fan", "ball", "beam", "bomb", "barrel", "crate"].includes(kind))
+		)
+			return false;
 		if (kind === "bot" && held === count + 1) validHead = true;
+		const name = kind === "bot" ? "torso" : kind;
+		if (life(name)) actors.set(count, name);
 		count += kind === "bot" ? 6 : 1;
 	}
 	if (
@@ -62,9 +73,33 @@ function validate(data: Build) {
 		!poses.every((p) => Array.isArray(p) && p.length === 8 && p.every((n) => Number.isFinite(n) && Math.abs(n) <= 1000))
 	)
 		return false;
+	// Older blueprints have no actor data.
+	if (data.actors !== undefined) {
+		if (!Array.isArray(data.actors) || data.actors.length > actors.size) return false;
+		for (const a of data.actors) {
+			const kind = actors.get(a?.index);
+			if (!kind || !validLife(a, kind)) return false;
+			actors.delete(a.index);
+		}
+	}
 	return links.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((i) => Number.isInteger(i) && i >= 0 && i < count));
 }
 
+function validLife(a: Life, kind: string) {
+	return (
+		gear.includes(a.gear) &&
+		(a.gear === "bare" || canEquip(kind)) &&
+		["", "uranium", "radium"].includes(a.form) &&
+		[a.remaining, a.swing, a.wait, a.clock].every((n) => Number.isFinite(n) && n >= 0) &&
+		a.swing <= 0.3 &&
+		a.remaining <= 6 &&
+		a.wait <= 1.25 &&
+		a.clock < 10 &&
+		(a.clock < 7 || kind === "cat" || kind === "rabbit") &&
+		Math.abs(a.facing) === 1 &&
+		Number.isFinite(a.facing)
+	);
+}
 export function parseBuild(raw: string) {
 	if (raw.length > 65536) return;
 	const data: Build = JSON.parse(raw);
@@ -84,6 +119,11 @@ export function restore(game: Game, data: Build) {
 		p.body.setAngvel(spin, true);
 		p.fuse = fuse < 0 ? Infinity : fuse;
 		p.until = until;
+	}
+	for (const { index, gear, form, remaining, clock, wait, swing, facing } of data.actors ?? []) {
+		const p = parts[index]!;
+		p.life = { gear, form, remaining, clock, wait, swing, facing };
+		if (form === "radium") p.body.setGravityScale(0.35, true);
 	}
 	game.held = parts[data.held];
 	game.held?.body.setBodyType(R.RigidBodyType.Fixed, true);
