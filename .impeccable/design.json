@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 2,
-	"generatedAt": "2026-10-18T00:00:00Z",
+	"generatedAt": "2026-12-28T16:04:39Z",
 	"title": "Design System: Jade's World",
 	"extensions": {
 		"colorMeta": {
@@ -146,14 +146,15 @@
 				"tonalRamp": ["#000339", "#002464", "#004692", "#006abb", "#008fe3", "#43b6ff", "#75daff", "#9ef8ff"],
 				"cssVar": "--color-select"
 			},
-			"select-day-name": {
+			"select-day": {
 				"role": "secondary",
-				"displayName": "Select Name Day",
+				"displayName": "Select Ring Day",
 				"canonical": "color-mix(in oklab, #1d9bf0 78%, black)",
 				"oklch": "oklch(52.1% 0.126 245.4)",
 				"tonalRamp": ["#000731", "#002759", "#004883", "#0b6ba9", "#3d8fd0", "#64b5f8", "#8ad9ff", "#aef7ff"],
 				"resolvedHex": "#126eac",
-				"theme": "day"
+				"theme": "day",
+				"cssVar": "--tone-ring"
 			},
 			"action-white": {
 				"role": "neutral",
@@ -223,6 +224,16 @@
 				"oklch": "oklch(53.8% 0.178 357.2)",
 				"tonalRamp": ["#2b000c", "#560027", "#830046", "#ae2867", "#d8518a", "#ff78af", "#ffa1d2", "#ffc4ef"],
 				"cssVar": "--color-roxy"
+			},
+			"ticket-night": {
+				"role": "tertiary",
+				"displayName": "Ticket Berry (Night)",
+				"canonical": "color-mix(in oklab, #b8326f 62%, white)",
+				"oklch": "oklch(71.3% 0.110 357.2)",
+				"tonalRamp": ["#2b000c", "#560027", "#830046", "#ae2867", "#d8518a", "#ff78af", "#ffa1d2", "#ffc4ef"],
+				"resolvedHex": "#da85a3",
+				"theme": "night (default)",
+				"cssVar": "--tone-ticket"
 			},
 			"sticker-ink": {
 				"role": "tertiary",
@@ -346,29 +357,29 @@
 				"displayName": "Headline",
 				"purpose": "\"Who's playing?\" and inner-screen section heads."
 			},
-			"shelf-name": {
-				"displayName": "Shelf name",
-				"purpose": "The lit tile's name, above its top-left corner, in select blue; only the lit name shows."
-			},
 			"title": {
 				"displayName": "Title",
-				"purpose": "Kid's name in the top bar, sheet titles, sign-in column heads."
+				"purpose": "Kid's name in the top bar, Learn, sheet titles, sign-in column heads."
 			},
 			"numeral": {
 				"displayName": "Numeral",
-				"purpose": "Stars and tickets in the top bar; every count is tabular."
+				"purpose": "Tickets in the top bar; every count is tabular."
 			},
 			"body": {
 				"displayName": "Body",
 				"purpose": "Sheet copy, helper text, parent screens."
 			},
-			"shelf-line": {
-				"displayName": "Shelf line",
-				"purpose": "The one line under the shelf about the lit tile."
+			"learn-line": {
+				"displayName": "Learn line",
+				"purpose": "What's waiting in Spelling, Math or Code, under its tile."
 			},
-			"action-label": {
-				"displayName": "Action label",
-				"purpose": "The word under each round action button."
+			"tile-fact": {
+				"displayName": "Tile fact",
+				"purpose": "The white words on a tile's dark pill: today's quest, a best score, finds."
+			},
+			"tile-lettering": {
+				"displayName": "Tile lettering",
+				"purpose": "Live lettering on Roxy's two tiles only; every other logo is a picture."
 			},
 			"label": {
 				"displayName": "Label",
@@ -376,7 +387,7 @@
 			},
 			"wordmark": {
 				"displayName": "Wordmark",
-				"purpose": "jade's world as a red die-cut sticker (0.005em): 36px sign-in, 26px picker, 22px parent header, 18px home footer."
+				"purpose": "jade's world as a red die-cut sticker (0.005em): 36px sign-in, 28px home top bar (18px in its footer under md), 26px picker, 22px parent header."
 			},
 			"tile": {
 				"displayName": "Tile letter",
@@ -385,29 +396,24 @@
 		},
 		"shadows": [
 			{
-				"name": "shelf-tile",
+				"name": "game-tile",
 				"value": "0 0.5rem 1rem -0.4rem var(--tone-drop-deep), 0 0.08rem 0.2rem var(--tone-drop)",
-				"purpose": "A shelf tile at rest."
+				"purpose": "A game or Learn tile, at rest and under the pointer alike."
 			},
 			{
-				"name": "shelf-tile-lit",
-				"value": "0 0.9rem 1.8rem -0.6rem var(--tone-drop-deep), 0 0.1rem 0.25rem var(--tone-drop)",
-				"purpose": "The lit tile, cast further as it grows."
+				"name": "tile-logo",
+				"value": "filter: drop-shadow(0 0.2rem 0.25rem rgb(0 0 0 / 0.35))",
+				"purpose": "Lifts the drawn lettering off its picture. Fixed in both lights."
 			},
 			{
-				"name": "shelf-gloss",
-				"value": "linear-gradient(150deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.04) 28%, transparent 29%); inset 0 0 0 1px rgb(255 255 255 / 0.12)",
-				"purpose": "The glossy band across a tile's top corner."
+				"name": "badge-case",
+				"value": "0 0.35rem 0.8rem -0.4rem var(--tone-drop-deep), 0 0.05rem 0.15rem var(--tone-drop)",
+				"purpose": "The badge case beside the Learn tiles."
 			},
 			{
 				"name": "select-ring",
-				"value": "outline: 0.3rem solid var(--color-select); outline-offset: 0.35rem (0.4rem on a kid sticker)",
-				"purpose": "The lit tile, a focused tile, and the kid under pointer or keyboard on Who's playing."
-			},
-			{
-				"name": "home-action",
-				"value": "inset 0 -0.15rem 0 rgb(27 33 48 / 0.08), 0 0.35rem 0.7rem -0.25rem var(--tone-drop-deep), 0 0.05rem 0.12rem var(--tone-drop)",
-				"purpose": "Round white action buttons."
+				"value": "outline: 0.28rem solid var(--tone-ring); outline-offset: 0.2rem (0.25rem and 0.2rem on the badge case, 0.3rem and 0.4rem on a kid sticker, 0.2rem and 0.2rem on a quest card)",
+				"purpose": "Whatever is under the pointer or the keyboard. Nothing wears it at rest. 4.69:1 on the Day shell, 5.31:1 at Night."
 			},
 			{
 				"name": "brand-sticker",
@@ -415,9 +421,19 @@
 				"purpose": "The wordmark sticker, as a filter so it follows the cut line. Fixed in both lights."
 			},
 			{
-				"name": "shelf-count",
-				"value": "0 0 0 0.18rem #fff, 0 0.2rem 0.4rem rgb(0 0 0 / 0.3)",
+				"name": "tile-count",
+				"value": "0 0 0 0.16rem #fff, 0 0.2rem 0.4rem rgb(0 0 0 / 0.3)",
 				"purpose": "White ring separating the red count from any art."
+			},
+			{
+				"name": "tile-disc",
+				"value": "0 0.2rem 0.4rem rgb(0 0 0 / 0.3)",
+				"purpose": "The white quest or lock disc in a tile's corner."
+			},
+			{
+				"name": "key-count",
+				"value": "0 0 0 0.15rem #fff",
+				"purpose": "The red count on the Quests key."
 			},
 			{
 				"name": "key",
@@ -452,19 +468,14 @@
 		],
 		"motion": [
 			{
-				"name": "lit-spring",
-				"value": "transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); outline-color 120ms ease-out; box-shadow 260ms var(--ease-out-expo)",
-				"purpose": "The lit tile's ring and 1.035 scale; also the kid picker ring (260ms) and action-button lift (200ms)."
+				"name": "tile-spring",
+				"value": "transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); outline-color 120ms ease-out",
+				"purpose": "The ring and 1.025 scale on the tile under the pointer or keyboard; the kid picker's ring uses it to 1.04."
 			},
 			{
-				"name": "name-fade",
-				"value": "opacity 160ms ease-out; transform translateY(0.3rem) -> none 220ms var(--ease-out-expo)",
-				"purpose": "The lit tile's name appearing above it."
-			},
-			{
-				"name": "shelf-glide",
-				"value": "scrollIntoView({ behavior: 'smooth', inline: 'center' }) ('auto' under reduced motion)",
-				"purpose": "Keeps the lit tile in view."
+				"name": "fact-fade",
+				"value": "opacity 160ms ease-out",
+				"purpose": "The fact pill on a tile."
 			},
 			{
 				"name": "ease-out-expo",
@@ -484,7 +495,7 @@
 			{
 				"name": "tile-nudge",
 				"value": "360ms; translateX -5px then 4px",
-				"purpose": "Row on retry."
+				"purpose": "Row on retry; a shut game when pressed."
 			},
 			{
 				"name": "tile-land",
@@ -498,34 +509,33 @@
 			},
 			{
 				"name": "reduced-motion",
-				"value": "shelf tile and name: no transition, lit tile unscaled; global: animation and transition 1ms, one iteration, no delay",
+				"value": "tile: no transition, no scale, no nudge; scroll to the shut line jumps; global: animation and transition 1ms, one iteration, no delay",
 				"purpose": "prefers-reduced-motion: reduce."
 			}
 		],
 		"breakpoints": [
 			{
-				"name": "phone-shelf",
+				"name": "phone-wall",
 				"value": "max-width 40rem",
-				"note": "Tile min(62vw, 38dvh); the next tile peeks in."
+				"note": "Wall: 2 columns. Learn: 3 across, the badge case below."
 			},
 			{
 				"name": "sm",
 				"value": "640px"
 			},
 			{
-				"name": "portrait-tablet",
-				"value": "orientation: portrait and min-width 40rem",
-				"note": "Tile min(68vw, 46dvh)."
+				"name": "portrait-wall",
+				"value": "orientation: portrait",
+				"note": "Wall: 4, 3 or 5 columns, whichever fills its rows (5 with seven games)."
 			},
 			{
 				"name": "md",
 				"value": "768px",
-				"note": "Shelf gutter max(3rem, safe inset); home inline padding 3rem."
+				"note": "Home inline padding 2.5rem; the wordmark moves from the footer to the top bar."
 			},
 			{
 				"name": "lg",
-				"value": "1024px",
-				"note": "Keyboard hints on a fine pointer."
+				"value": "1024px"
 			},
 			{
 				"name": "short",
@@ -548,7 +558,9 @@
 					"--tone-lit": "rgb(255 255 255 / 0.07)",
 					"--tone-key-line": "rgb(255 255 255 / 0.06)",
 					"--tone-recess": "rgb(0 0 0 / 0.4)",
-					"--tone-pit-lip": "rgb(255 255 255 / 0.06)"
+					"--tone-pit-lip": "rgb(255 255 255 / 0.06)",
+					"--tone-ring": "var(--color-select)",
+					"--tone-ticket": "color-mix(in oklab, var(--color-roxy) 62%, white)"
 				},
 				"day": {
 					"--tone-drop": "rgb(27 33 48 / 0.16)",
@@ -556,7 +568,9 @@
 					"--tone-lit": "rgb(255 255 255 / 0.85)",
 					"--tone-key-line": "rgb(27 33 48 / 0.1)",
 					"--tone-recess": "rgb(27 33 48 / 0.14)",
-					"--tone-pit-lip": "rgb(255 255 255 / 0.7)"
+					"--tone-pit-lip": "rgb(255 255 255 / 0.7)",
+					"--tone-ring": "color-mix(in oklab, var(--color-select) 78%, black)",
+					"--tone-ticket": "var(--color-roxy)"
 				}
 			},
 			"themeColor": {
@@ -569,29 +583,29 @@
 			"ink": "#1d2430"
 		},
 		"assets": {
-			"gameTiles": "public/tiles/{town,gobble,jelly,woods}.webp: 720x720 WebP q82, captured 2026-10-18 with headless Playwright Chromium (SwiftShader) from the app's dev server at 1200x1200, canvas only; cropped/resized with ImageMagick. No generated or third-party imagery.",
-			"subjectTiles": "SubjectArt: the round's own maple Tile components on spell/math hue (no raster).",
-			"roxyTile": "Live RoxyFigure SVG, viewBox 40 20 320 320.",
+			"tilePictures": "public/tiles/{havoc,roxy,gobble,jelly,town,woods,phoenix,spelling,math,code}.webp (1024x1024; havoc 720x720) and {id}-512.webp: generated images, prompts in src/components/home/tiles-prompts.tsv.",
+			"tileLogos": "public/tiles/{havoc,gobble,jelly,woods,phoenix,spelling,math,code}-logo.webp: generated lettering, transparent, 860px wide, prompts in the same file.",
+			"roxyTiles": "roxy.webp is an empty stage under the kid's live RoxyFigure SVG (viewBox 10 14 380 380, no background); both Roxy tiles' lettering is live SVG text (LiveLogo).",
 			"icons": "scripts/icon-mark.mjs (the red j + star as one white-edged sticker, -8deg, on a brand-red rounded square) -> scripts/icons.sh (rsvg-convert).",
 			"splash": "scripts/splash.mjs: red tile on the Night shell gradient, rsvg-convert + ImageMagick 256 colours."
 		}
 	},
 	"components": [
 		{
-			"name": "Shelf (lit tile)",
+			"name": "Wall (game tiles)",
 			"kind": "custom",
-			"refersTo": "shelf-tile",
-			"description": "The home shelf: big glossy square tiles, one lit with the select ring, its name above, a red count and a red progress bar.",
-			"html": "<div class=\"ds-shelf\"><div class=\"ds-slot\"><span class=\"ds-name\">Spelling</span><button class=\"ds-tile ds-lit\" style=\"background:#17795e\" aria-label=\"Spelling, 6 waiting\"><span class=\"ds-count\">6</span><span class=\"ds-bar\"><span style=\"width:40%\"></span></span></button></div><div class=\"ds-slot\"><span class=\"ds-name\">Gobble Town</span><button class=\"ds-tile\" style=\"background:linear-gradient(160deg,#cfe9f4,#9ccf8a)\" aria-label=\"Gobble Town\"></button></div><div class=\"ds-slot\"><span class=\"ds-name\">Math</span><button class=\"ds-tile\" style=\"background:#5b4bc4\" aria-label=\"Math\"></button></div></div>",
-			"css": ".ds-shelf{display:flex;gap:1.1rem;padding:3.2rem 1.25rem 1.25rem;background:#212224} .ds-slot{position:relative} .ds-name{position:absolute;left:.15rem;bottom:calc(100% + .8rem);font:600 1.4rem/1 'Fredoka Variable',Fredoka,ui-rounded,system-ui,sans-serif;color:#1d9bf0;white-space:nowrap;opacity:0;transform:translateY(.3rem);transition:opacity 160ms ease-out,transform 220ms cubic-bezier(.16,1,.3,1)} .ds-slot:has(.ds-lit) .ds-name,.ds-slot:hover .ds-name{opacity:1;transform:none} .ds-tile{position:relative;display:block;width:9rem;aspect-ratio:1;border:0;border-radius:1.4rem;overflow:hidden;cursor:pointer;box-shadow:0 .5rem 1rem -.4rem rgb(6 6 7/.6),0 .08rem .2rem rgb(6 6 7/.5);outline:.3rem solid transparent;outline-offset:.35rem;transition:transform 260ms cubic-bezier(.34,1.56,.64,1),outline-color 120ms ease-out,box-shadow 260ms cubic-bezier(.16,1,.3,1)} .ds-tile::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(150deg,rgb(255 255 255/.22) 0%,rgb(255 255 255/.04) 28%,transparent 29%);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)} .ds-tile.ds-lit,.ds-tile:hover,.ds-tile:focus-visible{outline-color:#1d9bf0;transform:scale(1.035);box-shadow:0 .9rem 1.8rem -.6rem rgb(6 6 7/.6),0 .1rem .25rem rgb(6 6 7/.5)} .ds-tile:active{transform:scale(.98)} .ds-count{position:absolute;top:.65rem;right:.65rem;min-width:2rem;height:2rem;padding:0 .5rem;display:grid;place-items:center;border-radius:9999px;font:650 1rem/1 'Fredoka Variable',Fredoka,sans-serif;color:#fff;background:#d62c27;box-shadow:0 0 0 .18rem #fff,0 .2rem .4rem rgb(0 0 0/.3)} .ds-bar{position:absolute;inset:auto .8rem .8rem;height:.45rem;border-radius:9999px;background:rgb(20 23 30/.55);overflow:hidden} .ds-bar>span{display:block;height:100%;border-radius:inherit;background:#d62c27}"
+			"refersTo": "game-tile",
+			"description": "The wall: every game in whole rows, the one played last double size. A stand-in ground and lettering show where each game's picture and logo go; marks are the quest disc, the fact pill, a lock on a shut game.",
+			"html": "<div class=\"ds-wall\"><button class=\"ds-tile ds-big\" style=\"background:radial-gradient(circle at 50% 35%,#ff6fb1,#b8326f)\" aria-label=\"Gobble Town, a quest today\"><span class=\"ds-logo\">Gobble<br>Town</span><span class=\"ds-disc\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg></span><span class=\"ds-fact\">Gobble a bus, 0 of 1</span></button><button class=\"ds-tile\" style=\"background:radial-gradient(circle at 50% 35%,#ffd84a,#e39a12)\" aria-label=\"Jelly Blocks\"><span class=\"ds-logo\">Jelly<br>Blocks</span></button><button class=\"ds-tile ds-shut\" style=\"background:radial-gradient(circle at 50% 35%,#2f7a8c,#0b2733)\" aria-disabled=\"true\" aria-label=\"Campfire Woods, opens after practice\"><span class=\"ds-logo\">Campfire<br>Woods</span><span class=\"ds-disc\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg></span></button></div>",
+			"css": ".ds-wall{display:grid;grid-template-columns:repeat(3,7rem);gap:.9rem;padding:1.25rem;background:var(--color-page,#212224)} .ds-tile{container-type:size;position:relative;display:block;width:100%;aspect-ratio:1;border:0;border-radius:1.3rem;overflow:hidden;cursor:pointer;box-shadow:0 .5rem 1rem -.4rem var(--tone-drop-deep,rgb(6 6 7/.6)),0 .08rem .2rem var(--tone-drop,rgb(6 6 7/.5));outline:.28rem solid transparent;outline-offset:.2rem;transition:transform 260ms cubic-bezier(.34,1.56,.64,1),outline-color 120ms ease-out} .ds-big{grid-area:span 2/span 2} .ds-tile:hover,.ds-tile:focus-visible{outline-color:var(--tone-ring,#1d9bf0);transform:scale(1.025);z-index:1} .ds-tile:active{transform:scale(.98)} .ds-logo{position:absolute;inset:auto 6% 7%;text-align:center;font:700 19cqw/.9 'Fredoka Variable',Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;-webkit-text-stroke:3cqw #2a0a2e;paint-order:stroke fill;filter:drop-shadow(0 .2rem .25rem rgb(0 0 0/.35))} .ds-shut{background-blend-mode:luminosity;background-color:#444!important} .ds-shut .ds-logo{opacity:.7} .ds-disc{position:absolute;top:.6rem;left:.6rem;display:grid;place-items:center;width:clamp(1.5rem,13cqw,2.4rem);aspect-ratio:1;border-radius:9999px;color:#1b2130;background:radial-gradient(120% 120% at 30% 15%,#fff,#e9ecf1);box-shadow:0 .2rem .4rem rgb(0 0 0/.3)} .ds-disc svg{width:54%;height:54%} .ds-fact{position:absolute;top:.6rem;right:.6rem;padding:.4rem .75rem;border-radius:9999px;font:600 .85rem/1.1 'Lexend Variable',Lexend,system-ui,sans-serif;color:#fff;background:rgb(20 23 30/.85);opacity:0;transition:opacity 160ms ease-out} .ds-tile:hover>.ds-fact,.ds-tile:focus-visible>.ds-fact{opacity:1} @media (prefers-reduced-motion:reduce){.ds-tile{transition:none} .ds-tile:is(:hover,:focus-visible,:active){transform:none}}"
 		},
 		{
-			"name": "Action Button",
-			"kind": "button",
-			"refersTo": "home-action",
-			"description": "Round white action under the shelf with its word beneath: Quests, Badges, More time, Switch.",
-			"html": "<button class=\"ds-action\"><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/><circle cx=\"12\" cy=\"8\" r=\"6\"/></svg></span>Badges</button>",
-			"css": ".ds-action{display:inline-flex;flex-direction:column;align-items:center;gap:.45rem;font:600 .875rem/1 'Lexend Variable',Lexend,system-ui,sans-serif;color:#f1f2f4;background:none;border:0;border-radius:1rem;cursor:pointer} .ds-action>span{display:grid;place-items:center;width:3.5rem;height:3.5rem;border-radius:9999px;color:#1b2130;background:radial-gradient(120% 120% at 30% 15%,#fff,#f1f3f6 60%,#e3e7ec);box-shadow:inset 0 -.15rem 0 rgb(27 33 48/.08),0 .35rem .7rem -.25rem rgb(6 6 7/.6),0 .05rem .12rem rgb(6 6 7/.5);transition:transform 200ms cubic-bezier(.34,1.56,.64,1)} .ds-action:hover>span{transform:translateY(-2px)} .ds-action:active>span{transform:scale(.95)} .ds-action:focus-visible{outline:3px solid #1d9bf0;outline-offset:3px}"
+			"name": "Learn tile",
+			"kind": "custom",
+			"refersTo": "tile-count",
+			"description": "Spelling, Math or Code: a tile with a red count of what's waiting, or a red bar for a round to finish, and one line under it.",
+			"html": "<div class=\"ds-learn\"><div><button class=\"ds-lt\" style=\"background:radial-gradient(circle at 50% 35%,#2aa57f,#0f4f3d)\" aria-label=\"Spelling, 4 waiting\"><span class=\"ds-llogo\">Spelling</span><span class=\"ds-count\">4</span></button><p>Week 6: 4 new words.</p></div><div><button class=\"ds-lt ds-going\" style=\"background:radial-gradient(circle at 50% 35%,#8a7af0,#35288a)\" aria-label=\"Math\"><span class=\"ds-llogo\">Math</span><span class=\"ds-bar\"><span style=\"width:40%\"></span></span></button><p>Finish your times tables: 4 of 10 done.</p></div></div>",
+			"css": ".ds-learn{display:flex;gap:.9rem;padding:1.25rem;background:var(--color-page,#212224)} .ds-learn>div{width:9rem} .ds-learn p{margin:.625rem 0 0;font:500 .875rem/1.43 'Lexend Variable',Lexend,system-ui,sans-serif;text-wrap:balance;color:var(--color-page-muted,#acaeb2)} .ds-lt{container-type:size;position:relative;display:block;width:100%;aspect-ratio:1;border:0;border-radius:1.3rem;overflow:hidden;cursor:pointer;box-shadow:0 .5rem 1rem -.4rem var(--tone-drop-deep,rgb(6 6 7/.6)),0 .08rem .2rem var(--tone-drop,rgb(6 6 7/.5));outline:.28rem solid transparent;outline-offset:.2rem;transition:transform 260ms cubic-bezier(.34,1.56,.64,1),outline-color 120ms ease-out} .ds-lt:hover,.ds-lt:focus-visible{outline-color:var(--tone-ring,#1d9bf0);transform:scale(1.025)} .ds-lt:active{transform:scale(.98)} .ds-llogo{position:absolute;inset:auto 6% 7%;text-align:center;font:700 21cqw/1 'Fredoka Variable',Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;-webkit-text-stroke:3cqw #14102e;paint-order:stroke fill} .ds-going .ds-llogo{bottom:13%} .ds-count{box-sizing:border-box;position:absolute;top:.6rem;right:.6rem;min-width:1.5rem;height:1.5rem;padding:0 .45rem;display:grid;place-items:center;border-radius:9999px;font:650 .75rem/1 'Fredoka Variable',Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;background:#d62c27;box-shadow:0 0 0 .16rem #fff,0 .2rem .4rem rgb(0 0 0/.3)} .ds-bar{position:absolute;inset:auto .7rem .6rem;height:.45rem;border-radius:9999px;background:rgb(20 23 30/.6);overflow:hidden} .ds-bar>span{display:block;height:100%;border-radius:inherit;background:#d62c27}"
 		},
 		{
 			"name": "Wordmark",
@@ -607,7 +621,7 @@
 			"refersTo": "kid-sticker",
 			"description": "A kid as a round white vinyl sticker with a foil number chip; hover or focus gives it the select ring.",
 			"html": "<a class=\"ds-pick\" href=\"#\"><span class=\"ds-ring\"><span class=\"ds-kid\">J<span class=\"ds-chip\">7</span></span></span><span class=\"ds-kname\">Jade</span></a>",
-			"css": ".ds-pick{display:inline-flex;flex-direction:column;align-items:center;gap:1rem;padding:.5rem;text-decoration:none;color:#f1f2f4;font:500 1.5rem/1 'Fredoka Variable',Fredoka,sans-serif} .ds-ring{display:inline-grid;border-radius:9999px;outline:.3rem solid transparent;outline-offset:.4rem;transition:transform 260ms cubic-bezier(.34,1.56,.64,1),outline-color 120ms ease-out} .ds-pick:hover .ds-ring,.ds-pick:focus-visible .ds-ring{outline-color:#1d9bf0;transform:scale(1.04)} .ds-pick:focus-visible{outline:none} .ds-kid{position:relative;display:grid;place-items:center;width:7rem;height:7rem;border-radius:9999px;font:600 3.6rem/1 'Fredoka Variable',Fredoka,sans-serif;color:#12332c;background:radial-gradient(110% 110% at 30% 18%,#fff 0%,#f6faf8 50%,#e2ebe7 100%);box-shadow:inset 0 -.05em 0 rgb(18 51 44/.1),0 .16em .32em -.1em rgb(6 6 7/.6)} .ds-chip{position:absolute;right:-8%;bottom:-6%;display:grid;place-items:center;min-width:2.6rem;height:2.6rem;border-radius:9999px;font:650 1.4rem/1 'Fredoka Variable',Fredoka,sans-serif;color:#1d2430;background:linear-gradient(118deg,#e6eaee 0%,#cdd7f3 24%,#ead6ef 46%,#d0efe2 68%,#eceff1 100%);border:.15rem solid #dfe8e3}"
+			"css": ".ds-pick{display:inline-flex;flex-direction:column;align-items:center;gap:1rem;padding:.5rem;text-decoration:none;color:#f1f2f4;font:500 1.5rem/1 'Fredoka Variable',Fredoka,sans-serif} .ds-ring{display:inline-grid;border-radius:9999px;outline:.3rem solid transparent;outline-offset:.4rem;transition:transform 260ms cubic-bezier(.34,1.56,.64,1),outline-color 120ms ease-out} .ds-pick:hover .ds-ring,.ds-pick:focus-visible .ds-ring{outline-color:var(--tone-ring,#1d9bf0);transform:scale(1.04)} .ds-pick:focus-visible{outline:none} .ds-kid{position:relative;display:grid;place-items:center;width:7rem;height:7rem;border-radius:9999px;font:600 3.6rem/1 'Fredoka Variable',Fredoka,sans-serif;color:#12332c;background:radial-gradient(110% 110% at 30% 18%,#fff 0%,#f6faf8 50%,#e2ebe7 100%);box-shadow:inset 0 -.05em 0 rgb(18 51 44/.1),0 .16em .32em -.1em rgb(6 6 7/.6)} .ds-chip{position:absolute;right:-8%;bottom:-6%;display:grid;place-items:center;min-width:2.6rem;height:2.6rem;border-radius:9999px;font:650 1.4rem/1 'Fredoka Variable',Fredoka,sans-serif;color:#1d2430;background:linear-gradient(118deg,#e6eaee 0%,#cdd7f3 24%,#ead6ef 46%,#d0efe2 68%,#eceff1 100%);border:.15rem solid #dfe8e3}"
 		},
 		{
 			"name": "Key",
@@ -651,23 +665,24 @@
 		}
 	],
 	"narrative": {
-		"northStar": "Console Home",
-		"overview": "Jade's World is a games portal laid out as a console's home menu. A plain shell holds one shelf of big glossy square tiles: every game (Roxy, Roxy's town, Gobble Town, Jelly Blocks, Campfire Woods) and Spelling and Math among them, the one she pressed last first. One tile is lit at a time. The lit tile wears a thick select-blue ring standing off its corners, grows a touch on a quick spring, and shows its name above it in blue. Under the shelf sit one line about the lit tile and a row of round white action buttons. One brand red owns the wordmark sticker, the counts on tiles and the progress bars. Nothing else is on the shell. There is no texture, no paper and no decoration.\n\nThe shell has two lights and one set of token names. **Night** (the CSS default) is neutral charcoal, lit a touch from above. **Day** is a pale cool grey, a touch brighter at the top. The parent picks Auto, Day or Night in Settings, and Auto follows the device live. The tiles carry the colour: real art captured from each game, edge to edge, or for Spelling and Math, the round's own maple tiles on the subject hue. Rounds are where the quiet craft lives: maple letter tiles judged by four law colours, unchanged from before the portal. Game screens are unchanged too: the scene fills the window, always daylit, with small glass chrome in the corners. What a kid earns keeps its material: badges are stickers, stars and streak are silver foil, tickets are berry stubs.\n\nDensity is low and scale is big. A tile is about 40% of the viewport tall, so a kid can pick one from across the table. Motion is short: the ring springs, the name fades up, tiles drop and flip in rounds, and nothing loops.",
+		"northStar": "The Wall of Toy Boxes",
+		"overview": "Jade's World is a games portal laid out as a wall of toy boxes. The kid arrives and every game is already in sight (Havoc Lab, Roxy, Roxy's town, Gobble Town, Jelly Blocks, Campfire Woods, Phoenix DJ Party), each a glossy 3D toy scene with the game's own moulded lettering across its foot. The one played last is first and twice the size. Below the wall, a Learn row holds Spelling, Math and Code in a fixed order, each with what's waiting written under it, and the badges beside them. Nothing is lit until the kid points at it or reaches it with the keyboard: then it wears a select-blue ring. One brand red owns the wordmark sticker, the counts and the progress bars. Nothing else is on the shell. There is no texture, no paper and no decoration.\n\nThe shell has two lights and one set of token names. **Night** (the CSS default) is neutral charcoal, lit a touch from above. **Day** is a pale cool grey, a touch brighter at the top. The parent picks Auto, Day or Night in Settings, and Auto follows the device live. The tiles carry the colour: one big toy-like subject from the game on a saturated ground, edge to edge, the same in both lights. Rounds are where the quiet craft lives: maple letter tiles judged by four law colours, unchanged from before the portal. Game screens are unchanged too: the scene fills the window, always daylit, with small glass chrome in the corners. What a kid earns keeps its material: badges are stickers, stars and streak are silver foil, tickets are berry stubs.\n\nScale is big and everything is in reach. On a laptop the whole wall fits above the fold, with the top of the Learn row showing under it. Motion is short: a tile springs a touch under the pointer, tiles drop and flip in rounds, and nothing loops.",
 		"keyCharacteristics": [
 			"A plain shell in two lights: Night charcoal, Day pale cool grey. No texture, no paper.",
-			"One shelf of big square tiles (1.4rem corners, a top-corner gloss), each filled edge to edge with art from its game. Spelling and Math are two tiles among the games.",
-			"One lit tile at a time: a 0.3rem select-blue ring 0.35rem off its corners, a 1.035 scale on a spring, and its name above in Fredoka.",
-			"One brand red for the wordmark sticker, the corner counts and the progress bars.",
-			"Round white action buttons with their word beneath (Quests, Badges, More time, Switch).",
+			"A wall of square tiles in whole rows, every game at once, the one played last first and double size. Each is filled edge to edge with a glossy toy picture and carries its own 3D logo, so no caption is needed.",
+			"A Learn row under it: Spelling, Math and Code, always in that order, each with one line of what's waiting, and a badge case beside them.",
+			"A select-blue ring (0.28rem, 0.2rem off the corners) and a 1.025 spring only on what is under the pointer or the keyboard. At rest no tile is marked.",
+			"One brand red for the wordmark sticker, the counts and the progress bars.",
+			"A short top bar: who's playing, the wordmark, tickets and Quests.",
 			"\"Who's playing?\": each kid a big round vinyl sticker that takes the same select ring.",
-			"Maple tiles and the four law colours inside rounds, and as the picture of a round on the Spelling and Math tiles.",
+			"Maple tiles and the four law colours inside rounds. Outside them, maple appears only in the pictures on the Spelling and Math tiles and the sign-in demo row.",
 			"Earned materials kept: badge stickers in a subject hue or foil, silver foil for stars and streak, berry tickets.",
-			"Fredoka for names, counts and keys; Lexend for lines."
+			"Fredoka for names, counts and keys; Lexend for lines; moulded 3D lettering only on tiles."
 		],
 		"rules": [
 			{
 				"name": "The One Light Rule",
-				"body": "Exactly one tile on the shelf is lit, and select blue marks only that tile (its ring and its name) or the thing under the keyboard or pointer on a picker. Blue is never decoration, a link colour or a fill.",
+				"body": "Select blue marks only the thing under the pointer or the keyboard, always as a ring read from `--tone-ring`. At rest no tile is lit, and nothing on the wall is marked as chosen. Blue is never decoration, a link colour or a fill.",
 				"section": "colors"
 			},
 			{
@@ -707,7 +722,7 @@
 			},
 			{
 				"name": "The Lowercase Word Rule",
-				"body": "Words are shown as typed, usually lowercase. Don't uppercase or letter-space tile letters, key labels, shelf names or words on labels.",
+				"body": "Words are shown as typed, usually lowercase. Don't uppercase or letter-space tile letters, key labels or words on labels. A game's drawn logo is a picture and may be in capitals.",
 				"section": "typography"
 			},
 			{
@@ -722,15 +737,17 @@
 			}
 		],
 		"dos": [
-			"Do keep exactly one tile lit, marked by the select ring, the 1.035 spring and its name above. Test: arrows, Home, End, hover and focus all move the same single light.",
-			"Do fill a shelf tile edge to edge with real art from its game, or for Spelling and Math, the round's own maple tiles on the subject hue.",
-			"Do use brand red only for the wordmark sticker, waiting counts and progress.",
+			"Do put the select ring on whatever is under the pointer or the keyboard, and on nothing at rest. Test: with the pointer away and nothing focused, there is no blue on the wall.",
+			"Do fill a tile edge to edge with a toy-style picture of something really in its game, under the game's own logo, and record its prompt.",
+			"Do keep the wall in whole rows, with every game in sight and no sideways scrolling.",
+			"Do set a name a kid can change as live lettering, sized to fit, never as a picture.",
+			"Do use brand red only for the wordmark sticker, counts and progress.",
 			"Do put feedback colour only on tile edges, underlines and corner marks. Test: with the law colours desaturated, every judged tile still shows its mark and its aria-label names the law.",
-			"Do keep maple to rounds and to the picture of a round (the Spelling and Math tiles, the sign-in demo row). Those pictures are `aria-hidden` and never pressed as tiles.",
+			"Do keep maple to rounds, the pictures on the Spelling and Math tiles, and the sign-in demo row. Those are hidden from readers, and their letters are never pressed.",
 			"Do print stars, streak and milestone badges on silver foil, and other earned badges as subject-hue stickers.",
 			"Do colour new surfaces with `page-*` tokens and `--tone-*` shadows, and check them in both Day and Night.",
 			"Do keep text on brand red and on subject hues at 4.5:1 or better at its size.",
-			"Do end a static shelf (like the sign-in demo) on whole tiles. Only the live shelf may let the next tile peek in.",
+			"Do end the sign-in demo wall on whole rows, like the real one.",
 			"Do put hand-written `:hover` rules inside `@media (hover: hover)`, and give tiles, keys and stickers `touch-action: manipulation`.",
 			"Do pad pages with the `*-safe-*` utilities and read insets through `--safe-*`.",
 			"Do size answer tiles through `fitTile` and round screens to `var(--vvh, 100dvh)`.",
@@ -739,17 +756,18 @@
 		],
 		"donts": [
 			"Don't put texture, paper, patterns or illustration on the shell.",
-			"Don't use select blue as decoration, a link colour or a fill, or light two tiles at once.",
+			"Don't use select blue as decoration, a link colour or a fill, or read the raw blue on a themed surface where `--tone-ring` belongs.",
 			"Don't use brand red for errors, warnings or anything in a round. Errors are a Shell Shadow bubble.",
 			"Don't use marigold for a generic primary action or a reward. Marigold means right.",
 			"Don't use coral, sky or stone for anything except wrong, missing and extra letters.",
 			"Don't tint a tile face or colour a letter's ink to show feedback.",
-			"Don't fill maple flat or use raster wood.",
-			"Don't hide a shut game. Grey it with a lock and say what opens it.",
+			"Don't fill maple flat or use raster wood on a tile, key or rack.",
+			"Don't hide a shut game. Grey it with a lock and say above it what opens it.",
+			"Don't caption a game's tile or print a screenshot on it. Its logo is its name.",
 			"Don't hard-code a Night hex or a fixed shadow rgb on a themed surface.",
 			"Don't let the answer row wrap onto two lines.",
 			"Don't add looping motion, confetti or particle effects.",
-			"Don't name the outside portal, console or games that this or any game was modelled on, in UI, code or docs."
+			"Don't name any outside site, console or game that this or any game was modelled on, in UI, code or docs."
 		]
 	}
 }

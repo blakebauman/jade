@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openLanding, shelfTile } from "./helpers.ts";
+import { homeTile, openLanding } from "./helpers.ts";
 
 test("Havoc Lab launches from Games, remembers a personal best and respects the timer", async ({ page }, info) => {
 	test.setTimeout(60000);
@@ -14,7 +14,7 @@ test("Havoc Lab launches from Games, remembers a personal best and respects the 
 	const { id } = await (await page.request.post("/api/children", { headers, data: { name: "Ava" } })).json();
 	const home = `/play/${id}`;
 	await page.goto(home);
-	const launch = () => shelfTile(page, "Havoc Lab").click();
+	const launch = () => homeTile(page, "Havoc Lab").click();
 	await launch();
 	await expect(page.getByRole("heading", { name: /Havoc Lab/ })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Grab", exact: true })).toBeVisible({ timeout: 15000 });
@@ -26,17 +26,17 @@ test("Havoc Lab launches from Games, remembers a personal best and respects the 
 	const best = () => page.evaluate((key) => Number(localStorage.getItem(key)), `jade.havoc.best.${id}`);
 	await expect.poll(best).toBeGreaterThan(0);
 	await page.getByRole("link", { name: "Back to Games" }).click();
-	await expect(page.getByText(/Your best:/)).toBeVisible();
+	await expect(homeTile(page, "Havoc Lab")).toHaveAccessibleDescription(/Best: [\d,]+/);
 	await launch();
 	await expect(page.getByRole("button", { name: "Grab", exact: true })).toBeVisible();
 	await page.getByRole("link", { name: "Back to Games" }).click();
-	await expect(shelfTile(page, "Havoc Lab")).toBeVisible();
+	await expect(homeTile(page, "Havoc Lab")).toBeVisible();
 	await page.request.put(`/api/children/${id}/play`, {
 		headers,
 		data: { free: false, stars: false, practiceFirst: false, goal: "round", timeCosts: true },
 	});
 	await page.goto(`${home}/games/havoc`);
-	await expect(shelfTile(page, "Havoc Lab")).toHaveAttribute("aria-disabled", "true");
+	await expect(homeTile(page, "Havoc Lab")).toHaveAttribute("aria-disabled", "true");
 	await expect(page.getByRole("button", { name: "Detonate" })).toHaveCount(0);
 	expect(errors).toEqual([]);
 });

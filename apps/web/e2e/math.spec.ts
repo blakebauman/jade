@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openLanding, shelfTile, stubVoice } from "./helpers.ts";
+import { homeTile, openLanding, stubVoice } from "./helpers.ts";
 
 async function setup(page: Page, name: string) {
 	await openLanding(page);
@@ -34,9 +34,9 @@ test("times-tables round on the keypad: right, missed twice, stop, results", asy
 
 	// Home shelf → Math → Times tables.
 	await page.goto(`/play/${childId}`);
-	await expect(shelfTile(page, "Math")).toBeVisible();
+	await expect(homeTile(page, "Math")).toBeVisible();
 	await shot("hub");
-	await shelfTile(page, "Math").click();
+	await homeTile(page, "Math").click();
 	await expect(page.getByRole("heading", { name: "Math: pick a topic" })).toBeVisible();
 	await shot("topics");
 	await page.getByRole("link", { name: "Play" }).first().click();

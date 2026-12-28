@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openLanding, shelfTile, stubVoice } from "./helpers.ts";
+import { homeTile, openLanding, stubVoice } from "./helpers.ts";
 
 async function setup(page: Page, name: string) {
 	await openLanding(page);
@@ -73,8 +73,8 @@ test("a Steps round: toolbox taps, a bug marked on its line, typing, predict, re
 
 	// Home shelf → Code → Steps (the only open unit).
 	await page.goto(`/play/${childId}`);
-	await expect(shelfTile(page, "Code")).toBeVisible();
-	await shelfTile(page, "Code").click();
+	await expect(homeTile(page, "Code")).toBeVisible();
+	await homeTile(page, "Code").click();
 	await expect(page.getByRole("heading", { name: "Code: pick a unit" })).toBeVisible();
 	await expect(page.getByText("Opens when Steps reaches level 2")).toBeVisible();
 	await shot("units");
@@ -133,27 +133,29 @@ test("a Steps round: toolbox taps, a bug marked on its line, typing, predict, re
 	expect(progress.recent[0].total).toBe(6);
 });
 
-test("a kid with a saved shelf order finds Code first, until something is played", async ({ page }) => {
+test("a kid with an older saved order finds the new games first, and Code in its place in Learn", async ({ page }) => {
 	await stubVoice(page);
 	const { childId } = await setup(page, "Ada");
-	// The order saved before Code existed: Math played last.
+	// The order saved before Code, Phoenix DJ Party and Havoc Lab existed.
 	await page.evaluate(
 		(id) => localStorage.setItem(`jade.shelf.${id}`, JSON.stringify(["math", "spelling", "roxy", "town", "gobble", "jelly", "woods"])),
 		childId,
 	);
 	await page.goto(`/play/${childId}`);
-	const tiles = page.getByRole("list", { name: "Games, Spelling, Math and Code" }).getByRole("button");
-	// Every tile new since then leads (Havoc Lab and Phoenix DJ Party came after Code), in the shelf's own order.
-	await expect(tiles.first()).toHaveAccessibleName(/^Havoc Lab(,|$)/);
-	await expect(tiles.nth(1)).toHaveAccessibleName(/^Phoenix DJ Party(,|$)/);
-	await expect(tiles.nth(2)).toHaveAccessibleName(/^Code(,|$)/);
-	await expect(tiles.nth(3)).toHaveAccessibleName(/^Math(,|$)/);
-	// Playing something saves the whole order: the new tiles settle in behind it.
-	await shelfTile(page, "Spelling").click();
-	await page.getByRole("link", { name: "Home" }).click();
-	await expect(tiles.first()).toHaveAccessibleName(/^Spelling(,|$)/);
-	await expect(tiles.nth(1)).toHaveAccessibleName(/^Havoc Lab(,|$)/);
-	await expect(tiles.nth(2)).toHaveAccessibleName(/^Phoenix DJ Party(,|$)/);
+	const games = page.getByRole("list", { name: "Games" }).getByRole("button");
+	await expect(games.nth(0)).toHaveAccessibleName(/^Havoc Lab(,|$)/);
+	await expect(games.nth(1)).toHaveAccessibleName(/^Phoenix DJ Party(,|$)/);
+	await expect(games.nth(2)).toHaveAccessibleName(/^Roxy(,|$)/);
+	const learn = page.getByRole("list", { name: "Learn" }).getByRole("button");
+	await expect(learn.nth(2)).toHaveAccessibleName(/^Code(,|$)/);
+	// Playing a game saves the whole order: the new ones settle in behind it.
+	await homeTile(page, "Gobble Town").click();
+	await expect(page).toHaveURL(/\/gobble/);
+	await page.goto(`/play/${childId}`);
+	await expect(games.nth(0)).toHaveAccessibleName(/^Gobble Town(,|$)/);
+	await expect(games.nth(1)).toHaveAccessibleName(/^Havoc Lab(,|$)/);
+	// Learn stays put, so each subject is always in the same place.
+	await expect(learn.nth(0)).toHaveAccessibleName(/^Spelling(,|$)/);
 });
 
 test("the kid names the turtle, and the round calls it that", async ({ page }) => {
@@ -184,8 +186,8 @@ test("a round picks up where it was left", async ({ page }) => {
 	await page.getByRole("button", { name: "Start" }).click();
 	await expect(page.getByRole("list", { name: "Puzzle 2 of 6" })).toBeVisible();
 	await page.goto(`/play/${childId}`);
-	await expect(shelfTile(page, "Code")).toBeVisible();
-	await expect(page.getByText(/1 of 6 done/)).toBeVisible();
+	await expect(homeTile(page, "Code")).toHaveAccessibleDescription(/1 of 6 done/);
+	await expect(page.getByRole("list", { name: "Learn" }).locator("p", { hasText: "1 of 6 done" })).toBeVisible();
 });
 
 test.describe("real fingers", () => {

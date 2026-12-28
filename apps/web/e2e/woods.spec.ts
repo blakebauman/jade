@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openLanding, shelfTile } from "./helpers.ts";
+import { homeTile, openLanding } from "./helpers.ts";
 
 type Peek = {
 	status: string;
@@ -212,6 +212,6 @@ test("the home shelf has a Campfire Woods tile", async ({ page }) => {
 	const f = await family(page);
 	const id = await f.kid("Ava");
 	await page.goto(`/play/${id}/games`);
-	await shelfTile(page, "Campfire Woods").click();
+	await homeTile(page, "Campfire Woods").click();
 	await expect(page.getByRole("heading", { name: "Campfire Woods" })).toBeVisible();
 });
