@@ -1,8 +1,10 @@
 import { type Look, PLACE_INFO, type PlaceId } from "@jade/core/roxy";
+import { FINISH } from "@jade/gloss";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useFrame } from "@react-three/fiber";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { type CanvasTexture, DoubleSide, type Group, type Material, type Mesh, type MeshBasicMaterial, Shape, ShapeGeometry } from "three";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import * as sound from "../sound.ts";
 import type { DriveInput } from "./drive.ts";
@@ -322,12 +324,12 @@ export function PlaceScene({ place, look, found, walkTo, onGround, onFind, onHot
 		fn();
 	};
 	return (
-		<WorldCanvas area={area} label={label} orbit town>
+		<WorldCanvas area={area} label={label} orbit>
 			<Board area={area} kind={def.board} extend={def.backdrop?.extend} />
 			{def.backdrop?.node}
 			<mesh position={[area.w / 2, -0.15, area.d / 2]} onClick={(e) => tap(() => onGround({ x: e.point.x, z: e.point.z }))(e)}>
 				<boxGeometry args={[area.w, 0.3, area.d]} />
-				<meshToonMaterial map={ground} />
+				<ToyMat map={ground} gloss={place === "park" ? FINISH.matte : FINISH.satin} />
 			</mesh>
 			{def.walls && (
 				<>

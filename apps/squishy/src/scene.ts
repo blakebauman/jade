@@ -1,3 +1,4 @@
+import { FINISH, glossy } from "@jade/gloss";
 import * as T from "three";
 import { makeBath } from "./bath";
 import { makeEyes } from "./eyes";
@@ -101,7 +102,7 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		return new T.ExtrudeGeometry(s, { depth: 0.21, bevelThickness: 0.16, bevelSize: 0.1, bevelSegments: 3 });
 	}
 	function instances(g: T.BufferGeometry, n: number) {
-		const mesh = new T.InstancedMesh(g, new T.MeshPhongMaterial({ shininess: 24, specular: 0x999999 }), n);
+		const mesh = new T.InstancedMesh(g, glossy(new T.MeshPhongMaterial({ shininess: 24, specular: 0x999999 }), FINISH.wet), n);
 		mesh.frustumCulled = false;
 		character.add(mesh);
 		return mesh;

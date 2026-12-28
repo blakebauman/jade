@@ -1,10 +1,13 @@
 import type { Look } from "@jade/core/roxy";
+import { FINISH } from "@jade/gloss";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import type { Group, PerspectiveCamera } from "three";
+import { CircleGeometry, type Group, type PerspectiveCamera, type ShaderMaterial } from "three";
+import { Reflector } from "three/addons/objects/Reflector.js";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { Diagnostics } from "../world/diagnostics.tsx";
-import { toonGradient } from "../world/Furniture.tsx";
 import { Pace, useContextLoss, useWake } from "../world/pace.tsx";
+import { softwareGl } from "../world/stage.tsx";
 import { figureTexture } from "../world/texture.ts";
 import { PetModel, RoxyModel } from "./RoxyModel.tsx";
 
@@ -16,6 +19,7 @@ export function StudioStage({ look, label }: { look: Look; label: string }) {
 	// One finger turns her; a second finger on the screen is ignored rather than making her jump.
 	const turn = useRef({ angle: 0, dragging: false, lastX: 0, idleAt: 0, pointer: -1 });
 	const onCreated = useContextLoss();
+	const software = useMemo(softwareGl, []);
 	const stop = () => {
 		turn.current.dragging = false;
 		turn.current.pointer = -1;
@@ -59,12 +63,13 @@ export function StudioStage({ look, label }: { look: Look; label: string }) {
 			<Pace>
 				<Aim />
 				{import.meta.env.DEV && <Diagnostics />}
-				<hemisphereLight args={["#fffaf0", "#d8cbb8", 2.2]} />
-				<directionalLight position={[3, 6, 5]} intensity={1.3} />
+				<hemisphereLight args={["#fffaf0", "#d8b8c4", 1.75]} />
+				<directionalLight position={[3, 6, 5]} intensity={1.5} />
 				{/* A cool light from behind and above, catching her outline so she stands off the backdrop. */}
 				<directionalLight position={[-2.5, 4, -5]} intensity={0.9} color="#e6f0ff" />
 				<Backdrop look={look} />
 				<Plinth />
+				{!software && <Polish />}
 				<Contact r={0.62} />
 				<Turntable turn={turn}>
 					<RoxyModel look={look} />
@@ -108,37 +113,85 @@ function Aim() {
 	return null;
 }
 
-/** Plain toon for the stage (Roxy's own material has a rim of light the stage shouldn't). */
-const Mat = ({ c }: { c: string }) => <meshToonMaterial color={c} gradientMap={toonGradient()} />;
-
-/** The stage: a cream disc with a rounded lip, on a slightly wider, darker plinth. */
+/** The stage: a glossy raspberry disc with a fat rounded lip on a wider base, as on Roxy's tile. */
 function Plinth() {
 	return (
 		<group>
 			<mesh position={[0, -0.05, 0]}>
 				<cylinderGeometry args={[1.9, 1.9, 0.1, 64]} />
-				<Mat c="#f4ead8" />
+				<ToyMat color="#f283b4" gloss={FINISH.vinyl} />
 			</mesh>
 			<mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
-				<torusGeometry args={[1.9, 0.05, 10, 64]} />
-				<Mat c="#e6d5b8" />
+				<torusGeometry args={[1.9, 0.065, 16, 72]} />
+				<ToyMat color="#ee5a9c" gloss={FINISH.wet} />
 			</mesh>
-			<mesh position={[0, -0.2, 0]}>
-				<cylinderGeometry args={[2.02, 2.1, 0.2, 64]} />
-				<Mat c="#d9c4a0" />
+			<mesh position={[0, -0.22, 0]}>
+				<cylinderGeometry args={[2.0, 2.08, 0.22, 64]} />
+				<ToyMat color="#d63384" gloss={FINISH.wet} />
+			</mesh>
+			<mesh position={[0, -0.33, 0]} rotation={[Math.PI / 2, 0, 0]}>
+				<torusGeometry args={[2.07, 0.05, 12, 72]} />
+				<ToyMat color="#c22a74" gloss={FINISH.wet} />
 			</mesh>
 		</group>
 	);
 }
 
+/**
+ * The polished floor: what's standing on the stage, drawn again from below and laid faintly over the disc, fading
+ * out toward its edge. Half a screen's worth of pixels is plenty for something this soft. Left out where there's no
+ * real graphics chip.
+ */
+function Polish() {
+	const mirror = useMemo(() => {
+		const m = new Reflector(new CircleGeometry(1.86, 64), { textureWidth: 512, textureHeight: 512, clipBias: 0.002, shader: POLISH });
+		(m.material as ShaderMaterial).transparent = true;
+		(m.material as ShaderMaterial).depthWrite = false;
+		m.rotation.x = -Math.PI / 2;
+		m.position.y = 0.003;
+		return m;
+	}, []);
+	useEffect(
+		() => () => {
+			mirror.dispose();
+			mirror.geometry.dispose();
+		},
+		[mirror],
+	);
+	return <primitive object={mirror} />;
+}
+
+const POLISH = {
+	name: "Polish",
+	uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
+	vertexShader: /* glsl */ `
+		uniform mat4 textureMatrix;
+		varying vec4 vUv;
+		varying vec2 vAt;
+		void main() {
+			vUv = textureMatrix * vec4( position, 1.0 );
+			vAt = position.xy / 1.86;
+			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+		}`,
+	fragmentShader: /* glsl */ `
+		uniform sampler2D tDiffuse;
+		varying vec4 vUv;
+		varying vec2 vAt;
+		void main() {
+			vec4 seen = texture2DProj( tDiffuse, vUv );
+			gl_FragColor = vec4( seen.rgb, 0.3 * smoothstep( 1.0, 0.7, length( vAt ) ) );
+			#include <colorspace_fragment>
+		}`,
+};
+
 /** A soft shadow where feet meet the stage: a few rings, darkest in the middle. */
 function Contact({ r }: { r: number }) {
 	return (
-		<group position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+		<group position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
 			{[1, 0.72, 0.45].map((k, i) => (
 				<mesh key={k} position={[0, 0, i * 0.001]}>
 					<circleGeometry args={[r * k, 32]} />
-					<meshBasicMaterial color="#5a4630" transparent opacity={0.09} depthWrite={false} />
+					<meshBasicMaterial color="#4a1030" transparent opacity={0.11} depthWrite={false} />
 				</mesh>
 			))}
 		</group>

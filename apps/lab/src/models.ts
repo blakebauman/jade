@@ -1,15 +1,18 @@
+import { FINISH, glossy } from "@jade/gloss";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import helmetUrl from "./assets/models/helmet.webp?url";
 
 const templates = new Map<string, THREE.Group>();
-const shell = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.19, roughness: 0.43 });
+// Enamel: the studio's reflections (`@jade/gloss`) over soft metal.
+const shell = glossy(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.12, roughness: 0.38 }), FINISH.wet);
 const light = new THREE.MeshBasicMaterial({ vertexColors: true });
-const face = new THREE.MeshBasicMaterial();
+// The helmet's picture is already lit, so it only gets a little more light from the room and the visor's shine.
+const face = glossy(new THREE.MeshLambertMaterial({ color: 0x5a5a5a, emissive: 0xffffff, emissiveIntensity: 0.62 }), FINISH.wet);
 export const modelsReady = new THREE.TextureLoader().loadAsync(helmetUrl).then((texture) => {
 	texture.colorSpace = THREE.SRGBColorSpace;
-	face.map = texture;
+	face.map = face.emissiveMap = texture;
 	face.needsUpdate = true;
 });
 

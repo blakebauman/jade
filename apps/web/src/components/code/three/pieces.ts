@@ -1,4 +1,5 @@
 import { at, type Board, sizeOf } from "@jade/core/code";
+import { ToyMaterial } from "@jade/gloss";
 import {
 	BoxGeometry,
 	type BufferGeometry,
@@ -8,7 +9,6 @@ import {
 	Float32BufferAttribute,
 	Group,
 	Mesh,
-	MeshToonMaterial,
 	PlaneGeometry,
 	Quaternion,
 	Shape,
@@ -17,7 +17,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { toonGradient } from "../../roxy/world/Furniture.tsx";
+import { bakedMaterial, finishes } from "#/components/roxy/world/batch.tsx";
 
 /**
  * The 3D garden's pieces, built in code with no canvas, so tests can count them. A square is one unit; square (x, y)
@@ -59,12 +59,12 @@ export const CHARS = [".", "#", "~", "s", "L", "b", "F", "o"] as const;
 
 type V3 = [number, number, number];
 
-const materials = new Map<string, MeshToonMaterial>();
+const materials = new Map<string, ToyMaterial>();
 /** One shared toon material per colour (the ones `Static` bakes away). */
 export function toon(colour: string) {
 	let m = materials.get(colour);
 	if (!m) {
-		m = new MeshToonMaterial({ color: colour, gradientMap: toonGradient() });
+		m = new ToyMaterial({ color: colour });
 		materials.set(colour, m);
 	}
 	return m;
@@ -111,12 +111,8 @@ export const hedgeShape = () =>
 		return bake(g);
 	});
 
-let vertexToon: MeshToonMaterial | undefined;
-/** Toon coloured by its vertices, for baked shapes drawn outside `Static`. */
-export function bakedToon() {
-	vertexToon ??= new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() });
-	return vertexToon;
-}
+/** The baked finish, for shapes drawn outside `Static`. */
+export const bakedToon = bakedMaterial;
 
 const TILE = 0.97;
 const TILE_H = 0.1;
@@ -299,13 +295,14 @@ export function bake(g: Group): BufferGeometry {
 		part.applyMatrix4(mesh.matrixWorld);
 		const n = part.attributes.position!.count;
 		const colour = new Float32Array(n * 3);
-		const { r, g: gr, b } = (mesh.material as MeshToonMaterial).color;
+		const { r, g: gr, b } = (mesh.material as ToyMaterial).color;
 		for (let i = 0; i < n * 3; i += 3) {
 			colour[i] = r;
 			colour[i + 1] = gr;
 			colour[i + 2] = b;
 		}
 		part.setAttribute("color", new Float32BufferAttribute(colour, 3));
+		part.setAttribute("finish", new Float32BufferAttribute(finishes(mesh.material as ToyMaterial, n), 2));
 		parts.push(part);
 	});
 	const merged = mergeGeometries(parts);

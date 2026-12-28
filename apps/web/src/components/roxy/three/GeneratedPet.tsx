@@ -1,9 +1,9 @@
+import { ToyMaterial } from "@jade/gloss";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { type ReactNode, Suspense, useEffect, useMemo, useRef } from "react";
-import { Box3, Color, type Group, type Mesh, type MeshStandardMaterial, MeshToonMaterial, type Object3D, Vector2, Vector3 } from "three";
+import { Box3, Color, type Group, type Mesh, type MeshStandardMaterial, type Object3D, Vector2, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
-import { toonGradient } from "../world/Furniture.tsx";
 import { Fallback, MODELS, type ModelId, withMeshopt } from "../world/Model.tsx";
 import { useWake } from "../world/pace.tsx";
 import { Bowl } from "./bowl.tsx";
@@ -129,12 +129,10 @@ function tinted(source: MeshStandardMaterial, def: GeneratedPetDef) {
 		uDark: { value: new Vector2(...(def.dark ?? DARK)) },
 		uMarksL: { value: def.marksL ?? split[0] - 0.08 },
 	};
-	const material = new MeshToonMaterial({ map: source.map, gradientMap: toonGradient() });
-	material.onBeforeCompile = (shader) => {
+	const material = new ToyMaterial({ map: source.map, gloss: 0.6 }).patch("tinted-pet", (shader) => {
 		Object.assign(shader.uniforms, uniforms);
 		shader.fragmentShader = `uniform vec3 uCoat;\nuniform vec3 uMarks;\nuniform vec2 uSplit;\nuniform vec2 uKeep;\nuniform vec2 uDark;\nuniform float uMarksL;\n${shader.fragmentShader.replace("#include <map_fragment>", TINT)}`;
-	};
-	material.customProgramCacheKey = () => "jade-tinted-pet";
+	});
 	return { material, uniforms };
 }
 

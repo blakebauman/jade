@@ -21,6 +21,7 @@ import {
 	spawnPoint,
 	W,
 } from "@jade/core/woods";
+import { FINISH, glossy } from "@jade/gloss";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useMemo, useRef } from "react";
 import {
@@ -233,7 +234,7 @@ function Terrain({ world }: { world: IslandState }) {
 	const materials = useMemo(() => {
 		const map = atlasTexture();
 		return {
-			solid: blockLight(new MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5 })),
+			solid: blockLight(brick(new MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5 }))),
 			clear: blockLight(waterShimmer(new MeshLambertMaterial({ map, vertexColors: true, transparent: true, depthWrite: false }))),
 		};
 	}, []);
@@ -319,6 +320,43 @@ function blockLight(m: MeshLambertMaterial) {
 			);
 	};
 	m.customProgramCacheKey = () => `woods-${m.transparent ? "clear" : "solid"}`;
+	return glossy(m, m.transparent ? FINISH.wet : BRICK_GLOSS);
+}
+
+/** Blocks shine like moulded toy bricks: enough to catch the light, not so much that a hill of them glares. */
+const BRICK_GLOSS = 0.38;
+
+/**
+ * Rounds off every block's edges in the shader: near an edge the normal tips over it, so each block has a soft
+ * bevel (gentler on the ground, which would read as tiles) that's bright on the sunny side and dark on the other, and the studio's shine runs along it. No extra
+ * geometry. It fades with distance, where it would only be noise. Plants (crossed sheets) are left flat.
+ */
+function brick(m: MeshLambertMaterial) {
+	m.onBeforeCompile = (shader) => {
+		shader.vertexShader = shader.vertexShader
+			.replace("#include <common>", "#include <common>\nvarying vec3 vCell;\nvarying vec3 vFace;")
+			.replace("#include <begin_vertex>", "#include <begin_vertex>\nvCell = position;\nvFace = normal;");
+		shader.fragmentShader = shader.fragmentShader
+			.replace("#include <common>", "#include <common>\nvarying vec3 vCell;\nvarying vec3 vFace;")
+			.replace(
+				"#include <normal_fragment_maps>",
+				`#include <normal_fragment_maps>
+				float bevelLight = 0.0;
+				{
+					vec3 f = abs(vFace);
+					// Only on a block's own flat faces: a plant's sheets run through the middle of their cell.
+					vec3 onFace = abs(fract(vCell + 0.5) - 0.5);
+					float flatFace = step(0.99, max(f.x, max(f.y, f.z))) * step(dot(onFace, f), 0.01);
+					vec3 c = fract(vCell) - 0.5;
+					vec3 d = smoothstep(0.42, 0.5, abs(c)) * sign(c) * (1.0 - f);
+					float near = flatFace * (1.0 - smoothstep(7.0, 24.0, vViewPosition.z)) * (1.0 - 0.6 * f.y);
+					vec3 tip = d * near;
+					normal = normalize(normal + (viewMatrix * vec4(tip, 0.0)).xyz * 0.9);
+					bevelLight = dot(tip, vec3(-0.25, 0.55, 0.3)) * 0.5;
+				}`,
+			)
+			.replace("#include <opaque_fragment>", "outgoingLight *= 1.0 + bevelLight;\n#include <opaque_fragment>");
+	};
 	return m;
 }
 

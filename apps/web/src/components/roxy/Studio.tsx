@@ -314,8 +314,8 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 				// After a new kid's first look is picked, so the two never pile up over the stage.
 				askName &&
 				!starting && (
-					<div className="glass flex items-center gap-2 rounded-[1.4rem] p-1.5 pl-4">
-						<span className="font-medium max-md:text-sm">Call {DEFAULT_NAME} something else?</span>
+					<div className="glass flex items-center gap-2 rounded-[1.4rem] p-1.5 md:pl-4">
+						<span className="font-medium max-md:sr-only">Call {DEFAULT_NAME} something else?</span>
 						<button type="button" className="key !min-h-11 shrink-0 whitespace-nowrap max-md:!px-3" onClick={startNaming}>
 							Pick a name
 						</button>

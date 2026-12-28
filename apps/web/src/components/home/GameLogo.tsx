@@ -21,18 +21,26 @@ export function GameLogo(props: { id: Pictured } | { text: string }) {
 	return <Lettering text={props.text} className="game-logo-art" />;
 }
 
+/** A place's name along the foot of its picture, on the Town map. The link carries the name for a reader. */
+export function PlaceLettering({ text }: { text: string }) {
+	return <Lettering text={text} className="place-lettering" line />;
+}
+
 /** Glossy pink lettering in the family of the pictured logos, for a name that can change. */
 function Lettering({
 	text,
 	className,
 	tile,
+	line,
 }: {
 	text: string;
 	className: string /** Set at the foot of a square tile. */;
 	tile?: boolean;
+	/** Always on one line, centred along the foot. */
+	line?: boolean;
 }) {
 	const id = `logo-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-	const lines = letteringLines(text);
+	const lines = line ? [{ text, size: 120 }] : letteringLines(text);
 	// Set from the foot up.
 	let y = 372;
 	const set = lines.toReversed().map((l) => {
@@ -50,7 +58,12 @@ function Lettering({
 		</text>
 	));
 	return (
-		<svg className={className} viewBox={box} preserveAspectRatio={tile ? undefined : "xMinYMid meet"} aria-hidden="true">
+		<svg
+			className={className}
+			viewBox={box}
+			preserveAspectRatio={tile ? undefined : line ? "xMidYMax meet" : "xMinYMid meet"}
+			aria-hidden="true"
+		>
 			<defs>
 				<linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
 					<stop offset="0.1" stopColor="#ffd9ec" />

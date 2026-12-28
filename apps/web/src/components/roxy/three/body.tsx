@@ -1,7 +1,9 @@
 import type { Look, Slot } from "@jade/core/roxy";
+import { hex } from "@jade/core/roxy";
+import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import type { MeshBasicMaterial } from "three";
+import { Color, type MeshBasicMaterial } from "three";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { CX, EYE_DX, EYE_Y, INK } from "../geometry.ts";
 import { useWake } from "../world/pace.tsx";
@@ -12,6 +14,9 @@ import { lathe, M, type V3 } from "./shapes.tsx";
  * 3D Roxy's proportions: a chunky toy about 2.9 units tall (the same height as the world's squares expect), with a
  * big head. Clothes are shells around the same body, so they fit every shape.
  */
+
+/** Skin's finish: a soft glow at the edge and a gentle highlight, never plastic. */
+export const SKIN = FINISH.skin;
 
 export type Shape3 = "slim" | "mid" | "round";
 export type Dims3 = { shoulder: number; waist: number; hip: number; leg: number; legX: number; arm: number; depth: number };
@@ -51,10 +56,10 @@ export function bodyProfile(d: Dims3, y0: number, y1: number, extra = 0, steps =
 export function Torso({ d, skin }: { d: Dims3; skin: string }) {
 	return (
 		<group scale={[1, 1, d.depth]}>
-			<M c={skin}>
+			<M c={skin} gloss={SKIN}>
 				<primitive object={lathe([[0.001, Y.hip - 0.09], ...bodyProfile(d, Y.hip - 0.088, Y.neck), [0.001, Y.neck]])} attach="geometry" />
 			</M>
-			<M c={skin} p={[0, Y.neck + 0.06, 0]}>
+			<M c={skin} gloss={SKIN} p={[0, Y.neck + 0.06, 0]}>
 				<cylinderGeometry args={[0.1, 0.11, 0.16, 16]} />
 			</M>
 		</group>
@@ -85,6 +90,25 @@ export function onFace(svgX: number, svgY: number, out = 0): V3 {
 	const theta = FACE_PATCH.thetaStart + v * FACE_PATCH.thetaLength;
 	const r = HEAD_R + out;
 	return [-r * Math.cos(phi) * Math.sin(theta), r * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta)];
+}
+
+/** A little warmth in the cheeks, in the skin's own hue, so the face has form under the studio's flat art. */
+function warmth(skin: string) {
+	const c = new Color(skin).offsetHSL(-0.03, 0.12, -0.05);
+	const rgb = `${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)}`;
+	return (ctx: CanvasRenderingContext2D) => {
+		// Under everything already drawn.
+		ctx.globalCompositeOperation = "destination-over";
+		for (const s of [-1, 1]) {
+			const x = CX + s * 60;
+			const g = ctx.createRadialGradient(x, 222, 0, x, 222, 26);
+			g.addColorStop(0, `rgba(${rgb}, 0.28)`);
+			g.addColorStop(1, `rgba(${rgb}, 0)`);
+			ctx.fillStyle = g;
+			ctx.fillRect(x - 30, 192, 60, 60);
+		}
+		ctx.globalCompositeOperation = "source-over";
+	};
 }
 
 /** Eyes that are already shut (happy arcs) don't blink. */
@@ -124,10 +148,21 @@ export function Face({ look }: { look: Look }) {
 	]);
 	const reduced = useMemo(() => prefersReducedMotion(), []);
 	const blinks = !reduced && !!look.slots.eyes && !NO_BLINK.has(look.slots.eyes.item);
+	// Fur has no blush.
+	const cheeks = look.slots.form ? null : warmth(hex("skin", look.skin));
 	// Keyed on `key`, the part of the look the face uses.
-	const face = useMemo(() => figureTexture(look, FACE_VIEW, { only: FACE_SLOTS }), [key]);
+	const face = useMemo(() => figureTexture(look, FACE_VIEW, { only: FACE_SLOTS, ...(cheeks && { after: cheeks }) }), [key]);
 	const shut = useMemo(
-		() => (blinks ? figureTexture(look, FACE_VIEW, { only: FACE_SLOTS.filter((s) => s !== "eyes"), after: closedEyes }) : null),
+		() =>
+			blinks
+				? figureTexture(look, FACE_VIEW, {
+						only: FACE_SLOTS.filter((s) => s !== "eyes"),
+						after: (ctx) => {
+							closedEyes(ctx);
+							cheeks?.(ctx);
+						},
+					})
+				: null,
 		[key, blinks],
 	);
 	useEffect(() => () => face.texture.dispose(), [face]);
@@ -159,7 +194,7 @@ export function Face({ look }: { look: Look }) {
 					FACE_PATCH.thetaLength,
 				]}
 			/>
-			<meshBasicMaterial ref={mat} map={face.texture} transparent alphaTest={0.05} depthWrite={false} />
+			<meshBasicMaterial ref={mat} map={face.texture} transparent depthWrite={false} />
 		</mesh>
 	);
 }

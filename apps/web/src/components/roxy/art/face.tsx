@@ -9,15 +9,28 @@ const both = (draw: (x: number, s: 1 | -1) => ReactNode) => (
 	</>
 );
 
-/** A classic cartoon eye: white, iris, pupil and two catch-lights. */
-function eye(x: number, iris: string, { rx = 15, ry = 17, r = 11 } = {}) {
+/**
+ * A glossy toy eye: a soft shadow from the lid, an iris that's dark at the rim and bright at the foot (where light
+ * comes through), a deep pupil and two catch-lights, the big one from the same side as the studio's softbox.
+ */
+function eye(x: number, iris: string, { rx = 17, ry = 20, r = 13.5 } = {}) {
+	const y = EYE_Y + 1.5;
 	return (
 		<g>
-			<ellipse cx={x} cy={EYE_Y} rx={rx} ry={ry} fill="#fffdf9" stroke={INK} strokeOpacity={0.55} strokeWidth={2.5} />
-			<circle cx={x} cy={EYE_Y + 2} r={r} fill={iris} />
-			<circle cx={x} cy={EYE_Y + 3} r={r * 0.52} fill={INK} />
-			<circle cx={x + r * 0.35} cy={EYE_Y - r * 0.3} r={r * 0.32} fill="#fff" />
-			<circle cx={x - r * 0.35} cy={EYE_Y + r * 0.45} r={r * 0.16} fill="#fff" />
+			<ellipse cx={x} cy={EYE_Y} rx={rx} ry={ry} fill="#fffdf9" stroke={INK} strokeOpacity={0.5} strokeWidth={2} />
+			<circle cx={x} cy={y} r={r} fill={shade(iris, -0.45)} />
+			<circle cx={x} cy={y + r * 0.06} r={r * 0.86} fill={iris} />
+			<ellipse cx={x} cy={y + r * 0.42} rx={r * 0.62} ry={r * 0.4} fill={shade(iris, 0.38)} fillOpacity={0.85} />
+			<circle cx={x} cy={y} r={r * 0.52} fill={INK} />
+			<ellipse cx={x - r * 0.34} cy={y - r * 0.42} rx={r * 0.36} ry={r * 0.3} fill="#fff" />
+			<circle cx={x + r * 0.4} cy={y + r * 0.42} r={r * 0.15} fill="#fff" fillOpacity={0.9} />
+			<path
+				d={`M ${x - rx},${EYE_Y - ry * 0.3} A ${rx},${ry} 0 0 1 ${x + rx},${EYE_Y - ry * 0.3}`}
+				stroke={INK}
+				strokeWidth={4}
+				fill="none"
+				strokeLinecap="round"
+			/>
 		</g>
 	);
 }
@@ -39,9 +52,9 @@ const EYES: Record<string, Art> = {
 	"eyes-almond": ({ c1 }) => ({
 		main: both((x, s) => (
 			<g>
-				{eye(x, c1, { rx: 17, ry: 12, r: 9.5 })}
+				{eye(x, c1, { rx: 19, ry: 14, r: 11.5 })}
 				<path
-					d={`M ${x - 18},${EYE_Y - 2} Q ${x},${EYE_Y - 18} ${x + 18},${EYE_Y - 2 + s * -2}`}
+					d={`M ${x - 20},${EYE_Y - 2} Q ${x},${EYE_Y - 21} ${x + 20},${EYE_Y - 2 + s * -2}`}
 					stroke={INK}
 					strokeWidth={3.5}
 					fill="none"
@@ -50,13 +63,13 @@ const EYES: Record<string, Art> = {
 			</g>
 		)),
 	}),
-	"eyes-big": ({ c1 }) => ({ main: both((x) => eye(x, c1, { rx: 18, ry: 21, r: 14 })) }),
+	"eyes-big": ({ c1 }) => ({ main: both((x) => eye(x, c1, { rx: 20, ry: 24, r: 17 })) }),
 	"eyes-sleepy": ({ c1, skin }) => ({
 		main: both((x) => (
 			<g>
 				{eye(x, c1)}
-				<path d={`M ${x - 17},${EYE_Y - 1} Q ${x},${EYE_Y - 22} ${x + 17},${EYE_Y - 1} Z`} fill={skin} />
-				<path d={`M ${x - 17},${EYE_Y - 1} L ${x + 17},${EYE_Y - 1}`} stroke={INK} strokeWidth={3} strokeLinecap="round" />
+				<path d={`M ${x - 19},${EYE_Y - 1} Q ${x},${EYE_Y - 45} ${x + 19},${EYE_Y - 1} Z`} fill={skin} />
+				<path d={`M ${x - 18},${EYE_Y - 1} L ${x + 18},${EYE_Y - 1}`} stroke={INK} strokeWidth={3} strokeLinecap="round" />
 			</g>
 		)),
 	}),
@@ -67,7 +80,7 @@ const EYES: Record<string, Art> = {
 				{[0, 1, 2].map((i) => (
 					<path
 						key={i}
-						d={`M ${x + s * (6 + i * 5)},${EYE_Y - 14 + i * 4} l ${s * 7},${-6 + i * 1}`}
+						d={`M ${x + s * (7 + i * 5)},${EYE_Y - 17 + i * 5} l ${s * 7},${-6 + i * 1}`}
 						stroke={INK}
 						strokeWidth={3}
 						strokeLinecap="round"
@@ -87,12 +100,12 @@ const EYES: Record<string, Art> = {
 			/>
 		)),
 	}),
-	"eyes-wide": ({ c1 }) => ({ main: both((x) => eye(x, c1, { rx: 17, ry: 19, r: 8 })) }),
+	"eyes-wide": ({ c1 }) => ({ main: both((x) => eye(x, c1, { rx: 19, ry: 22, r: 10 })) }),
 	"eyes-star": ({ c1 }) => ({
 		main: both((x) => (
 			<g>
-				<ellipse cx={x} cy={EYE_Y} rx={17} ry={19} fill="#fffdf9" stroke={INK} strokeOpacity={0.55} strokeWidth={2.5} />
-				<path d={star(x, EYE_Y + 2, 14)} fill={c1} />
+				<ellipse cx={x} cy={EYE_Y} rx={18} ry={21} fill="#fffdf9" stroke={INK} strokeOpacity={0.55} strokeWidth={2.5} />
+				<path d={star(x, EYE_Y + 2, 16)} fill={c1} />
 				<circle cx={x + 4} cy={EYE_Y - 3} r={3} fill="#fff" />
 			</g>
 		)),

@@ -188,6 +188,9 @@ importers:
       '@fontsource/barlow-condensed':
         specifier: ^6.0.1
         version: 6.0.1
+      '@jade/gloss':
+        specifier: workspace:*
+        version: link:../../packages/gloss
       lucide:
         specifier: ^1.96.0
         version: 1.96.0
@@ -216,6 +219,9 @@ importers:
       '@fontsource-variable/fredoka':
         specifier: 'catalog:'
         version: 6.0.0
+      '@jade/gloss':
+        specifier: workspace:*
+        version: link:../../packages/gloss
       lucide:
         specifier: ^0.542.0
         version: 0.542.0
@@ -259,6 +265,9 @@ importers:
       '@jade/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@jade/gloss':
+        specifier: workspace:*
+        version: link:../../packages/gloss
       '@jade/lab':
         specifier: workspace:*
         version: link:../lab
@@ -449,6 +458,22 @@ importers:
       drizzle-kit:
         specifier: 'catalog:'
         version: 0.31.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  packages/gloss:
+    dependencies:
+      three:
+        specifier: 'catalog:'
+        version: 0.188.0
+    devDependencies:
+      '@jade/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/three':
+        specifier: 'catalog:'
+        version: 0.188.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

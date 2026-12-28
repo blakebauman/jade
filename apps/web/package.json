@@ -24,6 +24,9 @@
 		"@fontsource/atkinson-hyperlegible": "catalog:",
 		"@jade/api": "workspace:*",
 		"@jade/core": "workspace:*",
+		"@jade/gloss": "workspace:*",
+		"@jade/lab": "workspace:*",
+		"@jade/squishy": "workspace:*",
 		"@jade/ui": "workspace:*",
 		"@react-three/fiber": "catalog:",
 		"@tanstack/react-query": "catalog:",
@@ -37,9 +40,7 @@
 		"react-dom": "catalog:",
 		"three": "catalog:",
 		"zod": "catalog:",
-		"zustand": "catalog:",
-		"@jade/squishy": "workspace:*",
-		"@jade/lab": "workspace:*"
+		"zustand": "catalog:"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "catalog:",

@@ -1,0 +1,19 @@
+{
+	"name": "@jade/gloss",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"three": "catalog:"
+	},
+	"devDependencies": {
+		"@jade/tsconfig": "workspace:*",
+		"@types/three": "catalog:",
+		"typescript": "catalog:"
+	}
+}
