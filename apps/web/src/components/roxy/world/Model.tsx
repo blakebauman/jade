@@ -1,14 +1,14 @@
+import { FINISH, ToyMaterial } from "@jade/gloss";
 import { useLoader } from "@react-three/fiber";
 import { Component, type ReactNode, Suspense, useMemo } from "react";
-import { Box3, type Material, type Mesh, type MeshStandardMaterial, MeshToonMaterial, type Object3D } from "three";
+import { Box3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { toonGradient } from "./Furniture.tsx";
 
 /**
  * Generated models (Tripo text-to-3D, in public/models): town scenery that's never recoloured, and pets, whose
  * white-and-grey coats are tinted from the palette (three/GeneratedPet.tsx). Each file has been cut down to one 512px
- * colour map and meshopt geometry; here its material becomes the same three-step toon as the shapes built in code,
+ * colour map and meshopt geometry; here its material becomes the same glossy vinyl as the shapes built in code,
  * so the two sit together. Until a file has loaded, or if it can't, the code-built version shows instead.
  */
 
@@ -39,13 +39,16 @@ export const withMeshopt = (loader: GLTFLoader) => {
 	loader.setMeshoptDecoder(MeshoptDecoder);
 };
 
-const toon = new Map<Material, MeshToonMaterial>();
-function toToon(m: Material) {
-	let t = toon.get(m);
+const toys = new Map<Material, ToyMaterial>();
+/** The street's houses are far off and their sculpted roofs are busy: any wetter and they'd look like foil. */
+const glossOf = (id: ModelId) => (id.startsWith("street-") ? 0.12 : FINISH.vinyl);
+
+function toToy(m: Material, gloss: number) {
+	let t = toys.get(m);
 	if (!t) {
 		const src = m as MeshStandardMaterial;
-		t = new MeshToonMaterial({ map: src.map, color: src.color, gradientMap: toonGradient() });
-		toon.set(m, t);
+		t = new ToyMaterial({ map: src.map, color: src.color, gloss });
+		toys.set(m, t);
 	}
 	return t;
 }
@@ -58,7 +61,7 @@ function Loaded({ id, height, at, rot }: { id: ModelId; height: number; at: V3; 
 		object.traverse((o) => {
 			const mesh = o as Mesh;
 			if (!mesh.isMesh) return;
-			mesh.material = Array.isArray(mesh.material) ? mesh.material.map(toToon) : toToon(mesh.material);
+			mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => toToy(m, glossOf(id))) : toToy(mesh.material, glossOf(id));
 			// Receiving shadows is part of a material's compiled shader: set it before the first draw, not after (a town
 			// place's ShadowFlags would otherwise flip it a moment later and the model would compile twice).
 			mesh.receiveShadow = true;
@@ -66,7 +69,7 @@ function Loaded({ id, height, at, rot }: { id: ModelId; height: number; at: V3; 
 		const box = new Box3().setFromObject(object);
 		const scale = height / (box.max.y - box.min.y);
 		return { object, scale, lift: -box.min.y * scale };
-	}, [gltf, height]);
+	}, [gltf, height, id]);
 	return (
 		<group position={at} rotation={[0, rot, 0]}>
 			<primitive object={object} scale={scale} position={[0, lift, 0]} />

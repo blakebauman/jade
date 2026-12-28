@@ -1,4 +1,5 @@
 import { B, BLOCKS } from "@jade/core/woods";
+import { glossy } from "@jade/gloss";
 import {
 	AdditiveBlending,
 	type Blending,
@@ -443,7 +444,7 @@ export class Effects {
 		this.sheet.minFilter = LinearFilter;
 		this.sheet.generateMipmaps = false;
 
-		this.cubeMesh = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshLambertMaterial({ color: "#ffffff" }), POOL.cubes);
+		this.cubeMesh = new InstancedMesh(new BoxGeometry(1, 1, 1), glossy(new MeshLambertMaterial({ color: "#ffffff" })), POOL.cubes);
 		this.cubeMesh.instanceMatrix.setUsage(DynamicDrawUsage);
 		for (let i = 0; i < POOL.cubes; i++) this.cubeMesh.setColorAt(i, this.col.set("#ffffff"));
 		this.cubeMesh.instanceColor?.setUsage(DynamicDrawUsage);

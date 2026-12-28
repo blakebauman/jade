@@ -1,16 +1,18 @@
 import { hex, ITEM, type Look, type Pose } from "@jade/core/roxy";
+import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
 import { type MutableRefObject, memo, type ReactNode, useEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
+import { CX, NOSE_Y } from "../geometry.ts";
 import { Static } from "../world/batch.tsx";
 import { useWake } from "../world/pace.tsx";
 import { Bag, bagPlace, Earrings, Glasses, Hat, HIDES_HAIR_3D, Necklace } from "./accessories.tsx";
 import { AnimalHead, Ears, fur3, Pet3D, Tail } from "./animals.tsx";
-import { DIMS3, Face, HEAD_R, HEAD_SCALE, type Shape3, Torso, Y } from "./body.tsx";
+import { DIMS3, Face, HEAD_R, HEAD_SCALE, onFace, type Shape3, SKIN, Torso, Y } from "./body.tsx";
 import { Dress, Foot, Hips, LegWear, Outer, Sleeve, Sock, sleeveFor, Top, topFixed, topPattern } from "./clothes.tsx";
 import { Hair3D, hairSwing } from "./hair.tsx";
-import { Ball, colours, fabric, Hang, M, roxyBaked } from "./shapes.tsx";
+import { Ball, colours, darker, fabric, lathe, M } from "./shapes.tsx";
 import { Sparkle } from "./sparkle.tsx";
 
 /**
@@ -166,7 +168,7 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 					<group ref={body}>
 						<Part>
 							<Torso d={d} skin={skin} />
-							{top && <Top item={top} d={d} w={colours(look, "top")} />}
+							{top && <Top item={top} d={d} w={colours(look, "top")} under={!!outer} />}
 							{dress && <Dress item={dress} d={d} w={colours(look, "dress")} />}
 							{look.slots.bottom && <Hips item={look.slots.bottom.item} d={d} w={colours(look, "bottom")} />}
 							{outer && <Outer item={outer} d={d} w={colours(look, "outer")} />}
@@ -190,7 +192,7 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 						{[-1, 1].map((s, i) => (
 							<group key={s} ref={arms[i]} position={[s * (d.shoulder + d.arm * 0.3), Y.shoulder - 0.03, 0]}>
 								<Part>
-									<Hang r={d.arm} len={ARM_LEN} c={skin} />
+									<Limb r={d.arm} len={ARM_LEN} c={skin} />
 									<Hand r={d.arm} side={s} skin={skin} />
 									{sleeve && sleeveC && (
 										<Sleeve
@@ -215,7 +217,7 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 						{[-1, 1].map((s, i) => (
 							<group key={s} ref={legs[i]} position={[s * d.legX, Y.hip, 0]}>
 								<Part>
-									<Hang r={d.leg} len={LEG_LEN} c={skin} />
+									<Limb r={d.leg} len={LEG_LEN} c={skin} />
 									{look.slots.socks && <Sock item={look.slots.socks.item} d={d} w={colours(look, "socks")} />}
 									<LegWear
 										{...(look.slots.bottom && { bottom: look.slots.bottom.item })}
@@ -235,9 +237,12 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 									<AnimalHead animal={animal} fur={fur!} patch={patch} />
 								) : (
 									<group scale={HEAD_SCALE[look.slots.face?.item ?? "face-oval"] ?? [1, 1, 1]}>
-										<Ball r={HEAD_R} c={skin} />
+										<Ball r={HEAD_R} c={skin} gloss={SKIN} />
+										{look.slots.nose?.item === "nose-button" && (
+											<Ball r={0.058} p={onFace(CX, NOSE_Y, 0.004)} c={darker(skin, 0.09)} s={[1.15, 0.9, 0.8]} gloss={FINISH.skin} />
+										)}
 										{[-1, 1].map((s) => (
-											<Ball key={s} r={0.1} p={[s * HEAD_R * 0.98, -0.05, 0]} c={skin} s={[0.5, 0.75, 0.45]} />
+											<Ball key={s} r={0.1} p={[s * HEAD_R * 0.98, -0.05, 0]} c={skin} s={[0.5, 0.75, 0.45]} gloss={SKIN} />
 										))}
 									</group>
 								)}
@@ -274,12 +279,30 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 	);
 }
 
+/** An arm or a leg hanging from its joint: round at both ends, a little fuller above the elbow or knee and at the calf. */
+function Limb({ r, len, c }: { r: number; len: number; c: string }) {
+	const n = 14;
+	const profile: [number, number][] = Array.from({ length: n + 1 }, (_, i) => {
+		const t = i / n;
+		const y = -len * (1 - t);
+		// From the bottom up: round end, slim ankle, fuller calf, slim knee, full top.
+		const end = Math.min(1, Math.sqrt(Math.max(0, 1 - ((r - Math.min(r, len * t, len * (1 - t))) / r) ** 2)));
+		const shape = 0.9 + 0.1 * t - 0.07 * Math.cos(t * Math.PI * 4) * (1 - t * 0.6);
+		return [Math.max(0.001, r * end * Math.min(1, shape)), y];
+	});
+	return (
+		<M c={c} gloss={SKIN}>
+			<primitive object={lathe(profile, { seg: 16 })} attach="geometry" />
+		</M>
+	);
+}
+
 /** A mitten hand: a soft palm with the thumb forward and in, towards her. */
 function Hand({ r, side, skin }: { r: number; side: number; skin: string }) {
 	return (
 		<group position={[0, -ARM_LEN - 0.02, 0]}>
-			<Ball r={r * 1.22} c={skin} s={[0.9, 1.12, 0.78]} />
-			<Ball r={r * 0.55} p={[-side * r * 0.62, r * 0.25, r * 0.55]} c={skin} s={[1, 1.25, 1]} />
+			<Ball r={r * 1.22} c={skin} s={[0.9, 1.12, 0.78]} gloss={SKIN} />
+			<Ball r={r * 0.55} p={[-side * r * 0.62, r * 0.25, r * 0.55]} c={skin} s={[1, 1.25, 1]} gloss={SKIN} />
 		</group>
 	);
 }
@@ -289,7 +312,7 @@ function Hand({ r, side, skin }: { r: number; side: number; skin: string }) {
  * shapes, and drawn one by one she'd cost as much as a whole town place. Patterned fabric and the face stay separate.
  */
 const Part = ({ children }: { children: ReactNode }) => (
-	<Static cast={false} twoSided material={roxyBaked()}>
+	<Static cast={false} twoSided>
 		{children}
 	</Static>
 );

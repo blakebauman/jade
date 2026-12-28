@@ -9,6 +9,7 @@ import { type DriveInput, stepFree, toWorld } from "./drive.ts";
 import { TownLights } from "./light.tsx";
 import { Pace, useContextLoss, useWake } from "./pace.tsx";
 import { type Block, findPath, type Grid, makeGrid, nearestFree } from "./path.ts";
+import { type Puff, Puffs } from "./puffs.tsx";
 
 /**
  * What every place in Roxy's world shares: a slightly-raised corner camera (picture-book, not a flight simulator)
@@ -40,14 +41,14 @@ export function WorldCanvas({
 	area,
 	label,
 	orbit = false,
-	town = false,
+	stamp,
 	children,
 }: {
 	area: Area;
 	label: string;
 	orbit?: boolean;
-	/** A town place: the town's sun and soft shadows (`TownLights`) instead of the home's plain room light. */
-	town?: boolean;
+	/** Changes whenever furniture moves, so its shadow is drawn again (`TownLights`). */
+	stamp?: string;
 	children: ReactNode;
 }) {
 	const focus = useRef(centre(area));
@@ -95,7 +96,7 @@ export function WorldCanvas({
 			<Canvas
 				orthographic
 				flat
-				shadows={town && !software ? "percentage" : false}
+				shadows={!software ? "percentage" : false}
 				frameloop="demand"
 				onCreated={onCreated}
 				dpr={software ? 1 : [1, 2]}
@@ -110,14 +111,7 @@ export function WorldCanvas({
 							<CameraRig area={area} />
 							<Thrift />
 							{import.meta.env.DEV && <Diagnostics />}
-							{town ? (
-								<TownLights area={area} />
-							) : (
-								<>
-									<hemisphereLight args={["#fffaf0", "#d8cbb8", 2.1]} />
-									<directionalLight position={[12, 16, 10]} intensity={1.2} />
-								</>
-							)}
+							<TownLights area={area} {...(stamp !== undefined && { stamp })} />
 							{children}
 						</ViewContext.Provider>
 					</Focus.Provider>
@@ -339,6 +333,9 @@ export function Walkers({
 	hopped.current = onHop;
 	/** Which half-stride of the walking bob she's in: a footfall each time it changes. */
 	const stride = useRef(-1);
+	const puff = useRef<Puff>(null);
+	/** Seconds since a hop landed: the give in the knees as the ground takes the weight. */
+	const landed = useRef(1);
 	const reduced = useMemo(() => prefersReducedMotion(), []);
 	const focus = useContext(Focus);
 	const view = useContext(ViewContext);
@@ -408,10 +405,22 @@ export function Walkers({
 		if (h.t >= 0) {
 			h.t += step;
 			lift = h.t >= HOP_S ? 0 : Math.sin((Math.PI * h.t) / HOP_S) * HOP_H;
-			if (h.t >= HOP_S) h.t = -1;
+			if (h.t >= HOP_S) {
+				h.t = -1;
+				landed.current = 0;
+				puff.current?.(r.position.x, r.position.z, 7);
+			}
 			wake();
 		}
 		if (shadow.current) shadow.current.scale.setScalar(1 - lift);
+		// Stretched in the air, squashed for a moment on landing.
+		let tall = 1 + lift * 0.12;
+		if (landed.current < LAND_S) {
+			landed.current += step;
+			tall = 1 - 0.1 * Math.sin(Math.PI * Math.min(1, landed.current / LAND_S));
+			wake();
+		}
+		roxyTurn.current?.scale.set(2 - tall, tall, 2 - tall);
 		let next = route.current[0];
 		// Close enough to a waypoint on the way: on to the next, without stopping.
 		while (next && route.current.length > 1 && r.position.distanceTo(next) < 0.08) {
@@ -440,7 +449,10 @@ export function Walkers({
 		if (roxyTurn.current) roxyTurn.current.position.y = lift || (moving ? Math.abs(Math.sin(t * 9)) * 0.04 : 0);
 		// A footfall each time the bob touches down (|sin| at zero), on the ground only.
 		const half = Math.floor((t * 9) / Math.PI);
-		if (moving && !lift && half !== stride.current) stepped.current?.({ x: r.position.x, z: r.position.z });
+		if (moving && !lift && half !== stride.current) {
+			stepped.current?.({ x: r.position.x, z: r.position.z });
+			puff.current?.(r.position.x, r.position.z, 2);
+		}
 		stride.current = moving ? half : -1;
 		// Tell the place where she is, a few times a second while she's moving.
 		const k = told.current;
@@ -469,6 +481,7 @@ export function Walkers({
 
 	return (
 		<>
+			<Puffs ref={puff} />
 			{/* Roxy and the pet are dozens of small parts each: their soft contact shadow grounds them, without drawing them all again for the sun. */}
 			<group ref={roxy} position={first.roxy} userData={{ noCast: true }}>
 				<Shadow r={0.45} ref={shadow} />
@@ -493,6 +506,7 @@ export function Walkers({
 type V3 = [number, number, number];
 /** A hop: how long it takes (s) and how high it goes. */
 const HOP_S = 0.4;
+const LAND_S = 0.18;
 const HOP_H = 0.45;
 const NO_BLOCKS: readonly Block[] = [];
 // Scratch vectors for the frame loop, so walking doesn't allocate every frame.

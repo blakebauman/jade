@@ -1,4 +1,6 @@
 import { PLACE_INFO } from "@jade/core/roxy";
+import { FINISH } from "@jade/gloss";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { Static } from "../batch.tsx";
 import { B, Toon } from "../Furniture.tsx";
 import { Model } from "../Model.tsx";
@@ -133,7 +135,7 @@ export const park: Place = {
 			<group position={[3, 0, 6.3]} rotation={[0, 0.2, 0]}>
 				<mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
 					<planeGeometry args={[1.5, 1.1]} />
-					<meshToonMaterial map={picnicCloth} />
+					<ToyMat map={picnicCloth} gloss={FINISH.matte} />
 				</mesh>
 				<mesh position={[0.35, 0.3, -0.2]}>
 					<torusGeometry args={[0.14, 0.02, 6, 16, Math.PI]} />

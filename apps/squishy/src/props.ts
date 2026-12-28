@@ -1,3 +1,4 @@
+import { FINISH, glossy } from "@jade/gloss";
 import * as T from "three";
 import type { BallPosition } from "./pet";
 
@@ -15,10 +16,13 @@ export function makeProps(scene: T.Scene, signal: AbortSignal) {
 		rgb.push(colour.r, colour.g, colour.b);
 	}
 	globe.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
-	const ball = new T.Mesh(globe, new T.MeshPhongMaterial({ ...gloss, vertexColors: true }));
+	const ball = new T.Mesh(globe, glossy(new T.MeshPhongMaterial({ ...gloss, vertexColors: true }), FINISH.wet));
 	const donut = new T.Group();
-	const dough = new T.Mesh(new T.TorusGeometry(32, 18, 24, 72), new T.MeshPhongMaterial({ color: 0xd57430 }));
-	const icing = new T.Mesh(new T.TorusGeometry(32, 18.5, 24, 72), new T.MeshPhongMaterial({ ...gloss, color: 0xff489c }));
+	const dough = new T.Mesh(new T.TorusGeometry(32, 18, 24, 72), glossy(new T.MeshPhongMaterial({ color: 0xd57430 }), FINISH.wet));
+	const icing = new T.Mesh(
+		new T.TorusGeometry(32, 18.5, 24, 72),
+		glossy(new T.MeshPhongMaterial({ ...gloss, color: 0xff489c }), FINISH.wet),
+	);
 	const pos = icing.geometry.attributes.position!;
 	for (let i = 0; i < pos.count; i++) {
 		const a = Math.atan2(pos.getY(i), pos.getX(i));
@@ -27,7 +31,7 @@ export function makeProps(scene: T.Scene, signal: AbortSignal) {
 	}
 	icing.geometry.computeVertexNormals();
 	icing.position.z = 2;
-	const candy = new T.InstancedMesh(new T.CapsuleGeometry(1.5, 5, 4, 8), new T.MeshPhongMaterial(gloss), 36);
+	const candy = new T.InstancedMesh(new T.CapsuleGeometry(1.5, 5, 4, 8), glossy(new T.MeshPhongMaterial(gloss), FINISH.wet), 36);
 	const piece = new T.Object3D();
 	for (let i = 0; i < candy.count; i++) {
 		const angle = i * 2.4,

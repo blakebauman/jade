@@ -1,17 +1,7 @@
+import { FINISH, ToyMaterial } from "@jade/gloss";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import {
-	type BufferGeometry,
-	DoubleSide,
-	Float32BufferAttribute,
-	FrontSide,
-	type Group,
-	type Material,
-	Matrix4,
-	Mesh,
-	MeshToonMaterial,
-} from "three";
+import { type BufferGeometry, DoubleSide, Float32BufferAttribute, FrontSide, type Group, Matrix4, Mesh } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { toonGradient } from "./Furniture.tsx";
 
 /**
  * Scenery that never moves, drawn in one go. A town place is built from hundreds of small toy shapes, each its own
@@ -28,15 +18,12 @@ export function Static({
 	children,
 	cast = true,
 	twoSided = false,
-	material,
 }: {
 	children: ReactNode;
 	/** False for low ground detail whose shadow no one would see. */
 	cast?: boolean;
 	/** Bake two-sided shapes too, as their front and a turned-round copy (thin shells: hair, clothes). */
 	twoSided?: boolean;
-	/** What the baked mesh is drawn with, if not the shared town toon (it must use vertex colours). */
-	material?: Material;
 }) {
 	const holder = useRef<Group>(null);
 	const [baked, setBaked] = useState<Mesh | null>(null);
@@ -51,7 +38,7 @@ export function Static({
 		g.traverse((o) => {
 			const mesh = o as Mesh;
 			if (!mesh.isMesh || (mesh as { isInstancedMesh?: boolean }).isInstancedMesh || !mesh.visible) return;
-			const mat = mesh.material as MeshToonMaterial;
+			const mat = mesh.material as ToyMaterial;
 			// Left as they are: pictures, glass, glowing parts, two-sided cut-outs (a kite's sail, a feather) and anything
 			// mirrored (its faces would turn inside out), since the bake is one-sided toon.
 			if (
@@ -78,6 +65,7 @@ export function Static({
 				colour[i + 2] = b;
 			}
 			geo.setAttribute("color", new Float32BufferAttribute(colour, 3));
+			geo.setAttribute("finish", new Float32BufferAttribute(finishes(mat, n), 2));
 			parts.push(geo);
 			if (mat.side === DoubleSide) parts.push(inside(geo));
 			taken.push(mesh);
@@ -86,7 +74,7 @@ export function Static({
 		const merged = mergeGeometries(parts);
 		for (const p of parts) p.dispose();
 		if (!merged) return;
-		const mesh = new Mesh(merged, material ?? bakedMaterial());
+		const mesh = new Mesh(merged, bakedMaterial());
 		mesh.castShadow = cast;
 		mesh.receiveShadow = true;
 		mesh.userData.noCast = !cast;
@@ -97,7 +85,7 @@ export function Static({
 			merged.dispose();
 			setBaked(null);
 		};
-	}, [children, cast, twoSided, material]);
+	}, [children, cast, twoSided]);
 	return (
 		<>
 			<group ref={holder}>{children}</group>
@@ -126,9 +114,21 @@ function inside(geo: BufferGeometry) {
 	return back;
 }
 
-let shared: MeshToonMaterial | undefined;
-/** The one material every baked place shares: toon, coloured by its vertices. */
-function bakedMaterial() {
-	shared ??= new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() });
+/** A material's finish, written once per vertex, so each part keeps its own shine when they're baked together. */
+export function finishes(mat: { gloss?: number; band?: number }, n: number) {
+	const out = new Float32Array(n * 2);
+	const gloss = mat.gloss ?? FINISH.vinyl;
+	const band = mat.band ?? 0;
+	for (let i = 0; i < n * 2; i += 2) {
+		out[i] = gloss;
+		out[i + 1] = band;
+	}
+	return out;
+}
+
+let shared: ToyMaterial | undefined;
+/** The one material every baked shape shares: glossy vinyl, its colour and finish read from its vertices. */
+export function bakedMaterial() {
+	shared ??= new ToyMaterial({ vertexColors: true }, true);
 	return shared;
 }

@@ -1,12 +1,13 @@
+import { FINISH, glossy } from "@jade/gloss";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export function makeBath(scene: T.Scene, signal: AbortSignal) {
 	const soap = new T.Mesh(
 		new RoundedBoxGeometry(88, 51, 34, 4, 16),
-		new T.MeshPhongMaterial({ color: 0x60e7e3, specular: 0xffffff, shininess: 55 }),
+		glossy(new T.MeshPhongMaterial({ color: 0x60e7e3, specular: 0xffffff, shininess: 55 }), FINISH.wet),
 	);
-	const inset = new T.Mesh(new RoundedBoxGeometry(59, 26, 5, 3, 2), new T.MeshPhongMaterial({ color: 0xb3f7ff }));
+	const inset = new T.Mesh(new RoundedBoxGeometry(59, 26, 5, 3, 2), glossy(new T.MeshPhongMaterial({ color: 0xb3f7ff }), FINISH.wet));
 	inset.position.z = 16;
 	soap.add(inset);
 	// One batch of thin iridescent shells. The centres stay clear so the

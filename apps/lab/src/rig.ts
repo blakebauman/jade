@@ -1,3 +1,4 @@
+import { glossy } from "@jade/gloss";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -35,7 +36,10 @@ export function rig() {
 	block(0, 0.31, 0.19, 1.06, 0.25, acid);
 	for (let i = -2; i <= 2; i++) block(i * 0.2, 0.31, 0.23, 0.097, 0.29, black, -0.48);
 	block(0, 0.075, 0.15, 0.84, 0.08, 0x71ffff);
-	const mesh = new T.Mesh(mergeGeometries(geometry), new T.MeshStandardMaterial({ vertexColors: true }));
+	const mesh = new T.Mesh(
+		mergeGeometries(geometry),
+		glossy(new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.12, roughness: 0.4 })),
+	);
 	for (const g of geometry) g.dispose();
 	return mesh;
 }

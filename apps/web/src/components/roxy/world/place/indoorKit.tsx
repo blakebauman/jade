@@ -1,10 +1,12 @@
+import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
 import { type ReactNode, useMemo, useRef } from "react";
 import { type BufferGeometry, ExtrudeGeometry, type Group, Shape, SphereGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { ToyMat } from "#/components/three/toy.tsx";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { Static } from "../batch.tsx";
-import { Cyl, GOLD, lighter, Toon, toonGradient, WOOD_DARK } from "../Furniture.tsx";
+import { Cyl, GOLD, lighter, Toon, WOOD_DARK } from "../Furniture.tsx";
 import { useNight } from "../light.tsx";
 import { useWake } from "../pace.tsx";
 import { type Area, canvasTexture } from "../stage.tsx";
@@ -187,11 +189,11 @@ export function walls(area: Area, st: WallStyle) {
 			</Static>
 			<mesh position={[w / 2, WAINSCOT + paperH / 2, 0.004]}>
 				<planeGeometry args={[w, paperH]} />
-				<meshToonMaterial map={back} gradientMap={toonGradient()} />
+				<ToyMat map={back} gloss={FINISH.matte} />
 			</mesh>
 			<mesh position={[0.004, WAINSCOT + paperH / 2, d / 2]} rotation={[0, Math.PI / 2, 0]}>
 				<planeGeometry args={[d, paperH]} />
-				<meshToonMaterial map={left} gradientMap={toonGradient()} color="#f4f0ea" />
+				<ToyMat map={left} gloss={FINISH.matte} color="#f4f0ea" />
 			</mesh>
 		</>
 	);

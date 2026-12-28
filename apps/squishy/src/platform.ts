@@ -1,3 +1,4 @@
+import { FINISH, glossy } from "@jade/gloss";
 import * as T from "three";
 
 const platformTilt = 0.075;
@@ -55,7 +56,7 @@ export function makePlatform(scene: T.Scene, signal: AbortSignal) {
 			].map(([x, y]) => new T.Vector2(x, y)),
 			128,
 		),
-		new T.MeshPhongMaterial({ color: 0xb3a3ed, specular: 0xffffff, shininess: 32 }),
+		glossy(new T.MeshPhongMaterial({ color: 0xb3a3ed, specular: 0xffffff, shininess: 32 }), FINISH.wet),
 	);
 	base.add(rim);
 	const band = new T.Mesh(new T.TorusGeometry(222, 2.3, 8, 128), new T.MeshBasicMaterial({ color: 0xffbafd }));

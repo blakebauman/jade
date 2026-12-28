@@ -1,32 +1,21 @@
 import type { Furniture as FurnitureDef } from "@jade/core/roxy";
 import { type ReactNode, useMemo } from "react";
-import { type BufferGeometry, Color, DataTexture, NearestFilter, RedFormat } from "three";
+import { type BufferGeometry, Color } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { ToyMat } from "#/components/three/toy.tsx";
 
 /**
- * Furniture built from soft, rounded shapes in code: toy-like, flat pastel colour with a three-step toon shade, so
- * the 3D room sits well with Roxy's 2D illustration. Each piece is drawn centred on its footprint, its back to -z.
+ * Furniture built from soft, rounded shapes in code: toy-like, the shared glossy vinyl (`@jade/gloss`), like
+ * the toys on the home's tiles. Each piece is drawn centred on its footprint, its back to -z.
  */
 
 type V3 = [number, number, number];
 
-/** Three-step toon shading, shared by everything in the room. */
-let gradient: DataTexture | undefined;
-export function toonGradient() {
-	if (!gradient) {
-		gradient = new DataTexture(new Uint8Array([165, 215, 255]), 3, 1, RedFormat);
-		gradient.minFilter = NearestFilter;
-		gradient.magFilter = NearestFilter;
-		gradient.needsUpdate = true;
-	}
-	return gradient;
-}
-
-export function Toon({ color, emissive, opacity }: { color: string; emissive?: number; opacity?: number }) {
+export function Toon({ color, emissive, opacity, gloss }: { color: string; emissive?: number; opacity?: number; gloss?: number }) {
 	return (
-		<meshToonMaterial
+		<ToyMat
 			color={color}
-			gradientMap={toonGradient()}
+			{...(gloss !== undefined && { gloss })}
 			{...(emissive && { emissive: new Color(color), emissiveIntensity: emissive })}
 			{...(opacity !== undefined && { transparent: true, opacity })}
 		/>

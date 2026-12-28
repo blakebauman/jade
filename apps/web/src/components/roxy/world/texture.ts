@@ -5,7 +5,7 @@ import { CanvasTexture, LinearFilter, SRGBColorSpace } from "three";
 import { RoxyFigure } from "../RoxyFigure.tsx";
 
 /** Pixels per SVG unit when drawing a figure to a texture: crisp on a 2× iPad without huge textures. */
-const SCALE = 1.6;
+const SCALE = 2;
 
 /**
  * A Roxy (or part of one) drawn onto a canvas texture, so the illustrated character can stand in the 3D world.
