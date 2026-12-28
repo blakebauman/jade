@@ -1,6 +1,6 @@
 import { MAX_TICKETS_PER_GO, type Quest } from "@jade/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Pause, Play, RotateCcw, Trophy, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Pause, Play, Trophy } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KINDS } from "#/components/gobble/kinds.ts";
 import {
@@ -17,12 +17,14 @@ import {
 } from "#/components/gobble/sim.ts";
 import * as sound from "#/components/gobble/sound.ts";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
-import { Tickets } from "#/components/play/PlayBits.tsx";
-import { QuestsDone } from "#/components/play/QuestsDone.tsx";
+import { GameResults, ResultsActions } from "#/components/play/GameResults.tsx";
+import { PauseMenu } from "#/components/play/PauseMenu.tsx";
+import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useDrive } from "#/components/roxy/world/useDrive.ts";
 import { useChild } from "#/lib/child.ts";
+import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
 import { questEvent } from "#/lib/quests.ts";
 
@@ -84,6 +86,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 function GobbleScreen() {
 	const child = useChild();
 	const free = useGamesFree(child.id);
+	const coarse = useCoarsePointer();
 	const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
 	const [game, setGame] = useState(() => newGame(seed, child.name));
 	const [phase, setPhase] = useState<Phase>("ready");
@@ -96,7 +99,6 @@ function GobbleScreen() {
 	/** Daily quests this round finished, and what the player gobbled toward them. */
 	const [questsDone, setQuestsDone] = useState<Quest[]>([]);
 	const ate = useRef<Record<string, number>>({});
-	const [muted, setMuted] = useState(sound.isMuted);
 	const [frozen, setFrozen] = useState(false);
 	const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const lastPip = useRef(-1);
@@ -213,7 +215,7 @@ function GobbleScreen() {
 		setMessage(null);
 		ate.current = {};
 		setQuestsDone([]);
-		if (phase === "over") {
+		if (phase !== "ready") {
 			const s = Math.floor(Math.random() * 1e9);
 			const g = newGame(s, child.name);
 			setSeed(s);
@@ -402,6 +404,23 @@ function GobbleScreen() {
 
 	return (
 		<GameScreen
+			menu={
+				phase === "paused" && (
+					<PauseMenu
+						childId={child.id}
+						onResume={togglePause}
+						onRestart={start}
+						how={
+							<ul>
+								<li>Steer over things smaller than you, and they fall in.</li>
+								<li>The more you gobble, the bigger you grow: cars, then houses, then the clock tower.</li>
+								<li>A much bigger hole can gobble you. You come back small, and keep your score.</li>
+								<li>{coarse ? "Drag anywhere to steer." : "Steer with W A S D or the arrows, or drag."}</li>
+							</ul>
+						}
+					/>
+				)
+			}
 			panelLabel="How to play"
 			goInProgress={phase === "play" || phase === "paused"}
 			scene={
@@ -460,28 +479,10 @@ function GobbleScreen() {
 			splash={phase === "ready"}
 			orbs={
 				<>
-					<button
-						type="button"
-						className="orb glass"
-						onClick={() => {
-							sound.setMuted(!muted);
-							setMuted(!muted);
-						}}
-						aria-pressed={muted}
-						aria-label={muted ? "Sound on" : "Sound off"}
-						title={muted ? "Sound on" : "Sound off"}
-					>
-						{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-					</button>
-					{(phase === "play" || phase === "paused") && (
-						<button
-							type="button"
-							className="orb glass"
-							onClick={togglePause}
-							aria-label={phase === "paused" ? "Carry on" : "Pause"}
-							title={phase === "paused" ? "Carry on" : "Pause"}
-						>
-							{phase === "paused" ? <Play aria-hidden /> : <Pause aria-hidden />}
+					<SoundOrb />
+					{phase === "play" && (
+						<button type="button" className="orb glass" onClick={togglePause} aria-label="Pause" title="Pause">
+							<Pause aria-hidden />
 						</button>
 					)}
 				</>
@@ -519,41 +520,32 @@ function GobbleScreen() {
 							)}
 						</div>
 					)}
-					{phase === "paused" && <p className="glass glass-pill font-display font-semibold">Paused</p>}
 					{phase === "over" && (
-						<div className="glass max-w-sm rounded-[1.4rem] p-5 text-center">
-							<p className="font-display text-3xl font-semibold">{won ? "You’re the biggest!" : `You came ${ordinal(hud.rank)}!`}</p>
-							<p className="mt-1 text-sm">
-								You gobbled <span className="font-semibold tabular-nums">{hud.score}</span>
-								{me.gobbles > 0 && ` and ${me.gobbles} ${me.gobbles === 1 ? "hole" : "holes"}`}.
-							</p>
-							{earned > 0 && (
-								<p className="mt-3 flex justify-center">
-									<Tickets count={earned} />
-								</p>
-							)}
-							<QuestsDone quests={questsDone} />
-							<p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium">
-								<Trophy className="size-4" aria-hidden />{" "}
-								{newBest ? (
-									"A new best!"
-								) : (
-									<>
-										Your best: <span className="tabular-nums">{best}</span>
-									</>
-								)}
-							</p>
-							<ol className="mt-4 space-y-1 text-left text-sm">
-								{hud.board.slice(0, 5).map((b) => (
-									<li key={b.i} className={`flex items-center gap-2 rounded-lg px-2 py-1 ${b.player ? "bg-roxy/15 font-semibold" : ""}`}>
-										<span className="w-5 tabular-nums text-page-muted">{b.rank}</span>
-										<span className="size-3 shrink-0 rounded-full" style={{ background: b.colour }} aria-hidden />
-										<span className="min-w-0 flex-1 truncate">{b.player ? `${b.name} (you)` : b.name}</span>
-										<span className="tabular-nums">{b.score}</span>
-									</li>
-								))}
-							</ol>
-						</div>
+						<GameResults
+							childId={child.id}
+							game="gobble"
+							headline={won ? "You’re the biggest!" : `You came ${ordinal(hud.rank)}!`}
+							score={hud.score}
+							unit="gobbled"
+							best={best}
+							newBest={newBest}
+							earned={earned}
+							quests={questsDone}
+							more={
+								<ol className="mt-3 space-y-0.5 text-left text-sm">
+									{hud.board.slice(0, 5).map((b) => (
+										<li key={b.i} className={`flex items-center gap-2 rounded-lg px-2 py-1 ${b.player ? "bg-roxy/15 font-semibold" : ""}`}>
+											<span className="w-5 tabular-nums text-page-muted">{b.rank}</span>
+											<span className="size-3 shrink-0 rounded-full" style={{ background: b.colour }} aria-hidden />
+											<span className="min-w-0 flex-1 truncate">{b.player ? `${b.name} (you)` : b.name}</span>
+											<span className="tabular-nums">{b.score}</span>
+										</li>
+									))}
+								</ol>
+							}
+						>
+							{me.gobbles > 0 && `You gobbled ${me.gobbles} other ${me.gobbles === 1 ? "hole" : "holes"} too.`}
+						</GameResults>
 					)}
 				</div>
 			}
@@ -563,18 +555,7 @@ function GobbleScreen() {
 						<Play className="size-5" aria-hidden /> Start
 					</button>
 				) : phase === "over" ? (
-					<>
-						<button type="button" className="key" onClick={start}>
-							<RotateCcw className="size-5" aria-hidden /> Play again
-						</button>
-						<Link to="/play/$childId/games" params={{ childId: child.id }} className="key" data-variant="felt">
-							Games
-						</Link>
-					</>
-				) : phase === "paused" ? (
-					<button type="button" className="key" onClick={togglePause}>
-						<Play className="size-5" aria-hidden /> Carry on
-					</button>
+					<ResultsActions childId={child.id} onAgain={start} />
 				) : null
 			}
 		/>

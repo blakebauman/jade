@@ -62,7 +62,7 @@ test("play Jelly Blocks: choose a speed, move, turn and drop, pause, and see the
 	// Jump to a full jar (the dev build's test hook) for the results and Play again.
 	await page.evaluate(() => (window as unknown as { __THREE_GAME_TEST_HOOKS__: Hooks }).__THREE_GAME_TEST_HOOKS__.setState("results"));
 	await expect(page.getByText("The jar’s full!")).toBeVisible();
-	await expect(page.getByText(/You popped \d+ rows? and scored/)).toBeVisible();
+	await expect(page.getByText(/You popped \d+ rows?/)).toBeVisible();
 	await page.getByRole("button", { name: "Play again" }).click();
 	await expect(page.getByText("The jar’s full!")).toBeHidden();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();

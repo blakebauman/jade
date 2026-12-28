@@ -1,5 +1,8 @@
+import { isMuted, onMute, setMuted } from "#/lib/gameSound.ts";
 import { musicLoop } from "#/lib/music.ts";
 import { LOOPS, loadSamples, loopBuffer, type Shot, shotBuffer } from "./samples.ts";
+
+export { isMuted, setMuted };
 
 /**
  * Jelly Blocks' sounds. Most are recordings (`samples.ts`): a squishy tap to step, a squelch to turn, a plop to land
@@ -9,33 +12,19 @@ import { LOOPS, loadSamples, loopBuffer, type Shot, shotBuffer } from "./samples
  * it always was; the hold whoosh always is. Quiet by design; muting is remembered on the device.
  */
 
-const MUTE_KEY = "jade.jelly.muted";
 /** Under everything: a puzzle wants to be thought about. */
 const MUSIC_LEVEL = 0.18;
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
-let muted = readMuted();
+let muted = isMuted();
 let lastTick = 0;
 const music = musicLoop(MUSIC_LEVEL, () => loopBuffer("music"), LOOPS.music);
 
-function readMuted() {
-	try {
-		return localStorage.getItem(MUTE_KEY) === "1";
-	} catch {
-		return false;
-	}
-}
-
-export const isMuted = () => muted;
-
-export function setMuted(m: boolean) {
+onMute((m) => {
 	muted = m;
-	try {
-		localStorage.setItem(MUTE_KEY, m ? "1" : "0");
-	} catch {}
 	if (out) out.gain.value = m ? 0 : 0.5;
-}
+});
 
 /** Call from a tap or key press: browsers only let sound begin from one. */
 export function unlock() {

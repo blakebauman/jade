@@ -26,7 +26,7 @@ const GAMES = [
 for (const { game, heading, over } of GAMES) {
 	test(`${heading} pays tickets, and shows none while games are Free`, async ({ page }) => {
 		const { id, h } = await setup(page);
-		const results = page.locator("div.glass", { hasText: over });
+		const results = page.getByRole("region", { name: "Results" }).filter({ hasText: over });
 		const wallet = async () =>
 			((await (await page.request.get(`/api/children/${id}/play?day=${today()}`)).json()) as Wallet).wallet.tickets;
 		const play = async () => {

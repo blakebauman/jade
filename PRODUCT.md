@@ -95,7 +95,7 @@ Success means the child spells the week's list correctly and without help. Misse
 - Each skill has levels 1–5. A skill moves up after 5 of the last 6 answers are right first time and mostly fluent, and down after 2 misses in the last 4.
 
 **Play** (games pay their own tickets; nothing in Play is about spelling or math):
-- **Havoc Lab:** a physics sandbox: build machines, fling a robot and set off chain reactions for a score.
+- **Havoc Lab:** a physics sandbox: build machines, fling a robot and set off chain reactions for a score. It pays tickets at three chaos-point goals a day.
 - **Roxy:** a dress-up studio (clothes, pets, holiday collections, saved looks no one else has), her home to decorate, and a 3D town (park, pet shop, school) with five finds hidden in each place.
 - **Gobble Town:** steer a hole through a toy town, swallow what fits and grow, against computer players, two minutes a go.
 - **Jelly Blocks:** falling blocks in a jar, made of wobbling jelly, at a slow, medium or fast start.

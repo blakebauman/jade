@@ -20,6 +20,8 @@ test("Havoc Lab launches from Games, remembers a personal best and respects the 
 	await expect(page.getByRole("button", { name: "Grab", exact: true })).toBeVisible({ timeout: 15000 });
 	await page.waitForTimeout(650);
 	await page.screenshot({ path: `../../artifacts/lab/${info.project.name}-jade.png` });
+	await page.getByRole("button", { name: "Menu", exact: true }).click();
+	await page.getByRole("button", { name: "How to play" }).click();
 	await page.getByRole("button", { name: "Lab manual" }).click();
 	await page.getByRole("button", { name: "Back to lab" }).click();
 	await page.getByRole("button", { name: "Detonate" }).click();

@@ -840,6 +840,60 @@
 		}
 		.game-logo[data-splash] > .game-logo-art { width: 100%; height: auto; }
 	}
+	/* The pause menu: over the whole game, under the time-up sheet (z-30). */
+	.game-menu-scrim {
+		position: absolute;
+		inset: 0;
+		z-index: 25;
+		display: grid;
+		place-items: center;
+		padding: max(0.75rem, var(--safe-top)) max(0.75rem, var(--safe-right)) max(0.75rem, var(--safe-bottom)) max(0.75rem, var(--safe-left));
+		background: rgb(12 14 18 / 0.5);
+	}
+	.game-menu {
+		display: grid;
+		gap: 0.625rem;
+		width: min(22rem, 100%);
+		max-height: 100%;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border-radius: 1.5rem;
+		padding: 1.5rem;
+		--glass-alpha: 96%;
+	}
+	.game-menu-how { padding: 0.25rem 0.25rem 0.5rem; font-size: 0.9375rem; line-height: 1.5; }
+	.game-menu-how ul { display: grid; gap: 0.375rem; list-style: disc; padding-left: 1.25rem; }
+	/* How a go ended. It scrolls inside itself where a phone on its side is too short for it. */
+	.game-results {
+		pointer-events: auto;
+		/* The row it sits in keeps 0.75rem either side and two gaps. */
+		width: min(24rem, calc(100vw - 3rem));
+		max-height: calc(100dvh - 11rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border-radius: 1.4rem;
+		padding: 1.25rem;
+		text-align: center;
+		--glass-alpha: 94%;
+	}
+	.next-game {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 1rem;
+		border-radius: 1rem;
+		background: var(--color-page-pit);
+		padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+	}
+	@media (hover: hover) { .next-game:hover { box-shadow: 0 0 0 3px var(--color-select); } }
+	@media (max-height: 32rem) {
+		.game-menu { width: min(34rem, 100%); grid-template-columns: 1fr 1fr; padding: 1rem; }
+		.game-menu > :is(h2, p, .game-menu-how, a) { grid-column: 1 / -1; }
+		.game-results { max-height: calc(100dvh - 6.5rem); width: min(27rem, calc(100vw - 3rem)); padding: 0.75rem 1.25rem; }
+		/* The score is what matters here; the table would push the rest out of sight. */
+		.game-results ol { display: none; }
+		.next-game { margin-top: 0.625rem; }
+	}
 	.town-logo { height: 5rem; }
 	.tile-lettering {
 		position: absolute;

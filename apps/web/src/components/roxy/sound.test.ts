@@ -132,7 +132,7 @@ describe("roxy sound", () => {
 	it("remembers muting on the device", async () => {
 		const s = await import("./sound.ts");
 		s.setMuted(true);
-		expect(localStorage.getItem("jade.roxy.muted")).toBe("1");
+		expect(localStorage.getItem("jade.games.muted")).toBe("1");
 		vi.resetModules();
 		expect((await import("./sound.ts")).isMuted()).toBe(true);
 	});
