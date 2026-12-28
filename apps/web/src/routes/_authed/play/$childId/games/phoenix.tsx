@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Disc3, Flame, Pause, Play, RotateCcw, Trophy, Volume2, VolumeX } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { GUEST_NAMES, MOOD_COLOUR } from "#/components/phoenix/crowd.tsx";
 import { type Flash, Highway, LANE_KEYS } from "#/components/phoenix/Highway.tsx";
 import type { Live, Moment } from "#/components/phoenix/live.ts";
@@ -34,7 +35,7 @@ import { type Mood, TRACK, TRACKS, type Track } from "#/components/phoenix/track
 import { Tickets } from "#/components/play/PlayBits.tsx";
 import { QuestsDone } from "#/components/play/QuestsDone.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { accent, GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useChild } from "#/lib/child.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
 import { questEvent } from "#/lib/quests.ts";
@@ -496,7 +497,9 @@ function PhoenixScreen() {
 				</Link>
 			}
 			eyebrow="Games"
-			title={accent("Phoenix DJ Party")}
+			title="Phoenix DJ Party"
+			logo={<GameLogo id="phoenix" />}
+			splash={phase === "ready"}
 			orbs={
 				<>
 					<button

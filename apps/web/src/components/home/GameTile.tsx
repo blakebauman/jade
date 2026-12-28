@@ -2,7 +2,8 @@ import type { Look } from "@jade/core/roxy";
 import { Lock, Target } from "lucide-react";
 import { useId, useState } from "react";
 import type { TileId } from "#/lib/wall.ts";
-import { TileArt, TileLogo } from "./TileArt.tsx";
+import { TileLogo } from "./GameLogo.tsx";
+import { TileArt } from "./TileArt.tsx";
 
 export type Tile = {
 	id: TileId;

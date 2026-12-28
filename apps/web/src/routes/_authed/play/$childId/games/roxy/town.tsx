@@ -1,11 +1,12 @@
-import { FINDS, PLACE_INFO, PLACES } from "@jade/core/roxy";
+import { characterName, FINDS, PLACE_INFO, PLACES } from "@jade/core/roxy";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BookOpen, PawPrint, Trees } from "lucide-react";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { SoundOrb } from "#/components/roxy/SoundOrb.tsx";
 import * as sound from "#/components/roxy/sound.ts";
 import { useChild } from "#/lib/child.ts";
-import { roxyQuery } from "#/lib/roxy.ts";
+import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/roxy/town")({
 	loader: ({ context, params }) => context.queryClient.ensureQueryData(roxyQuery(params.childId)),
@@ -18,6 +19,7 @@ const ICON = { park: Trees, petshop: PawPrint, school: BookOpen } as const;
 function Town() {
 	const child = useChild();
 	const { data } = useSuspenseQuery(roxyQuery(child.id));
+	const name = characterName(shownLook(child.id, data));
 	const found = new Set(data.finds);
 	return (
 		<main className="mx-auto min-h-dvh max-w-5xl px-safe-5 py-safe-6 md:px-safe-10">
@@ -25,7 +27,10 @@ function Town() {
 				<Link to="/play/$childId/games" params={{ childId: child.id }} className="key" data-variant="felt">
 					<ArrowLeft className="size-5" aria-hidden /> Games
 				</Link>
-				<h1 className="font-display text-3xl font-semibold">Town</h1>
+				<h1 className="town-logo">
+					<span className="sr-only">Town</span>
+					<GameLogo text={`${name}’s town`} />
+				</h1>
 				<span className="foil px-3 py-1 text-sm">
 					{data.finds.length} of {FINDS.length} found
 				</span>

@@ -16,10 +16,11 @@ import {
 	timeLeft,
 } from "#/components/gobble/sim.ts";
 import * as sound from "#/components/gobble/sound.ts";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { Tickets } from "#/components/play/PlayBits.tsx";
 import { QuestsDone } from "#/components/play/QuestsDone.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { accent, GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useDrive } from "#/components/roxy/world/useDrive.ts";
 import { useChild } from "#/lib/child.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
@@ -454,7 +455,9 @@ function GobbleScreen() {
 				</Link>
 			}
 			eyebrow="Games"
-			title={accent("Gobble Town")}
+			title="Gobble Town"
+			logo={<GameLogo id="gobble" />}
+			splash={phase === "ready"}
 			orbs={
 				<>
 					<button
