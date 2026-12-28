@@ -1,11 +1,15 @@
 import * as T from "three";
+import { makeBath } from "./bath";
 import { makeEyes } from "./eyes";
 import { createGel } from "./gel";
+import type { BallPosition } from "./pet";
 import { makePlatform, platformLevel, platformSlope } from "./platform";
+import { makeProps } from "./props";
 
 import { createWardrobe, type Look } from "./wardrobe";
 
 interface Batch extends Look {
+	petting: boolean;
 	step: number;
 	progress: number;
 	colour: string;
@@ -36,6 +40,8 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		light.position.set(x, y, z);
 		scene.add(light);
 	}
+	const bath = makeBath(scene, signal);
+	const props = makeProps(scene, signal);
 	const platform = makePlatform(scene, signal);
 	const character = new T.Group();
 	scene.add(character);
@@ -71,6 +77,17 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 	const slime = new T.Mesh(geo, gel);
 	slime.frustumCulled = false;
 	character.add(slime);
+	// Cast once on contact against the last rendered mesh. UVs identify
+	// the same piece of skin throughout a stretch, even on a turning pet.
+	const ray = new T.Raycaster();
+	const cursor = new T.Vector2();
+	function pick(x: number, y: number) {
+		geo.computeBoundingSphere();
+		ray.setFromCamera(cursor.set(2 * x - 1, 1 - 2 * y), perspective);
+		const uv = ray.intersectObject(slime, false)[0]?.uv;
+		if (!uv) return;
+		return { x: -Math.cos(uv.x * Math.PI * 2) * Math.sin(uv.y * Math.PI), y: -Math.cos(uv.y * Math.PI) };
+	}
 	function charmShape(heart: boolean) {
 		const s = new T.Shape();
 		for (let i = 0; i <= (heart ? 40 : 10); i++) {
@@ -89,6 +106,9 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		character.add(mesh);
 		return mesh;
 	}
+	const hearts = instances(charmShape(true), 6);
+	const still = matchMedia("(prefers-reduced-motion: reduce)");
+	for (let i = 0; i < hearts.count; i++) hearts.setColorAt(i, new T.Color(i % 3 === 0 ? 0xff9fdf : 0xff247f));
 	const flakes = instances(new T.OctahedronGeometry(), 360);
 	const toppings = [instances(charmShape(false), 21), instances(charmShape(true), 21), instances(new T.SphereGeometry(1, 16, 12), 21)];
 	const temp = new T.Object3D(),
@@ -107,7 +127,7 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		squeeze = 0,
 		v = 0,
 		smoothed = 0;
-	function render(s: Batch, dt: number, time: number) {
+	function render(s: Batch, dt: number, time: number, ball: BallPosition | null, joy: number, affection: number) {
 		// A tap can start and end between frames, especially on a touch screen.
 		const tapped = s.presses !== presses && !s.held && !wasPressed;
 		presses = s.presses;
@@ -138,23 +158,33 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		}
 		const pressure = s.held && free && s.action !== "sleep";
 		const clamp = (n: number) => T.MathUtils.clamp(n, -1, 1);
+		const rub = pet && s.petting && s.action === "idle";
+		const delight = rub || affection > 0;
 		const stretch = pressure ? Math.min(1, Math.hypot(s.dx, s.dy) * 4) : 0;
 		const beat = s.age * Math.PI * 2;
 		const dance = s.action === "dance";
 		const nap = s.action === "sleep";
 		const snack = s.action === "feed" ? Math.sin(Math.PI * Math.min(1, s.age / 2.4)) * Math.sin(s.age * 16) : 0;
-		const hop = s.action === "play" ? Math.abs(Math.sin(Math.PI * s.age * 1.5)) * Math.exp(-s.age * 1.35) : 0;
+		const hop = ball || joy > 0 ? Math.abs(Math.sin(Math.PI * s.age * 1.5)) * Math.exp(-s.age * 1.35) : 0;
 		const wash = s.action === "wash" ? Math.sin(s.age * 14) : 0;
 		const sway = dance ? Math.sin(beat) : 0;
 		const bounce = dance ? Math.abs(sway) : 0;
-		const yaw = pressure
-			? 0.49 * clamp(s.dx * 4)
-			: dance
-				? 0.44 * sway
+		const yaw = ball
+			? (ball.x - 0.5) * 1.1
+			: pressure
+				? 0.49 * clamp(s.dx * 4)
+				: dance
+					? 0.44 * sway
+					: nap
+						? -0.12
+						: clamp(gazeX * 1.85) * 0.34 + 0.175 * Math.sin(time * 1.54);
+		const pitch = ball
+			? (ball.y - 0.5) * 0.48
+			: pressure
+				? 0.22 * clamp(s.dy * 4)
 				: nap
-					? -0.12
-					: clamp(gazeX * 1.85) * 0.34 + 0.175 * Math.sin(time * 1.54);
-		const pitch = pressure ? 0.22 * clamp(s.dy * 4) : nap ? 0.08 : gazeY * 0.16 - 0.035 * Math.cos(time * 1.17);
+					? 0.08
+					: gazeY * 0.16 - 0.035 * Math.cos(time * 1.17);
 		character.rotation.y = pet ? T.MathUtils.damp(character.rotation.y, yaw, 9, dt) : 0;
 		character.rotation.x = pet ? T.MathUtils.damp(character.rotation.x, pitch, 9, dt) : 0;
 		// Press & release each excite a wave that travels out from the contact point.
@@ -175,9 +205,10 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		for (let left = dt; left > 0; left -= 1 / 120) {
 			const h = Math.min(left, 1 / 120);
 			const damping = pressure ? 26 : 8;
-			vx += ((pressure ? clamp(s.dx * 3.4) : 0) - pullX) * 380 * h - vx * damping * h;
-			vy += ((pressure ? -clamp(s.dy * 3.4) : 0) - pullY) * 340 * h - vy * damping * h;
-			v += ((pressure ? 1 - stretch : 0) - squeeze) * 330 * h - v * (pressure ? 24 : 9) * h;
+			const force = rub ? 0.15 : 1;
+			vx += ((pressure ? force * clamp(s.dx * 3.4) : 0) - pullX) * 380 * h - vx * damping * h;
+			vy += ((pressure ? -force * clamp(s.dy * 3.4) : 0) - pullY) * 340 * h - vy * damping * h;
+			v += ((pressure ? force * (1 - stretch) : 0) - squeeze) * 330 * h - v * (pressure ? 24 : 9) * h;
 			pullX += vx * h;
 			pullY += vy * h;
 			squeeze += v * h;
@@ -205,8 +236,8 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 			st = Math.sin(tilt);
 		const offsetX = pullX * (s.arms && pet ? 63 : 98),
 			offsetY = pullY * ((s.hat || s.legs) && pet ? 90 : 128);
-		const touchX = clamp((s.x * 3.3) / camera.zoom),
-			touchY = clamp(((s.y * -1 - 0.06) * 4.5) / camera.zoom);
+		const touchX = pet ? clamp(s.x + (rub ? 3 * s.dx : 0)) : clamp(s.x * 3.3);
+		const touchY = pet ? clamp(s.y - (rub ? 4 * s.dy : 0)) : clamp((-s.y - 0.06) * 4.5);
 
 		function deform(x: number, y: number, z: number, out: T.Vector3) {
 			const u = x * cos - y * sin,
@@ -219,7 +250,7 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 				(pet ? 0.008 : 0.024) * Math.sin(8 * w + 3 * u + time) +
 				ripple;
 			const weight = (x * pullX + y * pullY) / (drag + 0.001);
-			const dent = squeeze * Math.exp(-5 * radius);
+			const dent = squeeze * Math.exp(-(pet ? 10 : 5) * radius);
 			const wave = s.held && s.step < 3 ? Math.sin(Math.hypot(x + 0.1, y) * 20 - time * 14) * 0.075 : 0;
 			// Let the soft lower half spread under its weight. Keep the outline
 			// round at rest and carry the same profile into every accessory anchor.
@@ -259,11 +290,12 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		gel.uniforms.skin!.value = s.skin;
 		gel.uniforms.clothes!.value = pet ? s.clothes : 0;
 
-		gel.uniforms.mouth!.value = s.action === "feed" ? 0.45 + 0.42 * snack : dance || s.action === "play" ? 0.72 : 0.0;
+		gel.uniforms.mouth!.value = s.action === "feed" ? 0.45 + 0.42 * snack : dance || joy > 0 || s.action === "play" ? 0.72 : 0.0;
 
 		const blink = Math.max(0.09, 1 - squeeze - 0.96 * Math.max(0, Math.cos(time * 1.6)) ** 180);
-		gel.uniforms.sleeping!.value = nap ? 1 : blink < 0.23 ? 2 : 0;
-		eyes(pet && !nap && blink >= 0.23 && s.glasses !== 3, blink, scale, tilt, anchor);
+		gel.uniforms.sleeping!.value = nap ? 1 : blink < 0.23 || joy > 1.1 || delight ? 2 : 0;
+		gel.uniforms.blush!.value = delight ? 1 : 0;
+		eyes(pet && !nap && !delight && joy <= 1.1 && blink >= 0.23 && s.glasses !== 3, blink, scale, tilt, anchor);
 		gel.uniforms.dye!.value.lerp(tint.set(s.colour), 1 - Math.exp(-12 * dt));
 		slime.visible = amount > 0;
 		for (const [k, mesh] of [flakes, ...toppings].entries()) {
@@ -302,6 +334,22 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		const sink = Math.max(0, squeeze) * (s.legs ? 26 : 39);
 		character.position.y = pet ? Math.max(floor - bottom + 1, Math.max(0, -pullY) * 45 - sink) : 0;
 		platform(pet, gel.uniforms.dye!.value, !!s.legs, cx + pullX * 25, lift, bounce);
+		bath(s.action === "wash" ? s.age : null);
+		props(perspective, ball, s.action === "feed" ? s.age : null, anchor, character);
+		hearts.visible = pet && affection > 0;
+		if (hearts.visible) {
+			for (let i = 0; i < hearts.count; i++) {
+				const side = i % 2 ? 1 : -1;
+				const t = T.MathUtils.clamp((1.55 - affection - i * 0.105) / 1.02, 0, 1);
+				const f = still.matches ? 0.5 : t;
+				temp.position.set(side * (151 + 33 * Math.sin(f * Math.PI + i)), 56 + f * 160, 108);
+				temp.rotation.set(-0.15, side * 0.5 * Math.sin(f * Math.PI * 2), side * (0.22 - f * 0.46));
+				temp.scale.setScalar((i < 2 ? 20 : 14) * Math.sin(t * Math.PI));
+				temp.updateMatrix();
+				hearts.setMatrixAt(i, temp.matrix);
+			}
+			hearts.instanceMatrix.needsUpdate = true;
+		}
 		renderer.render(scene, camera);
 	}
 
@@ -317,15 +365,15 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 	signal.addEventListener(
 		"abort",
 		() => {
-			for (const mesh of [slime, flakes, ...toppings]) {
+			for (const mesh of [slime, hearts, flakes, ...toppings]) {
 				mesh.geometry.dispose();
 				mesh.material.dispose();
 			}
-			for (const mesh of [flakes, ...toppings]) mesh.dispose();
+			for (const mesh of [hearts, flakes, ...toppings]) mesh.dispose();
 			renderer.dispose();
 			renderer.forceContextLoss();
 		},
 		{ once: true },
 	);
-	return render;
+	return { render, pick };
 }

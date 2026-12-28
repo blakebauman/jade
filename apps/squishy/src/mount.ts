@@ -38,7 +38,7 @@ export function mountStudio(
 		},
 		{ once: true },
 	);
-	const render = createScene(root.querySelector("canvas")!, signal, !embedded);
+	const { render, pick } = createScene(root.querySelector("canvas")!, signal, !embedded);
 	const { play, mute, unlock, music } = createAudio(signal);
 	const get = (s: string) => root.querySelector<HTMLElement>(s)!;
 	const dock = get("section"),
@@ -62,7 +62,7 @@ export function mountStudio(
 		["None", "Silver", "Gold", "Rainbow"],
 		["None", "Stars", "Hearts", "Pearls"],
 	];
-	const state = { ...initial, presses: 0, held: false, x: 0, y: 0, dx: 0, dy: 0 };
+	const state = { ...initial, petting: false, presses: 0, held: false, x: 0, y: 0, dx: 0, dy: 0 };
 	const undoButton = root.querySelector<HTMLButtonElement>("#undo")!;
 	const history = historyFor(saveKey, state, (available) => {
 		undoButton.disabled = !available;
@@ -185,7 +185,14 @@ export function mountStudio(
 			).onfinish = () => star.remove();
 		}
 	}
+	// A short return stroke pets the squishy. Once a pull is long enough
+	// to stretch it, dragging back to the centre remains part of that stretch.
+	let travel = 0,
+		canPet = false;
 	function release() {
+		state.petting = false;
+		canPet = false;
+		travel = 0;
 		pointer = -1;
 		state.held = false;
 		state.dx = state.dy = 0;
@@ -198,17 +205,27 @@ export function mountStudio(
 	}
 	function begin(id: number, x: number, y: number) {
 		if (pointer !== -1 || dialog.open) return;
-		if (state.step < 7) history.remember();
-		else room.wake();
+		const rect = stage.getBoundingClientRect();
+		const px = (x - rect.left) / rect.width,
+			py = (y - rect.top) / rect.height;
+		if (state.step === 7) {
+			const point = pick(px, py);
+			if (!point) return;
+			state.x = point.x;
+			state.y = point.y;
+			room.wake();
+			canPet = state.action === "idle";
+		} else {
+			history.remember();
+			state.x = px - 0.5;
+			state.y = py - 0.6;
+		}
 		pointer = id;
 		startX = x;
 		startY = y;
 		state.held = true;
 		state.presses++;
 		stage.classList.add("held");
-		const rect = stage.getBoundingClientRect();
-		state.x = (x - rect.left) / rect.width - 0.5;
-		state.y = (y - rect.top) / rect.width - 0.6;
 		play(state.step === 0 ? "pour" : state.step === 1 ? "drop" : state.step === 2 ? "stir" : "squish");
 		if (state.step === 6) advance(0.09);
 	}
@@ -243,7 +260,21 @@ export function mountStudio(
 				state.spin += distance * 7;
 				play(state.step === 2 ? "stir" : "squish");
 				advance(distance * 0.55);
-			} else if (state.step === 7 && distance > 0.005) play("stretch");
+			} else if (state.step === 7) {
+				const reach = Math.hypot(dx, dy);
+				if (reach > 0.205 || state.action !== "idle") {
+					canPet = false;
+					state.petting = false;
+				}
+				if (canPet && !state.petting) {
+					travel += distance;
+					if (travel > 0.18 && travel - reach > 0.105) {
+						state.petting = true;
+						room.pet();
+					}
+				}
+				if (!state.petting && reach > 0.095 && distance > 0.005) play("stretch");
+			}
 		},
 		{ signal },
 	);
@@ -266,6 +297,17 @@ export function mountStudio(
 				return;
 			}
 			unlock();
+			if (
+				e.code === "KeyP" &&
+				!e.metaKey &&
+				!e.ctrlKey &&
+				!e.altKey &&
+				!e.repeat &&
+				state.step === 7 &&
+				state.action === "idle" &&
+				!dialog.open
+			)
+				room.pet();
 			if (
 				e.code === "Space" &&
 				!dialog.open &&
@@ -320,7 +362,7 @@ export function mountStudio(
 		if (state.step === 2)
 			tool.style.transform = `translate(${14 * Math.cos(state.spin)}cqw,${4 * Math.sin(state.spin)}cqw) rotate(${19 + 13 * Math.cos(state.spin)}deg)`;
 		else tool.style.transform = "";
-		render(state, paused ? 0 : dt, clock);
+		render(state, paused ? 0 : dt, clock, room.ball, room.joy, room.affection);
 		raf = requestAnimationFrame(frame);
 	}
 	let raf = requestAnimationFrame(frame);

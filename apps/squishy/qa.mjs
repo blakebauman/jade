@@ -137,6 +137,27 @@ for (const [width, height] of [
 	}
 	await page.waitForTimeout(600);
 	await snap("outfit");
+	const stage = page.locator("#stage");
+	const bounds = await stage.boundingBox();
+	const moveTo = (x, y) => mouse.move(bounds.x + x * bounds.width, bounds.y + y * bounds.height);
+	await moveTo(0.03, 0.03);
+	await mouse.down();
+	assert.equal(await stage.evaluate((el) => el.classList.contains("held")), false);
+	await mouse.up();
+	const fun = async () => Number(await page.locator(".care b").last().getAttribute("aria-valuenow"));
+	const beforePet = await fun();
+	await moveTo(0.41, 0.46);
+	await mouse.down();
+	assert(await stage.evaluate((el) => el.classList.contains("held")));
+	await moveTo(0.55, 0.46);
+	await moveTo(0.43, 0.46);
+	await mouse.up();
+	await page.waitForTimeout(510);
+	assert.equal(await page.locator(".message").innerText(), "That tickles!");
+	assert((await fun()) > beforePet);
+	await snap("pet");
+	await tap("Undo");
+	assert((await fun()) <= beforePet + 1);
 	for (const [i, name] of ["Feed", "Wash", "Sleep", "Play"].entries()) {
 		const level = async () => Number(await page.locator(".care b").nth(i).getAttribute("aria-valuenow"));
 		const before = await level();
@@ -144,7 +165,18 @@ for (const [width, height] of [
 		await page.waitForTimeout(900);
 		await snap(name);
 		if (name === "Sleep") await tap("Wake up");
-		if (name === "Play") for (let hit = 0; hit < 3; hit++) await tap("Bounce ball");
+		if (name === "Play") {
+			for (let hit = 0; hit < 3; hit++) {
+				assert.match(await page.locator(".message").innerText(), new RegExp(`${hit} / 3`));
+				await tap("Bounce ball");
+				if (hit === 0) {
+					await page.waitForTimeout(220);
+					await snap("pass");
+				}
+			}
+			assert.equal(await page.locator(".message").innerText(), "Great catch!");
+			await snap("catch");
+		}
 		await page.locator('[data-action="idle"]').waitFor({ timeout: 12000 });
 		assert((await level()) > before, name);
 	}

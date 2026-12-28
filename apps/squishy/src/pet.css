@@ -149,10 +149,6 @@
 	height: clamp(36px, 5.6dvh, 64px);
 	width: 1.8em;
 }
-.effects .ball img {
-	width: 100%;
-	animation: bobble 1.4s ease-in-out infinite alternate;
-}
 .closet .dance[aria-pressed="true"] img {
 	animation: twirl 2s linear infinite;
 }
@@ -193,48 +189,6 @@
 .effects > * {
 	position: absolute;
 }
-.effects .feed {
-	width: 20%;
-	top: 46%;
-	left: 40%;
-	animation: snack 2.4s both;
-}
-@keyframes snack {
-	0% {
-		transform: translate(35cqw, 8cqw) scale(0);
-	}
-	35% {
-		transform: translate(16cqw, 2cqw) rotate(16deg);
-	}
-	65% {
-		transform: translateY(2cqw) scale(0.7);
-	}
-	85%,
-	100% {
-		transform: translateY(2cqw) scale(0);
-	}
-}
-.effects .wash {
-	width: 19%;
-	top: 42%;
-	left: 40%;
-	animation: scrub 0.58s ease-in-out infinite alternate;
-}
-@keyframes scrub {
-	from {
-		transform: translate(-16cqw, 10cqw) rotate(-22deg);
-	}
-	to {
-		transform: translate(15cqw, -5cqw) rotate(23deg);
-	}
-}
-.effects b {
-	width: 8%;
-	aspect-ratio: 1;
-	border-radius: 50%;
-	background: radial-gradient(circle at 30% 20%, white 7%, #cafaffd9 18%, #ecfaffaa 53%, #fff 72%);
-	animation: float-away 1.4s both;
-}
 .effects > span {
 	font-weight: 700;
 	font-size: 6cqw;
@@ -258,6 +212,8 @@
 	}
 }
 .effects .ball {
+	translate: -50% -50%;
+	min-width: 46px;
 	pointer-events: auto;
 	width: 22%;
 	aspect-ratio: 1;
@@ -265,16 +221,10 @@
 	background: transparent;
 	box-shadow: none;
 }
-@keyframes bobble {
-	to {
-		translate: 0 -1cqw;
-		rotate: 14deg;
-	}
-}
 .message {
 	left: 50%;
 	transform: translateX(-50%);
-	top: 12%;
+	top: 4%;
 	padding: 8px 18px;
 	color: #7844b5;
 	font-weight: 600;
@@ -467,8 +417,23 @@
 }
 @media (prefers-reduced-motion: reduce) {
 	[data-action="dance"] main::before,
-	.effects .ball img,
 	.closet .dance[aria-pressed="true"] img {
 		animation: none;
+	}
+}
+
+/* The game wall's masthead occupies the top of the landscape scene. */
+@media (orientation: landscape) {
+	.embedded .message {
+		left: auto;
+		right: max(3vw, env(safe-area-inset-right));
+		top: 28%;
+		transform: none;
+		max-width: clamp(94px, 19vw, 260px);
+		padding: 10px 14px;
+		border-bottom-left-radius: 6px;
+		font-size: clamp(14px, 1.5vw, 20px);
+		text-align: center;
+		text-wrap: balance;
 	}
 }

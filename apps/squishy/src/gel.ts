@@ -12,6 +12,7 @@ export const createGel = () =>
 			sleeping: { value: 0 },
 			mouth: { value: 0 },
 			face: { value: 0 },
+			blush: { value: 0 },
 		},
 		vertexShader: `
  varying vec3 N;
@@ -25,7 +26,7 @@ export const createGel = () =>
  varying vec3 N;
  varying vec2 local;
  uniform vec3 dye;
- uniform float face;
+ uniform float face,blush;
  uniform float skin;
  uniform float hat,specs;
  uniform float clothes;
@@ -136,7 +137,7 @@ export const createGel = () =>
  vec2 eye=p-vec2(.301,.035);
 
  vec3 ink=vec3(.048,.013,.075);
- vec2 cheek=(p-vec2(.414,-.123))/vec2(.116,.073);
+ vec2 cheek=(p-vec2(.414,-.123))/(vec2(.116,.073)*(1.+.56*blush));
  c=mix(c,vec3(1.,.115,.31),.78*exp(-dot(cheek,cheek)));
  c+=.3*spot(cheek-vec2(.17,.22),vec2(.19,.22));
  if(sleeping>0.){
