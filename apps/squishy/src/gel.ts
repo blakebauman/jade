@@ -1,10 +1,12 @@
 import { Color, ShaderMaterial } from "three";
 
-// Pearly gel with broad softbox reflections and an iridescent edge.
+// A translucent body with opaque facial features and fabric.
 export const createGel = () =>
 	new ShaderMaterial({
+		transparent: true,
 		uniforms: {
 			dye: { value: new Color() },
+			radiusZ: { value: 1 },
 			skin: { value: 0 },
 			hat: { value: 0 },
 			specs: { value: 0 },
@@ -15,15 +17,21 @@ export const createGel = () =>
 			blush: { value: 0 },
 		},
 		vertexShader: `
- varying vec3 N;
+ uniform float radiusZ;
+ varying vec3 N,toCamera;
+ varying float thickness;
  varying vec2 local;
  void main(){
    local=vec2(-cos(uv.x*6.2831853)*sin(uv.y*3.141593),-cos(uv.y*3.141593));
    N=normalMatrix*normal;
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   vec4 positionVS=modelViewMatrix*vec4(position,1.);
+   toCamera=isOrthographic?vec3(0.,0.,1.):-positionVS.xyz;
+   thickness=abs(position.z)/radiusZ;
+   gl_Position=projectionMatrix*positionVS;
  }`,
 		fragmentShader: `
- varying vec3 N;
+ varying vec3 N,toCamera;
+ varying float thickness;
  varying vec2 local;
  uniform vec3 dye;
  uniform float face,blush;
@@ -33,11 +41,26 @@ export const createGel = () =>
  uniform float sleeping;
  uniform float mouth;
 
+ float softbox(vec2 p,vec2 halfSize,float radius){
+   vec2 d=abs(p)-halfSize+radius;
+   return 1.-smoothstep(-.014,.014,length(max(d,0.))+min(max(d.x,d.y),0.)-radius);
+ }
+ float bubble(vec2 p,vec2 grid,float seed){
+   vec2 cell=p*grid+seed;
+   vec3 h=fract(vec3(floor(cell).xyx)*vec3(.1031,.103,.0973)+seed);
+   h+=dot(h,h.yzx+33.33);
+   h=fract((h.xxy+h.yzz)*h.zyx);
+   vec2 d=(fract(cell)-.22-.56*h.xy)/(.057+.14*h.x*h.x);
+   float r=length(d);
+   float edge=1.-smoothstep(.06,.28,abs(r-.85));
+   float glint=1.-smoothstep(.12,.46,length(d-vec2(-.35,.45)));
+   return step(.64,h.z)*(edge*(.22-.18*d.y)+glint-.07*(1.-smoothstep(.3,.95,r)));
+ }
  float spot(vec2 q,vec2 size){return 1.-smoothstep(.88,1.,length(q/size));}
  float fill(float d){return 1.-smoothstep(-.009,.009,d);}
  // Garments use the un-stretched surface coordinates, so every seam, button and
  // pleat follows the skin without a second mesh intersecting the moving body.
- vec3 dress(vec3 gel,vec2 p,float light){
+ vec3 dress(vec3 gel,vec2 p,float light,inout float alpha){
  float x=p.x;
  float y=p.y-.22*x*x;
  float neck=y+.345;
@@ -83,6 +106,7 @@ export const createGel = () =>
    fabric=mix(fabric,vec3(1.,.08,.34),spot(vec2(x,y+.53),vec2(.065,.098)));
    fabric+=.49*spot(vec2(x,y+.513),vec2(.023,.04));
  }
+ alpha=mix(alpha,1.,cover);
  float edge=exp(-abs(neck)*38.);
  return mix(gel*(1.-.31*edge),max(vec3(.01),fabric)*(.42+.49*light+.48*max(N.z,0.))+.09*edge,cover);
  }
@@ -105,24 +129,48 @@ export const createGel = () =>
  }
  // Leave a soft clear patch for the face under every pattern.
  if(face>0.) colour=mix(dye,colour,smoothstep(.75,1.2,length((local+vec2(0.,.045))/vec2(.63,.36))));
- // A broad key, cool edge light and warm reflected light from the pad.
- float facing=clamp(n.z,0.,1.);
- float wrapped=clamp((light+.48)/1.48,0.,1.);
- vec3 c=colour*(vec3(.105,.037,.21)+wrapped*wrapped*.98+facing*.15)+vec3(.01,.004,.022);
- c+=mix(vec3(.33,.18,.59),vec3(.1,.62,.72),.5+.5*n.x)*rim;
- c+=vec3(.4,.09,.18)*smoothstep(.54,.99,-n.y);
- c+=vec3(.19,.14,.28)*pow(max(light,0.),6.);
- vec2 q=mat2(.88,.48,-.48,.88)*n.xy;
- // Glaze the curved rim and let the key fade into a saturated core.
- c+=vec3(.41,.24,.58)*pow(1.-facing,5.);
- c+=vec3(.47,.32,.5)*exp(-16.*dot(q-vec2(-.54,.32),q-vec2(-.54,.32)));
- c+=.75*spot(q-vec2(-.52,.29),vec2(.216,.073));
- c+=.77*spot(q-vec2(-.8,.29),vec2(.035,.05));
- c+=vec3(.55,.88,1.)*spot(q-vec2(.47,.66),vec2(.055,.22));
- // Reflect a curved strip of the studio window around the upper edge.
- float strip=abs(n.y-.82+.51*n.x*n.x);
- c+=vec3(.34,.45,.66)*exp(-strip*42.)*smoothstep(.2,.52,n.y);
- c+=vec3(.21,.16,.34)*pow(max(0.,1.-abs(facing-.35)),14.);
+ // The mesh already deforms on the CPU. Use its view-space normal for
+ // reflections and its deformed front-to-centre distance for gel density.
+ vec3 view=normalize(toCamera);
+ float facing=clamp(dot(n,view),0.,1.);
+ float depth=clamp(mix(facing,thickness,.55),0.,1.);
+ float fresnel=pow(1.-facing,3.);
+ vec3 reflection=reflect(-view,n);
+ vec2 q=reflection.xy/sqrt(max(.01,2.+2.*reflection.z));
+ float faceMask=face*(1.-smoothstep(.68,1.,length((local+vec2(0.,.05))/vec2(.7,.39))));
+
+ // A longer path absorbs more of the dye's complementary colours.
+ vec3 transmitted=pow(max(colour,vec3(.012)),vec3(1.04+depth*.89));
+ float sky=smoothstep(-.8,.8,n.y-.24*n.x);
+ vec3 c=transmitted*(.28+.71*sky)+colour*(.12+.13*sky);
+ // Internal reflection along the edge and a pool of focused light at the base.
+ float band=exp(-95.*(facing-.29)*(facing-.29));
+ float pool=smoothstep(.2,.94,-n.y)*(.56+.44*smoothstep(-.8,.5,n.x));
+ c*=.58+.42*smoothstep(.15,.68,facing);
+ c+=transmitted*(band*.26+pool*.68);
+ float caustic=abs(facing-.46-.06*reflection.x);
+ c+=mix(colour,vec3(1.),.32)*pool*exp(-caustic*25.)*.53;
+ c+=vec3(1.,.67,.53)*pool*pool*.23+vec3(.14,.24,.34)*fresnel;
+ c+=vec3(.2,.19,.38)*smoothstep(.28,.96,reflection.y)*.26;
+
+ // Two depths of tiny trapped bubbles. Surface coordinates carry them
+ // through a stretch while the normal offsets the deeper layer by parallax.
+ float bubbleWeight=(1.-faceMask)*smoothstep(.08,.36,facing);
+ c+=bubbleWeight*(bubble(local+.067*n.xy,vec2(5.,3.4),.19)*.85+
+           bubble(local+.125*n.xy,vec2(9.,6.),.37)*.4);
+
+ // Rounded studio window, a cool strip light and warm bounce from the pad.
+ vec2 key=mat2(.89,.456,-.456,.89)*(q-vec2(-.43,.54));
+ float windowLight=softbox(key,vec2(.18,.074),.069);
+ float gleam=softbox(key-vec2(-.233,.002),vec2(.034,.055),.029);
+ float strip=softbox(vec2(q.x-.735+.4*q.y*q.y,q.y-.28),vec2(.034,.143),.034);
+ float arch=exp(-115.*abs(length(q*vec2(1.,.93))-.78))*smoothstep(.18,.58,q.y);
+ float glow=exp(-20.*dot(key,key));
+ float shine=(.82*windowLight+.78*gleam+.26*glow+.34*arch)*(1.-.85*faceMask);
+ c+=vec3(1.,.96,.91)*shine+vec3(.58,.87,1.)*.6*strip*(1.-faceMask);
+ c+=mix(vec3(.65,.84,1.),vec3(1.,.8,.89),sky)*fresnel*fresnel*.76;
+ float alpha=mix(.51,.92,depth);
+ alpha=mix(alpha,1.,clamp(faceMask+fresnel*fresnel+shine+strip,0.,1.));
  if(hat>0.){
  vec2 h=(local-(hat==3.?vec2(.54,.75):vec2(.21,.89)))/vec2(.31,.13);
  c*=1.-.43*exp(-dot(h,h));
@@ -133,7 +181,7 @@ export const createGel = () =>
  }
  if(face>0.){
  vec2 p=vec2(abs(local.x),local.y);
- if(clothes>0.)c=dress(c,p,light);
+ if(clothes>0.)c=dress(c,p,light,alpha);
  vec2 eye=p-vec2(.301,.035);
 
  vec3 ink=vec3(.048,.013,.075);
@@ -156,7 +204,7 @@ export const createGel = () =>
  c=mix(c,ink,(1.-smoothstep(.009,.018,abs(smile-.083)))*(1.-smoothstep(-.069,-.05,p.y)));
  }
  }
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(c,alpha);
  #include <colorspace_fragment>
  }`,
 	});
