@@ -5,7 +5,7 @@ import { characterName, FINDS, withName } from "@jade/core/roxy";
 import { KidTile } from "@jade/ui/components/kid-tile";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Clock, Flame, Settings2, Star, Target, Ticket, Users } from "lucide-react";
+import { ChevronRight, Clock, Flame, Settings2, Star, Target, Ticket, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BadgeIcon, badgeFace } from "#/components/BadgeIcon.tsx";
 import { Brand } from "#/components/Brand.tsx";
@@ -19,12 +19,14 @@ import { QuestBoard } from "#/components/play/QuestBoard.tsx";
 import { listIsFor, newestFirst } from "#/lib/api.ts";
 import { useChild } from "#/lib/child.ts";
 import { resumableCode } from "#/lib/codeRound.ts";
+import { boxesOf, raise } from "#/lib/curtain.ts";
 import { GAMES, gameName, questGame } from "#/lib/games.ts";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { resumableMath } from "#/lib/mathRound.ts";
 import { playQuery } from "#/lib/play.ts";
 import { childrenQuery, listsQuery, progressQuery } from "#/lib/queries.ts";
 import { useQuests } from "#/lib/quests.ts";
+import { bestLine, useRecords } from "#/lib/records.ts";
 import { resumableRound } from "#/lib/round.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 import { speaker } from "#/lib/speaker.ts";
@@ -43,16 +45,6 @@ export const Route = createFileRoute("/_authed/play/$childId/")({
 });
 
 type SpellingMode = (typeof SPELLING_MODES)[number];
-
-function readNumber(key: string) {
-	try {
-		return Number(localStorage.getItem(key)) || 0;
-	} catch {
-		return 0;
-	}
-}
-
-const best = (n: number) => (n > 0 ? `Best: ${n.toLocaleString()}` : undefined);
 
 /** The arrows, Home and End move between tiles as they lie on the page, games and Learn alike. */
 function useTileKeys(page: React.RefObject<HTMLElement | null>) {
@@ -96,13 +88,7 @@ function Home() {
 	const locked = !!play && !play.open;
 	const params = { childId: child.id };
 
-	const [scores] = useState(() => ({
-		havoc: readNumber(`jade.havoc.best.${child.id}`),
-		gobble: readNumber(`jade.gobble.best.${child.id}`),
-		jelly: readNumber(`jade.jelly.best.${child.id}`),
-		nights: readNumber(`jade.woods.nights.${child.id}`),
-		phoenix: readNumber(`jade.phoenix.best.${child.id}`),
-	}));
+	const { records, fresh } = useRecords(child.id);
 	const [order] = useState(() => tileOrder(child.id));
 
 	const holiday = roxy?.holidays[0];
@@ -115,7 +101,7 @@ function Home() {
 		havoc: {
 			name: GAMES.havoc.name,
 			line: "Build a machine, fling a bot and set off a chain reaction!",
-			stat: best(scores.havoc),
+			stat: bestLine("havoc", records),
 			go: () => navigate({ to: GAMES.havoc.to, params }),
 		},
 		roxy: {
@@ -133,25 +119,25 @@ function Home() {
 		gobble: {
 			name: GAMES.gobble.name,
 			line: "Be a hungry hole! Gobble flowers, then cars, then whole houses, and be the biggest in town.",
-			stat: best(scores.gobble),
+			stat: bestLine("gobble", records),
 			go: () => navigate({ to: GAMES.gobble.to, params }),
 		},
 		jelly: {
 			name: GAMES.jelly.name,
 			line: "Turn and drop wobbly jelly blocks to fill whole rows. Fill a row and it pops!",
-			stat: best(scores.jelly),
+			stat: bestLine("jelly", records),
 			go: () => navigate({ to: GAMES.jelly.to, params }),
 		},
 		woods: {
 			name: GAMES.woods.name,
 			line: "Dig and build on your island, keep the campfire burning all night, and bring lost animals home.",
-			stat: scores.nights > 0 ? `${scores.nights} ${scores.nights === 1 ? "night" : "nights"} by the fire` : undefined,
+			stat: bestLine("woods", records),
 			go: () => navigate({ to: GAMES.woods.to, params }),
 		},
 		phoenix: {
 			name: GAMES.phoenix.name,
 			line: "DJ the rooftop party! Tap to the beat to get everyone dancing, and make the Phoenix rise.",
-			stat: best(scores.phoenix),
+			stat: bestLine("phoenix", records),
 			go: () => navigate({ to: GAMES.phoenix.to, params }),
 		},
 	};
@@ -220,8 +206,9 @@ function Home() {
 
 	const { quests: today, state: questState } = useQuests(child.id);
 	const questIn = new Map(today.filter((q) => !questDone(q, questState)).map((q) => [questGame(q), q]));
-	const open = (id: TileId, go: () => void) => () => {
+	const open = (id: TileId, go: () => void) => (from?: Element) => {
 		markPlayed(child.id, id);
+		if (isGame(id)) raise(id, from && boxesOf(from));
 		speaker.unlock();
 		go();
 	};
@@ -311,12 +298,19 @@ function Home() {
 
 			{/* Who's playing, and what they have to spend. */}
 			<header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-				<div className="flex min-w-0 items-center gap-3">
-					<span aria-hidden className="shrink-0">
+				<Link
+					to="/play/$childId/profile"
+					params={params}
+					className="home-kid"
+					aria-label={`${child.name}: your page and trophies${fresh.length ? `, ${fresh.length} new` : ""}`}
+				>
+					<span aria-hidden className="relative shrink-0">
 						<KidTile name={child.name} avatar={child.avatar} size={44} />
+						{fresh.length > 0 && <span className="key-count">{fresh.length}</span>}
 					</span>
 					<span className="truncate font-display text-2xl font-semibold">{child.name}</span>
-				</div>
+					<ChevronRight className="size-5 shrink-0 text-page-muted" aria-hidden />
+				</Link>
 				<span className="max-md:hidden">
 					<Brand size={28} />
 				</span>
@@ -363,7 +357,7 @@ function Home() {
 						play={play}
 						childId={child.id}
 						go={
-							<button type="button" className="key" data-variant="go" onClick={practice.go}>
+							<button type="button" className="key" data-variant="go" onClick={() => practice.go()}>
 								Go to {practice.name}
 							</button>
 						}

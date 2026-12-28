@@ -56,7 +56,7 @@ import { BuyChoice, CornerWallet } from "#/components/play/BuyChoice.tsx";
 import { ApiError } from "#/lib/api.ts";
 import { useOnline } from "#/lib/hooks.ts";
 import { useGamesFree } from "#/lib/play.ts";
-import { questEvent } from "#/lib/quests.ts";
+import { newsOf, played } from "#/lib/records.ts";
 import {
 	LOOK_NAMES,
 	type OpenHoliday,
@@ -194,10 +194,10 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 		triedOn(item);
 	}
 
-	/** Trying things on counts toward today's studio quest. */
+	/** Trying things on counts toward today's studio quest and Roxy's trophies. */
 	function triedOn(item: Item) {
-		const [done] = questEvent(childId, { game: "studio", item: item.id }, gamesFree.current);
-		if (done) setMessage(`Quest done: ${done.label}!`);
+		const news = newsOf(played(childId, { game: "studio", item: item.id }, gamesFree.current));
+		if (news) setMessage(news);
 	}
 
 	function colour(slot: Slot, which: "c1" | "c2", key: string) {
@@ -292,7 +292,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 			panelKey="studio"
 			scene={
 				<>
-					<Suspense fallback={<GameLoading label="Setting up the stage…" />}>
+					<Suspense fallback={<GameLoading game="roxy" label="Setting up the stage…" />}>
 						<NoWebGL fallback={<RoxyFigure look={shown} title={describe(shown)} className="mx-auto block h-full w-auto py-20" />}>
 							<StudioStage look={shown} label={describe(shown)} />
 						</NoWebGL>

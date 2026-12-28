@@ -21,7 +21,8 @@ export type Tile = {
 	quest?: string;
 	/** Why it's shut, while a parent's limit has games closed. */
 	locked?: string;
-	go: () => void;
+	/** Opens it. `from` is the tile, for a game to grow out of. */
+	go: (from?: Element) => void;
 };
 
 /** One square on the home: a big picture, the game's own logo, and small marks for what's in it. */
@@ -56,8 +57,8 @@ export function GameTile({
 				aria-label={`${t.name}${t.count ? `, ${t.count} waiting` : ""}${t.quest ? ", a quest today" : ""}${t.locked ? `, ${t.locked}` : ""}`}
 				aria-describedby={id}
 				onAnimationEnd={() => setNudged(false)}
-				onClick={() => {
-					if (!t.locked) return t.go();
+				onClick={(e) => {
+					if (!t.locked) return t.go(e.currentTarget);
 					// A shut game answers the press: it shakes, and the line that says what opens games comes into view.
 					setNudged(true);
 					onShut?.();

@@ -6,6 +6,7 @@ import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { SoundOrb } from "#/components/roxy/SoundOrb.tsx";
 import * as sound from "#/components/roxy/sound.ts";
 import { useChild } from "#/lib/child.ts";
+import { useArrive } from "#/lib/curtain.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/roxy/town")({
@@ -17,6 +18,7 @@ const ICON = { park: Trees, petshop: PawPrint, school: BookOpen } as const;
 
 /** Roxy's town: the places she can go, and how much is still hidden in each. */
 function Town() {
+	useArrive();
 	const child = useChild();
 	const { data } = useSuspenseQuery(roxyQuery(child.id));
 	const name = characterName(shownLook(child.id, data));

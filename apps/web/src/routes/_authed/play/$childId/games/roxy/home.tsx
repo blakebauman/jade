@@ -207,7 +207,7 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 			panelKey="home"
 			scene={
 				<NoWebGL>
-					<Suspense fallback={<GameLoading label="Opening the door…" />}>
+					<Suspense fallback={<GameLoading game="roxy" label="Opening the door…" />}>
 						<HomeScene
 							home={home}
 							look={look}

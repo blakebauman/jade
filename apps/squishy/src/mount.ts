@@ -10,6 +10,8 @@ import css from "./style.css?inline";
 
 const images = import.meta.glob<string>("./assets/*.webp", { eager: true, query: "?url", import: "default" });
 const image = (name: string) => images[`./assets/${name}.webp`]!;
+/** What a kid did, as it happens: finished a squishy, put something on it, or looked after it. */
+export type Did = "made" | "wears" | "care";
 export interface StudioControls {
 	hold: (pause: boolean, quiet: boolean) => void;
 	restart: () => void;
@@ -20,6 +22,7 @@ export function mountStudio(
 	signal: AbortSignal,
 	saveKey?: string,
 	onUndo?: (available: boolean) => void,
+	onDid?: (did: Did) => void,
 ): StudioControls {
 	const embedded = !!saveKey;
 	const container = embedded ? (host.shadowRoot ?? host.attachShadow({ mode: "open" })) : host;
@@ -68,7 +71,7 @@ export function mountStudio(
 		undoButton.disabled = !available;
 		onUndo?.(available);
 	});
-	const room = petRoom(root, state, image, { remember: history.remember, play, burst, music, restart });
+	const room = petRoom(root, state, image, { remember: history.remember, play, burst, music, restart, did: (what) => onDid?.(what) });
 	function restart() {
 		history.remember();
 		go(0);
@@ -124,6 +127,7 @@ export function mountStudio(
 			root.style.setProperty("--colour", state.colour);
 			room.open(keepSlot);
 			if (!restoring) {
+				onDid?.("made");
 				play("done");
 				burst();
 			}

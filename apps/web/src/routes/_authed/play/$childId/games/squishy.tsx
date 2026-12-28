@@ -9,6 +9,7 @@ import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen } from "#/components/roxy/GameScreen.tsx";
 import { useMuted } from "#/lib/gameSound.ts";
 import { usePlayClockValue } from "#/lib/play.ts";
+import { newsOf, record } from "#/lib/records.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/squishy")({ component: Squishy });
 
@@ -21,6 +22,7 @@ function Squishy() {
 	const [muted] = useMuted();
 	const [menu, setMenu] = useState(false);
 	const [failed, setFailed] = useState(false);
+	const [message, setMessage] = useState<string | null>(null);
 	useEffect(() => {
 		const node = host.current;
 		if (!node || up) return;
@@ -31,7 +33,13 @@ function Squishy() {
 		setFailed(false);
 		void import("@jade/squishy")
 			.then(({ mountStudio }) => {
-				if (!signal.aborted) setControls(mountStudio(node, signal, `jade.squishy.recipe.${childId}`, setCanUndo));
+				if (!signal.aborted)
+					setControls(
+						mountStudio(node, signal, `jade.squishy.recipe.${childId}`, setCanUndo, (did) => {
+							const trophies = record(childId, { [`squishy.${did}`]: 1 });
+							if (trophies.length > 0) setMessage(newsOf({ quests: [], trophies }));
+						}),
+					);
 			})
 			.catch(() => {
 				if (!signal.aborted) {
@@ -41,6 +49,11 @@ function Squishy() {
 			});
 		return () => controller.abort();
 	}, [childId, up]);
+	useEffect(() => {
+		if (!message) return;
+		const t = setTimeout(() => setMessage(null), 4000);
+		return () => clearTimeout(t);
+	}, [message]);
 	useEffect(() => controls?.hold(menu, muted), [controls, menu, muted]);
 	useEffect(() => {
 		if (!controls || menu || up) return;
@@ -104,12 +117,17 @@ function Squishy() {
 			scene={
 				<>
 					<div className="absolute inset-0" ref={host} />
+					<div className="pointer-events-none absolute inset-x-0 top-[calc(max(0.75rem,var(--safe-top))+4.5rem)] flex justify-center px-3">
+						<p role="status" className={message ? "glass glass-pill text-center text-sm font-medium" : "sr-only"}>
+							{message ?? ""}
+						</p>
+					</div>
 					{failed ? (
 						<div role="alert" className="glass absolute inset-x-6 top-1/3 mx-auto max-w-md rounded-3xl p-6 text-center">
 							Squishy Studio couldn’t open. Check your connection and try a browser with WebGL 2.
 						</div>
 					) : (
-						!controls && <GameLoading label="Setting up the studio…" />
+						!controls && <GameLoading game="squishy" label="Setting up the studio…" />
 					)}
 				</>
 			}

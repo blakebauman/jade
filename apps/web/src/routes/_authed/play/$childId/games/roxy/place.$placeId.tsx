@@ -18,7 +18,7 @@ import { useDrive } from "#/components/roxy/world/useDrive.ts";
 import { useChild } from "#/lib/child.ts";
 import { useOnline } from "#/lib/hooks.ts";
 import { useGamesFree } from "#/lib/play.ts";
-import { questEvent } from "#/lib/quests.ts";
+import { newsOf, played } from "#/lib/records.ts";
 import { pendingFinds, recordFind, roxyQuery, type Studio, shownLook, useSendFinds } from "#/lib/roxy.ts";
 import { speaker } from "#/lib/speaker.ts";
 
@@ -101,8 +101,8 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 
 	// Being here counts toward today's town quests (visiting twice counts once).
 	useEffect(() => {
-		const [done] = questEvent(childId, { game: "town", place }, free.current);
-		if (done) setMessage(`Quest done: ${done.label}!`);
+		const news = newsOf(played(childId, { game: "town", place }, free.current));
+		if (news) setMessage(news);
 	}, [childId, place, free]);
 
 	async function walkToFind(findId: string) {
@@ -183,7 +183,7 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 			reveal={reveal}
 			scene={
 				<NoWebGL onFail={() => setNoScene(true)}>
-					<Suspense fallback={<GameLoading />}>
+					<Suspense fallback={<GameLoading game="town" label="On the way…" />}>
 						<PlaceScene
 							place={place}
 							look={look}

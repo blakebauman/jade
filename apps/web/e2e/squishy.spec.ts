@@ -59,6 +59,8 @@ test("Squishy Studio opens from Games, restores only its owner's creation and re
 		}
 		await holdUntil("Make another");
 		await expect(done).toBeVisible();
+		await expect(page.getByText("New trophy: First squish!")).toBeVisible();
+		await page.screenshot({ path: "../../artifacts/squishy/laptop-trophy.png" });
 		for (const name of ["Clothes", "Sweater", "Party dress", "Undo"]) await button(name).click();
 		await expect(button("Sweater")).toHaveAttribute("aria-pressed", "true");
 		for (const name of ["Back", "Hats", "Bow", "Back", "Dance"]) await button(name).click();

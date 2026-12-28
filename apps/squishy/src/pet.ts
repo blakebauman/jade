@@ -48,6 +48,7 @@ export function petRoom(
 		remember: () => void;
 		restart: () => void;
 		burst: () => void;
+		did: (what: "wears" | "care") => void;
 		music: (on: boolean) => void;
 		play: (name: "sparkle" | "pop" | "done" | "drop" | "squish" | "tap") => void;
 	},
@@ -117,6 +118,7 @@ export function petRoom(
 					if (state[slot] === index) return;
 					handlers.remember();
 					state[slot] = index;
+					handlers.did("wears");
 					handlers.play("sparkle");
 					handlers.burst();
 					for (const b of dock.querySelectorAll(".pick")) b.ariaPressed = String(b === pick);
@@ -169,6 +171,7 @@ export function petRoom(
 		refresh();
 	}
 	function celebrate(message: string) {
+		handlers.did("care");
 		change("idle");
 		reward = 1.65;
 		status.textContent = message;

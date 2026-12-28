@@ -92,6 +92,13 @@
       "when": 1792339170693,
       "tag": "0012_friends",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798484812781,
+      "tag": "0013_play_records",
+      "breakpoints": true
     }
   ]
 }

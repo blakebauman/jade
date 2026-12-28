@@ -402,6 +402,23 @@ export const ticketEarnings = sqliteTable(
 );
 
 /**
+ * What a kid has done in the games (`RECORDS` in @jade/core), as each device's own running total. A device only sends its
+ * own numbers and they only go up, so a resend never counts twice and play from two devices adds up.
+ */
+export const playRecords = sqliteTable(
+	"play_records",
+	{
+		childId: text("child_id")
+			.notNull()
+			.references(() => children.id, { onDelete: "cascade" }),
+		device: text("device").notNull(),
+		key: text("key").notNull(),
+		value: integer("value").notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.childId, t.device, t.key] })],
+);
+
+/**
  * Friends: two families whose kids can visit each other's Campfire Woods islands. A parent makes a code, another
  * parent enters it; both parents are in it, so no kid ever links families. Codes are single use and short-lived.
  */
