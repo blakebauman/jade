@@ -1,5 +1,6 @@
 import type { Game } from "./game";
 import { equip } from "./living";
+import { toys } from "./workshop";
 
 export const experiments = [
 	{
@@ -15,7 +16,7 @@ export const experiments = [
 			equip(game, brick!, "sword");
 			game.link(a!);
 			game.link(b!);
-			game.spawn("windigo", -6, 1.41);
+			game.spawn("windigo", -6, toys.windigo[2] / 2 + 0.01);
 			game.spawn("blob", -8, 0.6);
 		},
 	},
@@ -149,7 +150,7 @@ export const experiments = [
 			game.spawn("boombox", 0, 0.6);
 			game.spawn("rabbit", -1.9, 0.74);
 			game.spawn("blob", 2, 0.59);
-			game.spawn("windigo", 5, 1.42);
+			game.spawn("windigo", 5, toys.windigo[2] / 2 + 0.01);
 		},
 	},
 	{

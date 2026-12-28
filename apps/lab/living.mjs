@@ -20,6 +20,35 @@ try {
 	const shot = (name) => page.screenshot({ path: "artifacts/run/life-" + name + ".png" });
 	await trial("chase");
 	await shot("start");
+	// Restore an older chamber with the shorter Windigo standing on the floor.
+	await page.evaluate(() => {
+		const save = JSON.parse(localStorage.getItem("havocBuild"));
+		save.poses[save.actors[1].index][1] = 1.41;
+		delete save.actors;
+		localStorage.setItem("havocBuild.blueprint", JSON.stringify(save));
+	});
+	await tap("blueprints");
+	await tap("load-plan");
+	const monster = (await state()).actors[1];
+	assert.equal(monster.kind, "windigo");
+	assert(Math.abs(monster.y - 1.8) < 0.01);
+	await tap("toolbox");
+	for (const name of ["builder", "windigo", "blob", "cat", "rabbit"]) {
+		const portrait = page.locator(`#${name} img`);
+		await portrait.evaluate(async (image) => image.decode());
+		const { naturalWidth, naturalHeight, height } = await portrait.evaluate((image) => ({
+			naturalWidth: image.naturalWidth,
+			naturalHeight: image.naturalHeight,
+			height: image.height,
+		}));
+		assert(
+			Math.max(naturalWidth, naturalHeight) >= 512 && Math.min(naturalWidth, naturalHeight) >= 320 && height >= 80,
+			`Missing or undersized ${name} portrait`,
+		);
+	}
+	await page.locator("#rabbit").scrollIntoViewIfNeeded();
+	await shot("characters");
+	await tap("done");
 	const wear = async (id) => {
 		await tap("toolbox");
 		await tap("wear_" + id);
