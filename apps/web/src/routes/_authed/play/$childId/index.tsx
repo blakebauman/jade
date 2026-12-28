@@ -19,6 +19,7 @@ import { QuestBoard } from "#/components/play/QuestBoard.tsx";
 import { listIsFor, newestFirst } from "#/lib/api.ts";
 import { useChild } from "#/lib/child.ts";
 import { resumableCode } from "#/lib/codeRound.ts";
+import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { resumableMath } from "#/lib/mathRound.ts";
 import { playQuery } from "#/lib/play.ts";
 import { childrenQuery, listsQuery, progressQuery } from "#/lib/queries.ts";
@@ -327,7 +328,7 @@ function Home() {
 					)}
 					{play && !play.settings.free && (
 						<p className="flex items-center gap-2 font-display text-2xl font-semibold tabular-nums">
-							<Ticket className="size-6 text-roxy" aria-hidden />
+							<Ticket className="size-6 text-[var(--tone-ticket)]" aria-hidden />
 							{play.wallet.tickets}
 							<span className="sr-only"> {play.wallet.tickets === 1 ? "ticket" : "tickets"}</span>
 						</p>
@@ -371,7 +372,7 @@ function Home() {
 				tiles={wall}
 				look={look}
 				characterName={roxyName}
-				onShut={() => shutLine.current?.scrollIntoView({ block: "start", behavior: "smooth" })}
+				onShut={() => shutLine.current?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" })}
 			/>
 			{!locked && learnRow}
 

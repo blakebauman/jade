@@ -55,7 +55,7 @@ test("every game is on the wall at once, the one played last first", async ({ pa
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 	await homeTile(page, "Jelly Blocks").click();
 	await expect(page).toHaveURL(/\/games\/jelly/);
-	await page.goto(`/play/${ids[0]}`);
+	await page.getByRole("link", { name: "Back to Games" }).click();
 	await expect(games.first()).toHaveAccessibleName(/^Jelly Blocks/);
 });
 

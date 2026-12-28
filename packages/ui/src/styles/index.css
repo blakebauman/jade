@@ -128,6 +128,9 @@
 :root {
 	color-scheme: dark;
 	--tone-drop: rgb(6 6 7 / 0.5);
+	/* The ring under the pointer or keyboard, and the ticket mark: both 3:1 or better on the shell. */
+	--tone-ring: var(--color-select);
+	--tone-ticket: color-mix(in oklab, var(--color-roxy) 62%, white);
 	--tone-drop-deep: rgb(6 6 7 / 0.6);
 	--tone-lit: rgb(255 255 255 / 0.07);
 	--tone-key-line: rgb(255 255 255 / 0.06);
@@ -161,6 +164,9 @@
 	--glass-alpha: 72%;
 	--glass-muted: #555e70;
 	--tone-drop: rgb(27 33 48 / 0.16);
+	/* The ring under the pointer or keyboard, and the ticket mark: both 3:1 or better on the shell. */
+	--tone-ring: color-mix(in oklab, var(--color-select) 78%, black);
+	--tone-ticket: var(--color-roxy);
 	--tone-drop-deep: rgb(27 33 48 / 0.24);
 	--tone-lit: rgb(255 255 255 / 0.85);
 	--tone-key-line: rgb(27 33 48 / 0.1);
@@ -723,7 +729,7 @@
 	.learn { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.25rem var(--gap); align-items: start; }
 	.learn > ul { display: grid; grid-column: span 3; grid-template-columns: subgrid; }
 	.badge-case { grid-column: span 2; }
-	@media (orientation: portrait), (max-width: 40rem) {
+	@media (max-width: 40rem) {
 		.learn { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 		.badge-case { grid-column: 1 / -1; }
 	}
@@ -743,9 +749,8 @@
 		touch-action: manipulation;
 	}
 	.badge-case-row { display: grid; grid-template-columns: repeat(6, minmax(0, 3.25rem)); gap: 0.6rem; justify-content: space-between; }
-	@media (orientation: portrait) and (min-width: 40.01rem) { .badge-case-row { grid-template-columns: repeat(12, minmax(0, 3.25rem)); } }
-	.badge-case:focus-visible { outline-color: var(--color-select); }
-	@media (hover: hover) { .badge-case:hover { outline-color: var(--color-select); } }
+	.badge-case:focus-visible { outline-color: var(--tone-ring); }
+	@media (hover: hover) { .badge-case:hover { outline-color: var(--tone-ring); } }
 
 	/* A tile: one big picture with the game's logo on it. The select ring is only ever under the pointer or the keyboard. */
 	.game-tile {
@@ -765,8 +770,8 @@
 		touch-action: manipulation;
 		-webkit-touch-callout: none;
 	}
-	.game-tile:focus-visible { outline-color: var(--color-select); transform: scale(1.025); z-index: 1; }
-	@media (hover: hover) { button.game-tile:hover { outline-color: var(--color-select); transform: scale(1.025); z-index: 1; } }
+	.game-tile:focus-visible { outline-color: var(--tone-ring); transform: scale(1.025); z-index: 1; }
+	@media (hover: hover) { button.game-tile:hover { outline-color: var(--tone-ring); transform: scale(1.025); z-index: 1; } }
 	button.game-tile:active { transform: scale(0.98); }
 	.game-tile[data-nudge] { animation: tile-nudge 360ms var(--ease-out-expo); }
 	.tile-logo {
@@ -834,6 +839,8 @@
 	}
 	.game-tile:focus-visible > .tile-stat { opacity: 1; }
 	@media (hover: hover) { .game-tile:hover > .tile-stat { opacity: 1; } }
+	/* No pointer to ask with: the big first tile always says its fact, and the small ones keep their art clear. */
+	@media (hover: none) { .wall > li:first-child .tile-stat { opacity: 1; } }
 	/* A round to finish: how far it has come, a red bar along the foot, with the logo lifted clear of it. */
 	.tile-progress {
 		position: absolute;
@@ -873,8 +880,8 @@
 		transition: transform 160ms var(--ease-out-expo), outline-color 120ms ease-out;
 		touch-action: manipulation;
 	}
-	@media (hover: hover) { .quest-go:hover { outline-color: var(--color-select); } }
-	.quest-go:focus-visible { outline-color: var(--color-select); }
+	@media (hover: hover) { .quest-go:hover { outline-color: var(--tone-ring); } }
+	.quest-go:focus-visible { outline-color: var(--tone-ring); }
 	.quest-go:active { transform: scale(0.98); }
 	/* "Who's playing?": a kid's sticker under the pointer or the keyboard wears the select ring and lifts. */
 	.user-pick-ring {
@@ -884,9 +891,9 @@
 		outline-offset: 0.4rem;
 		transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), outline-color 120ms ease-out;
 	}
-	@media (hover: hover) { .user-pick:hover .user-pick-ring { outline-color: var(--color-select); transform: scale(1.04); } }
+	@media (hover: hover) { .user-pick:hover .user-pick-ring { outline-color: var(--tone-ring); transform: scale(1.04); } }
 	.user-pick:focus-visible { outline: none; }
-	.user-pick:focus-visible .user-pick-ring { outline-color: var(--color-select); transform: scale(1.04); }
+	.user-pick:focus-visible .user-pick-ring { outline-color: var(--tone-ring); transform: scale(1.04); }
 	.user-pick:active .user-pick-ring { transform: scale(0.97); }
 
 	/*
@@ -901,8 +908,8 @@
 	}
 	.studio-item[data-state="worn"] { box-shadow: 0 0 0 0.22rem var(--color-page-ink); }
 	.studio-item[data-state="trying"] { outline: 0.22rem dashed var(--color-page-ink); outline-offset: -0.11rem; }
-	@media (hover: hover) { .studio-item:hover { outline: 0.2rem solid var(--color-select); outline-offset: 0.2rem; } }
-	.studio-item:focus-visible { outline: 0.2rem solid var(--color-select); outline-offset: 0.2rem; border-radius: 0.75rem; }
+	@media (hover: hover) { .studio-item:hover { outline: 0.2rem solid var(--tone-ring); outline-offset: 0.2rem; } }
+	.studio-item:focus-visible { outline: 0.2rem solid var(--tone-ring); outline-offset: 0.2rem; border-radius: 0.75rem; }
 	.studio-item:active { transform: translateY(1px); }
 	/* A saved look's photo: one white flash over the stage. */
 	.studio-flash {
