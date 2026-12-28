@@ -11,8 +11,8 @@ import css from "./style.css?inline";
 const images = import.meta.glob<string>("./assets/*.webp", { eager: true, query: "?url", import: "default" });
 const image = (name: string) => images[`./assets/${name}.webp`]!;
 export interface StudioControls {
-	toggleSound: () => boolean;
-	reset: () => void;
+	hold: (pause: boolean, quiet: boolean) => void;
+	restart: () => void;
 	undo: () => void;
 }
 export function mountStudio(
@@ -290,6 +290,7 @@ export function mountStudio(
 	window.addEventListener(
 		"keydown",
 		(e) => {
+			if (paused) return;
 			const target = e.composedPath()[0] as HTMLElement;
 			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey && !dialog.open) {
 				e.preventDefault();
@@ -298,7 +299,7 @@ export function mountStudio(
 			}
 			unlock();
 			if (
-				e.code === "KeyP" &&
+				e.code === (embedded ? "KeyT" : "KeyP") &&
 				!e.metaKey &&
 				!e.ctrlKey &&
 				!e.altKey &&
@@ -396,5 +397,17 @@ export function mountStudio(
 			},
 		});
 
-	return { toggleSound, reset, undo };
+	return {
+		restart,
+		undo,
+		hold(pause, quiet) {
+			if (pause) release();
+			paused = pause;
+			mute(pause || quiet);
+			for (const animation of root.getAnimations({ subtree: true })) {
+				if (pause) animation.pause();
+				else if (animation.playState === "paused") animation.play();
+			}
+		},
+	};
 }

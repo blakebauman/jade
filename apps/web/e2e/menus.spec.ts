@@ -31,6 +31,7 @@ for (const { path, opens, restart } of [
 	{ path: "jelly", opens: "Start", restart: true },
 	{ path: "phoenix", opens: "Start the party", restart: true },
 	{ path: "woods", opens: "Start", restart: false },
+	{ path: "squishy", opens: null, restart: true },
 	{ path: "havoc", opens: null, restart: true },
 ])
 	test(`${path} pauses to the same menu as every game`, async ({ page }) => {

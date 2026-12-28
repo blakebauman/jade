@@ -108,9 +108,9 @@ function Home() {
 	const holiday = roxy?.holidays[0];
 	const games: Record<GameId, Omit<Tile, "id">> = {
 		squishy: {
-			name: "Squishy Studio",
+			name: GAMES.squishy.name,
 			line: "Make, dress and care for your own squishy!",
-			go: () => navigate({ to: "/play/$childId/games/squishy", params }),
+			go: () => navigate({ to: GAMES.squishy.to, params }),
 		},
 		havoc: {
 			name: GAMES.havoc.name,

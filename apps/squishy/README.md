@@ -6,7 +6,7 @@ The independent preview runs the same engine without profiles or play limits. Fr
 
 Hold the bottle or action button to pour and activate. Drag across the bowl to mix. Preview a colour, glitter finish and topping, pressing Next to keep each choice. Rub or tap the dough to knead. Press the finished squishy or pull it in any direction and release. Make another starts a new batch. The reset arrow asks before clearing the current batch.
 
-After kneading, open Skin, Clothes, Hats, Glasses, Arms or Legs. Pick an item and press Back to keep dressing. The squishy follows your pointer and turns as you stretch it. Rub back and forth in short strokes or press P to pet it and raise its Fun meter. A long drag stretches it. Dance starts a looping track and a bouncing routine. Stop dance ends both.
+After kneading, open Skin, Clothes, Hats, Glasses, Arms or Legs. Pick an item and press Back to keep dressing. The squishy follows your pointer and turns as you stretch it. Rub back and forth in short strokes or press T in Jade’s World (P in the standalone game) to pet it and raise its Fun meter. A long drag stretches it. Dance starts a looping track and a bouncing routine. Stop dance ends both.
 
 Feed and Wash finish automatically. Choose Sleep to rest, then Wake up. Choose Play and tap the moving ball three times. The four bars change during play and stay put while you’re away.
 

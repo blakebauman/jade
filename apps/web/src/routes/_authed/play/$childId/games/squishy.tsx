@@ -1,10 +1,13 @@
 import type { StudioControls } from "@jade/squishy";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, RotateCcw, Undo2, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Pause, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
+import { PauseMenu } from "#/components/play/PauseMenu.tsx";
+import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen } from "#/components/roxy/GameScreen.tsx";
+import { useMuted } from "#/lib/gameSound.ts";
 import { usePlayClockValue } from "#/lib/play.ts";
 
 export const Route = createFileRoute("/_authed/play/$childId/games/squishy")({ component: Squishy });
@@ -15,7 +18,8 @@ function Squishy() {
 	const host = useRef<HTMLDivElement>(null);
 	const [controls, setControls] = useState<StudioControls>();
 	const [canUndo, setCanUndo] = useState(false);
-	const [muted, setMuted] = useState(false);
+	const [muted] = useMuted();
+	const [menu, setMenu] = useState(false);
 	const [failed, setFailed] = useState(false);
 	useEffect(() => {
 		const node = host.current;
@@ -23,7 +27,7 @@ function Squishy() {
 		const controller = new AbortController();
 		const { signal } = controller;
 		setControls(undefined);
-		setMuted(false);
+		setMenu(false);
 		setFailed(false);
 		void import("@jade/squishy")
 			.then(({ mountStudio }) => {
@@ -37,12 +41,43 @@ function Squishy() {
 			});
 		return () => controller.abort();
 	}, [childId, up]);
+	useEffect(() => controls?.hold(menu, muted), [controls, menu, muted]);
+	useEffect(() => {
+		if (!controls || menu || up) return;
+		function pause(e: KeyboardEvent) {
+			if (e.code === "KeyP" && !e.repeat && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey) setMenu(true);
+		}
+		window.addEventListener("keydown", pause);
+		return () => window.removeEventListener("keydown", pause);
+	}, [controls, menu, up]);
 	return (
 		<GameScreen
 			title="Squishy Studio"
 			logo={<GameLogo id="squishy" />}
 			eyebrow="Games"
 			panelLabel="Recipe"
+			menu={
+				menu &&
+				!up && (
+					<PauseMenu
+						childId={childId}
+						onResume={() => setMenu(false)}
+						onRestart={() => {
+							controls?.restart();
+							setMenu(false);
+						}}
+						restartNote="You’ll start a fresh batch. Undo brings your squishy back."
+						how={
+							<ul>
+								<li>Hold to pour glue and activator. Drag to stir and knead.</li>
+								<li>Choose a colour, glitter and toppings, then dress your squishy.</li>
+								<li>Pull to stretch. Rub gently or press T to tickle.</li>
+								<li>Feed, wash and play together. Tap Sleep for a nap.</li>
+							</ul>
+						}
+					/>
+				)
+			}
 			back={
 				<Link to="/play/$childId/games" params={{ childId }} className="orb glass" aria-label="Back to Games" title="Back to Games">
 					<ArrowLeft aria-hidden />
@@ -60,25 +95,9 @@ function Squishy() {
 					>
 						<Undo2 aria-hidden />
 					</button>
-					<button
-						type="button"
-						className="orb glass"
-						disabled={!controls}
-						aria-label={muted ? "Sound on" : "Sound off"}
-						title={muted ? "Sound on" : "Sound off"}
-						onClick={() => controls && setMuted(controls.toggleSound())}
-					>
-						{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-					</button>
-					<button
-						type="button"
-						className="orb glass"
-						disabled={!controls}
-						aria-label="Start over"
-						title="Start over"
-						onClick={() => controls?.reset()}
-					>
-						<RotateCcw aria-hidden />
+					<SoundOrb disabled={!controls} />
+					<button type="button" className="orb glass" disabled={!controls} aria-label="Pause" title="Pause" onClick={() => setMenu(true)}>
+						<Pause aria-hidden />
 					</button>
 				</>
 			}

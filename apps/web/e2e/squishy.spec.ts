@@ -36,8 +36,8 @@ test("Squishy Studio opens from Games, restores only its owner's creation and re
 	await page.screenshot({ path: `../../artifacts/squishy/${info.project.name}-studio.png` });
 	await page.getByRole("button", { name: "Sound off" }).click();
 	await page.getByRole("button", { name: "Sound on" }).click();
-	await page.getByRole("button", { name: "Start over" }).click();
-	await page.getByRole("button", { name: "Keep playing" }).click();
+	await button("Pause").click();
+	await button("Carry on").click();
 	if (info.project.name === "laptop") {
 		// Full gesture coverage lives in the isolated app. Here prove the shared route saves the actual result.
 		async function holdUntil(label: string) {
