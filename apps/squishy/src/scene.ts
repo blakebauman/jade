@@ -76,6 +76,9 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 	const pos = geo.attributes.position as T.BufferAttribute;
 	const base = pos.clone();
 	const slime = new T.Mesh(geo, gel);
+	// Draw the jelly before the transparent bath foam. Opaque eyes and
+	// accessories have already written depth, so the tint stays behind them.
+	slime.renderOrder = -1;
 	slime.frustumCulled = false;
 	character.add(slime);
 	// Cast once on contact against the last rendered mesh. UVs identify
@@ -147,6 +150,8 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 		slime.visible = true;
 		const amount = s.step === 0 ? s.progress : 1;
 		const pet = s.step === 7;
+		const radiusZ = pet ? 145 : 105;
+		gel.uniforms.radiusZ!.value = radiusZ;
 		const camera = pet ? perspective : ortho;
 		// Keep the extended fingers, toes and hat inside the stage during a long pull.
 		const dressed = pet && (s.arms || s.hat || s.legs);
@@ -264,7 +269,7 @@ export function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, insp
 			out.set(
 				cx + ct * lateral - st * vertical,
 				cy + ct * vertical + st * lateral,
-				(pet ? 145 : 105) * z * (wobble + wave - 0.45 * dent - 0.18 * drag),
+				radiusZ * z * (wobble + wave - 0.45 * dent - 0.18 * drag),
 			);
 		}
 		function anchor(x: number, y: number, out: T.Vector3) {
