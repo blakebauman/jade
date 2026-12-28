@@ -97,6 +97,27 @@ for (const [width, height] of [
 	await drag(7);
 	await page.waitForTimeout(900);
 	await snap("free");
+	// Sample before WebGL discards the frame. Ignore antialiased edges and
+	// check for a substantial translucent body as well as the solid face.
+	const coverage = await page.locator("canvas").evaluate(
+		(canvas) =>
+			new Promise((resolve) =>
+				requestAnimationFrame(() => {
+					const gl = canvas.getContext("webgl2");
+					const side = Math.floor(canvas.width * 0.5);
+					const pixels = new Uint8Array(side * side * 4);
+					gl.readPixels(Math.floor(canvas.width / 4), Math.floor(canvas.height / 4), side, side, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+					let jelly = 0,
+						solid = 0;
+					for (let i = 3; i < pixels.length; i += 4) {
+						if (pixels[i] > 120 && pixels[i] < 242) jelly++;
+						if (pixels[i] === 255) solid++;
+					}
+					resolve({ jelly: jelly / (side * side), solid: solid / (side * side) });
+				}),
+			),
+	);
+	assert(coverage.jelly > 0.15 && coverage.solid > 0.05, JSON.stringify(coverage));
 	console.log(
 		width,
 		"fps",
