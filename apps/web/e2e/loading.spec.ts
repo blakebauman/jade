@@ -77,3 +77,26 @@ test("with reduced motion the loading screen only fades", async ({ page }) => {
 	await expect(page.locator(".curtain")).toHaveCount(0, { timeout: 25_000 });
 	expect(await starts(page)).toEqual([]);
 });
+
+test("on a wide screen the loading picture is never stretched past what it can show sharply", async ({ page }, info) => {
+	test.skip(info.project.name !== "laptop", "sets its own wide screen");
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	const id = await setup(page);
+	// The biggest picture and the two smaller sizes.
+	for (const game of ["gobble", "havoc", "ridge"]) {
+		await page.goto(`/play/${id}/games/${game}`, { waitUntil: "commit" });
+		const shown = await page
+			.locator(".curtain-art")
+			.evaluate((el) => ({ width: (el as HTMLElement).offsetWidth, height: (el as HTMLElement).offsetHeight }));
+		const real = await page.evaluate(async (src) => {
+			const image = new Image();
+			image.src = src;
+			await image.decode();
+			return image.naturalWidth;
+		}, `/tiles/${game}.webp`);
+		expect(shown.width).toBeGreaterThan(300);
+		expect(shown.height).toBe(shown.width);
+		// At most 1.5 screen pixels to each of its own on a retina screen.
+		expect((shown.width * 2) / real).toBeLessThanOrEqual(1.51);
+	}
+});

@@ -2,15 +2,18 @@ import type { Look } from "@jade/core/roxy";
 import { RoxyFigure } from "#/components/roxy/RoxyFigure.tsx";
 import type { TileId } from "#/lib/wall.ts";
 
+/** How wide each game's biggest picture really is, in pixels. */
+export const artWidth = (id: TileId) => (id === "ridge" ? 600 : id === "havoc" || id === "squishy" ? 720 : 1024);
+/** The small picture. Ridgeline has only the one. */
+export const smallArt = (id: TileId) => (id === "ridge" ? "/tiles/ridge.webp" : `/tiles/${id}-512.webp`);
+
 /** A tile's picture, edge to edge. Roxy's is the kid's own character on her stage. */
 export function TileArt({ id, look, sizes = "20vw" }: { id: TileId; look?: Look; sizes?: string }) {
 	return (
 		<>
 			<img
-				src={id === "ridge" ? "/tiles/ridge.webp" : `/tiles/${id}-512.webp`}
-				srcSet={
-					id === "ridge" ? undefined : `/tiles/${id}-512.webp 512w, /tiles/${id}.webp ${id === "havoc" || id === "squishy" ? 720 : 1024}w`
-				}
+				src={smallArt(id)}
+				srcSet={id === "ridge" ? undefined : `${smallArt(id)} 512w, /tiles/${id}.webp ${artWidth(id)}w`}
 				sizes={sizes}
 				alt=""
 				decoding="async"
