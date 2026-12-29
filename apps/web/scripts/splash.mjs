@@ -1,4 +1,4 @@
-// iOS launch screens (apple-touch-startup-image): the Jade's World red tile on the Night shell, one PNG per
+// iOS launch screens (apple-touch-startup-image): the Jade's World robot J tile on the Night shell, one PNG per
 // iPhone and iPad screen in each orientation. iOS shows a blank page at launch without them, and picks the one whose
 // media query matches exactly, so every size is listed. Night only: the manifest's colours are Night's shell.
 // Writes public/splash/*.png and prints the <link> tags for index.html. Needs rsvg-convert (brew install librsvg) and

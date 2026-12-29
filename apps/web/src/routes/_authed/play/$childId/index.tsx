@@ -8,6 +8,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Clock, Flame, Settings2, Star, Target, Ticket, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BadgeIcon, badgeFace } from "#/components/BadgeIcon.tsx";
+import "#/components/play/shelves.css";
 import { Brand } from "#/components/Brand.tsx";
 import type { Tile } from "#/components/home/GameTile.tsx";
 import { GameWall } from "#/components/home/GameWall.tsx";
@@ -304,7 +305,7 @@ function Home() {
 			<h1 className="sr-only">{child.name}’s games</h1>
 
 			{/* Who's playing, and what they have to spend. */}
-			<header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+			<header className="play-banner grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
 				<Link
 					to="/play/$childId/profile"
 					params={params}
@@ -322,7 +323,7 @@ function Home() {
 					<ChevronRight className="size-5 shrink-0 text-page-muted" aria-hidden />
 				</Link>
 				<span className="max-md:hidden">
-					<Brand size={28} />
+					<Brand width={210} />
 				</span>
 				<div className="flex items-center justify-end gap-3 sm:gap-4">
 					{timeCosts && (
@@ -343,7 +344,7 @@ function Home() {
 					{play && (
 						<button
 							type="button"
-							className="key relative"
+							className="key quest-key relative"
 							onClick={() => quests.current?.showModal()}
 							aria-label={ready ? `Quests, ${ready} to collect` : undefined}
 						>
@@ -395,7 +396,7 @@ function Home() {
 					</Link>
 				)}
 				<span className="md:hidden">
-					<Brand size={18} />
+					<Brand width={136} />
 				</span>
 			</footer>
 

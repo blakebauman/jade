@@ -1,7 +1,7 @@
 import { DEFAULT_PIN_RELOCK_MINUTES } from "@jade/core";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { Gamepad2, Lock, Users } from "lucide-react";
+import { BookOpen, ContactRound, Gamepad2, House, Lock, Settings, ShieldCheck, Users } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
 import { Brand } from "#/components/Brand.tsx";
 import { InstallHint } from "#/components/InstallHint.tsx";
@@ -12,6 +12,7 @@ import { ApiError, api } from "#/lib/api.ts";
 import { isParentUnlocked, lockParent, unlockParent } from "#/lib/parentLock.ts";
 import { childrenQuery, parentQuery } from "#/lib/queries.ts";
 
+import "#/components/parent.css";
 export const Route = createFileRoute("/_authed/parent")({ component: ParentLayout });
 
 const PIN_ERRORS = {
@@ -168,12 +169,23 @@ function useParentUnlock(user: string, idleMs: number) {
 }
 
 const NAV = [
-	{ to: "/parent", label: "Lists", match: (path: string) => path === "/parent" || path.startsWith("/parent/lists") },
-	{ to: "/parent/kids", label: "Kids", match: (path: string) => path.startsWith("/parent/kids") || path.startsWith("/parent/progress") },
-	{ to: "/parent/friends", label: "Friends", match: (path: string) => path.startsWith("/parent/friends") },
-	{ to: "/parent/settings", label: "Settings", match: (path: string) => path.startsWith("/parent/settings") },
+	{ to: "/parent", label: "Home", icon: House, match: (path: string) => path === "/parent" },
+	{ to: "/parent", label: "Lists", icon: BookOpen, match: (path: string) => path.startsWith("/parent/lists") },
+	{
+		to: "/parent/kids",
+		label: "Kids",
+		icon: ContactRound,
+		match: (path: string) => path.startsWith("/parent/kids") || path.startsWith("/parent/progress"),
+	},
+	{ to: "/parent/friends", label: "Friends", icon: Users, match: (path: string) => path.startsWith("/parent/friends") },
+	{ to: "/parent/settings", label: "Settings", icon: Settings, match: (path: string) => path.startsWith("/parent/settings") },
 ] as const;
-const ADMIN_NAV = { to: "/parent/admin", label: "Admin", match: (path: string) => path.startsWith("/parent/admin") } as const;
+const ADMIN_NAV = {
+	to: "/parent/admin",
+	label: "Admin",
+	icon: ShieldCheck,
+	match: (path: string) => path.startsWith("/parent/admin"),
+} as const;
 
 /** True once `ms` has passed, so a quick load shows nothing rather than a flash of the loading board. */
 function useAfter(ms: number) {
@@ -197,6 +209,7 @@ function ParentLayout() {
 	}, [parent?.hasPin, impersonating, unlock]);
 	const navigate = useNavigate();
 	const path = useLocation({ select: (l) => l.pathname.replace(/\/$/, "") });
+	const listsOpen = useLocation({ select: (l) => l.hash === "this-week" && l.pathname.replace(/\/$/, "") === "/parent" });
 	const slow = useAfter(600);
 	const out = useWayOut();
 
@@ -213,35 +226,29 @@ function ParentLayout() {
 		);
 	return (
 		<div className="mx-auto min-h-dvh max-w-6xl px-safe-5 pt-safe-0 pb-safe-16 md:px-safe-10">
-			<header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-5 md:py-6">
-				{/* The brand is a mark, not a second way out: the key at the end is the one exit. */}
-				<Brand size={22} />
-				<nav
-					className={`order-last grid w-full ${nav.length === 4 ? "grid-cols-4" : "grid-cols-3"} gap-2 sm:order-none sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center`}
-					aria-label="Parent"
-				>
+			<header className="parent-bar">
+				<Brand width={184} />
+				<nav aria-label="Parent">
 					{nav.map((n) => {
-						const current = n.match(path);
+						const current = listsOpen ? n.label === "Lists" : n.match(path);
 						return (
 							<Link
-								key={n.to}
+								key={n.label}
 								to={n.to}
-								className="key max-sm:px-2"
-								data-variant="felt"
-								data-pressed={current || undefined}
+								hash={n.label === "Lists" ? "this-week" : undefined}
+								activeOptions={{ exact: true, includeHash: true }}
 								aria-current={current ? "page" : undefined}
+								data-current={current || undefined}
 							>
-								{n.label}
+								<n.icon aria-hidden size={19} /> {n.label}
 							</Link>
 						);
 					})}
 				</nav>
-				{/* The way out of the parent area, set apart from the section keys it could be mistaken for. Where it can't share
-				    the brand's row it goes after the sections, so a phone reads where you are before the way out. With a PIN,
-				    leaving locks the area, and the key says so: a lock on its mark, and in its name. */}
+
 				<Link
 					to="/profiles"
-					className="key max-[22.25rem]:order-last sm:ml-3"
+					className="parent-exit"
 					aria-label={parent?.hasPin ? `${out.label}${out.label.endsWith("?") ? "" : "."} Locks the parent area` : undefined}
 				>
 					<span className="relative inline-flex">

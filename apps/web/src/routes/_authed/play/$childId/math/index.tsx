@@ -1,9 +1,9 @@
 import { MATH_TOPICS, type MathTopic, TOPIC_LABEL, TOPIC_SKILLS } from "@jade/core/math";
-import { KidTile } from "@jade/ui/components/kid-tile";
 import { Pips } from "@jade/ui/components/tile";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BookOpenText, Brain, ChartPie, Play, RotateCcw, X as Times } from "lucide-react";
+import { BookOpenText, Brain, ChartPie, Play, RotateCcw, X as Times } from "lucide-react";
+import { PracticeHeader } from "#/components/play/PracticeHeader.tsx";
 import { useChild } from "#/lib/child.ts";
 import { progressQuery } from "#/lib/queries.ts";
 import { speaker } from "#/lib/speaker.ts";
@@ -29,21 +29,11 @@ function MathHome() {
 	const due = progress?.math.factsDue ?? [];
 
 	return (
-		<main className="mx-auto min-h-dvh max-w-5xl px-safe-5 py-safe-6 md:px-safe-10">
-			<header className="flex flex-wrap items-center justify-between gap-4">
-				<div className="flex items-center gap-3">
-					<Link to="/play/$childId" params={{ childId: child.id }} className="key" data-variant="felt">
-						<ArrowLeft className="size-5" aria-hidden /> Home
-					</Link>
-					<KidTile name={child.name} avatar={child.avatar} size={48} />
-					<span className="font-display text-2xl font-medium">{child.name}</span>
-				</div>
-			</header>
-
-			<h1 className="sr-only">Math</h1>
+		<main className="practice-home mx-auto min-h-dvh max-w-5xl px-safe-5 py-safe-5 md:px-safe-10">
+			<PracticeHeader subject="Math" />
 
 			{due.length > 0 && (
-				<section className="sticker mt-10 flex flex-wrap items-center justify-between gap-5 p-6" data-place="math">
+				<section className="practice-review sticker mt-6 flex flex-wrap items-center justify-between gap-5 p-6" data-place="math">
 					<div className="flex items-center gap-5">
 						<div className="flex -space-x-2" aria-hidden>
 							{due.slice(0, 3).map((k, i) => (
@@ -74,37 +64,42 @@ function MathHome() {
 				</section>
 			)}
 
-			<section className="mt-12 space-y-5">
-				<h2 className="text-3xl font-semibold">Math: pick a topic</h2>
-				<ul className="grid gap-5">
+			<section className="mt-7">
+				<h2 className="text-2xl font-semibold">
+					<span className="sr-only">Math: </span>Pick a topic
+				</h2>
+				<ul className="math-topics">
 					{topics.map((t) => {
 						const Icon = TOPIC_ICON[t];
 						const level = Math.min(...TOPIC_SKILLS[t].map((s) => levels[s] ?? 1));
 						return (
-							<li key={t} className="sticker flex flex-wrap items-center justify-between gap-4 p-4 md:px-6" data-place="math">
-								<div className="flex min-w-[13rem] flex-1 items-center gap-4">
-									<span className="vinyl-disc size-13" aria-hidden>
-										<Icon className="relative size-6" strokeWidth={2.4} />
-									</span>
-									<div className="min-w-0">
-										<div className="flex items-center gap-x-3">
-											<h3 className="font-display text-xl font-medium">{TOPIC_LABEL[t]}</h3>
-											<span aria-hidden className="inline-flex">
-												<Pips box={level} />
-											</span>
-											<span className="sr-only">Level {level} of 5</span>
-										</div>
-										<p className="text-sm text-page-muted">{TOPIC_HINT[t]}</p>
-									</div>
-								</div>
+							<li key={t}>
 								<Link
 									to="/play/$childId/math/$topic"
 									params={{ childId: child.id, topic: t }}
 									onClick={() => speaker.unlock()}
-									className="key ml-auto shrink-0 sm:min-w-[7rem]"
-									data-variant="go"
+									aria-label={`Play ${TOPIC_LABEL[t]}`}
+									aria-describedby={`topic-${t}`}
 								>
-									<Play className="size-5" aria-hidden /> Play
+									<span className="topic-icon" aria-hidden>
+										<Icon strokeWidth={2.5} />
+									</span>
+									<div className="topic-info min-w-0">
+										<h3 className="font-display text-xl font-semibold">{TOPIC_LABEL[t]}</h3>
+										<div id={`topic-${t}`} className="topic-details text-sm text-page-muted">
+											<p>{TOPIC_HINT[t]}</p>
+											<div className="topic-level">
+												<span aria-hidden className="inline-flex">
+													<Pips box={level} />
+												</span>
+												Level {level}
+												<span className="sr-only"> of 5</span>
+											</div>
+										</div>
+									</div>
+									<span className="topic-play" aria-hidden>
+										<Play className="size-4 fill-current" /> <span>Play</span>
+									</span>
 								</Link>
 							</li>
 						);

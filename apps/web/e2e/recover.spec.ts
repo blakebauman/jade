@@ -9,7 +9,7 @@ async function missing(context: BrowserContext, file: RegExp, times: number) {
 	return seen;
 }
 
-const FRONT = "A game center of their own.";
+const FRONT = "A world to play in. Room to grow.";
 
 test.describe("without a service worker", () => {
 	test.use({ serviceWorkers: "block" });

@@ -59,3 +59,21 @@ test("math levels are nudged from the kid's editor, with an example of each leve
 	await page.getByRole("link", { name: "Change in Kids" }).click();
 	await expect(page.getByRole("button", { name: "Make Times tables easier" })).toBeEnabled();
 });
+
+test("family overview opens the right child’s progress and play settings", async ({ page }) => {
+	const { theo } = await family(page);
+	await page.goto("/parent");
+	const nav = page.getByRole("navigation", { name: "Parent" });
+	await expect(page.getByRole("heading", { name: "Family overview" })).toBeVisible();
+	await expect(nav.locator('[aria-current="page"]')).toHaveText("Home");
+	await expect(page.getByText("Words mastered", { exact: true })).toHaveCount(2);
+	await nav.getByRole("link", { name: "Lists" }).click();
+	await expect(page.getByRole("heading", { name: "This week" })).toBeInViewport();
+	await expect(nav.locator('[aria-current="page"]')).toHaveText("Lists");
+	await page.getByRole("link", { name: "Theo’s progress" }).click();
+	await expect(page).toHaveURL(new RegExp(`/parent/progress/${theo}`));
+	await nav.getByRole("link", { name: "Home" }).click();
+	await page.getByRole("link", { name: "Theo’s play settings" }).click();
+	await expect(page.getByRole("button", { name: "Edit Theo" })).toHaveAttribute("aria-expanded", "true");
+	await expect(page.getByRole("heading", { name: "Learn and Play" })).toBeInViewport();
+});

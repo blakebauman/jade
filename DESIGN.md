@@ -92,12 +92,6 @@ typography:
     fontSize: "1.05rem"
     fontWeight: 600
     lineHeight: 1.25
-  wordmark:
-    fontFamily: "Fredoka Variable, Fredoka, ui-rounded, system-ui, sans-serif"
-    fontSize: "18px to 36px"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "0.005em"
   tile:
     fontFamily: "var(--tile-face, Fredoka Variable), ui-rounded, system-ui, sans-serif"
     fontSize: "0.56em of tile edge"
@@ -166,9 +160,6 @@ components:
     rounded: "{rounded.pill}"
     height: "1.4rem"
     padding: "0 0.3rem"
-  brand-sticker:
-    textColor: "{colors.brand}"
-    typography: "{typography.wordmark}"
   key:
     backgroundColor: "{colors.page-raised}"
     textColor: "{colors.page-ink}"
@@ -275,7 +266,7 @@ components:
 
 **Creative North Star: "The Wall of Toy Boxes"**
 
-Jade's World is a games portal laid out as a wall of toy boxes. The kid arrives and every game is already in sight (Havoc Lab, Roxy, Roxy's town, Gobble Town, Jelly Blocks, Campfire Woods, Phoenix DJ Party, Squishy Studio), each a glossy 3D toy scene with the game's own moulded lettering across its foot. The one played last is first and twice the size. Below the wall, a Learn row holds Spelling, Math and Code in a fixed order, each with what's waiting written under it, and the badges beside them. Nothing is lit until the kid points at it or reaches it with the keyboard: then it wears a select-blue ring. One brand red owns the wordmark sticker, the counts and the progress bars. Nothing else is on the shell. There is no texture, no paper and no decoration.
+Jade's World is a games portal laid out as a wall of toy boxes. The kid arrives and every game is already in sight (Havoc Lab, Roxy, Roxy's town, Gobble Town, Jelly Blocks, Campfire Woods, Phoenix DJ Party, Squishy Studio), each a glossy 3D toy scene with the game's own moulded lettering across its foot. The one played last is first and twice the size. Below the wall, a Learn row holds Spelling, Math and Code in a fixed order, each with what's waiting written under it, and the badges beside them. Nothing is lit until the kid points at it or reaches it with the keyboard: then it wears a select-blue ring. One brand red owns the counts and the progress bars. Nothing else is on the shell. There is no texture, no paper and no decoration.
 
 The shell has two lights and one set of token names. **Night** (the CSS default) is neutral charcoal, lit a touch from above. **Day** is a pale cool grey, a touch brighter at the top. The parent picks Auto, Day or Night in Settings, and Auto follows the device live. The tiles carry the colour: one big toy-like subject from the game on a saturated ground, edge to edge, the same in both lights. Rounds are where the quiet craft lives: maple letter tiles judged by four law colours, unchanged from before the portal. Game screens are unchanged too: the scene fills the window, always daylit, with small glass chrome in the corners. What a kid earns keeps its material: badges are stickers, stars and streak are silver foil, tickets are berry stubs.
 
@@ -286,7 +277,7 @@ Scale is big and everything is in reach. On a laptop the whole wall fits above t
 - A wall of square tiles in whole rows, every game at once, the one played last first and double size. Each is filled edge to edge with a glossy toy picture and carries its own 3D logo, so no caption is needed.
 - A Learn row under it: Spelling, Math and Code, always in that order, each with one line of what's waiting, and a badge case beside them.
 - A select-blue ring (0.28rem, 0.2rem off the corners) and a 1.025 spring only on what is under the pointer or the keyboard. At rest no tile is marked.
-- One brand red for the wordmark sticker, the counts and the progress bars.
+- One brand red for the counts and the progress bars.
 - A short top bar: who's playing, the wordmark, tickets and Quests.
 - "Who's playing?": each kid a big round vinyl sticker that takes the same select ring.
 - Maple tiles and the four law colours inside rounds. Outside them, maple appears only in the pictures on the Spelling and Math tiles and the sign-in demo row.
@@ -306,7 +297,7 @@ Night values are the unsuffixed keys and the CSS default. The Day values (`-day`
 - **Shell Pit** (page-pit / page-pit-day): where a tile goes. Empty squares, fields and the disabled Check recess.
 
 ### Secondary (brand and select)
-- **Brand Red** (brand): the wordmark sticker's letters, the app icon and launch-screen tile, the round count on a tile's corner (with a white 0.16rem ring), the count of quests to collect on the Quests key, the progress bar along a waiting round's tile, and the filling strip of a star goal while games are shut. White on it is 4.9:1. The same in both lights.
+- **Brand Red** (brand): the round count on a tile's corner (with a white 0.16rem ring), the count of quests to collect on the Quests key, the progress bar along a waiting round's tile, and the filling strip of a star goal while games are shut. White on it is 4.9:1. The same in both lights.
 - **Select Blue** (select / select-day): the ring on whatever is under the pointer or the keyboard: a tile, the badge case, a quest card, a kid on "Who's playing?", a wardrobe tile. Read it as `--tone-ring`, never the raw blue: Night uses select itself (5.31:1 on the shell) and Day darkens it to select-day (4.69:1), because the raw blue is only 2.6:1 on the pale shell.
 - **Action White** (action-white, shaded to #e9ecf1) with **Action Ink** (action-ink): the round corner discs on a tile (a quest, a lock) and their glyphs, and the numerals on red counts. They are fixed in both lights, because they sit on art.
 
@@ -334,7 +325,7 @@ Night values are the unsuffixed keys and the CSS default. The Day values (`-day`
 ### Named Rules
 **The One Light Rule.** Select blue marks only the thing under the pointer or the keyboard, always as a ring read from `--tone-ring`. At rest no tile is lit, and nothing on the wall is marked as chosen. Blue is never decoration, a link colour or a fill.
 
-**The One Red Rule.** Brand red is the wordmark sticker, a count of what's waiting, and how far something has come. It never marks an error and never appears in a round or on a tile's letters, so it can't be read beside coral as "wrong".
+**The One Red Rule.** Brand red shows waiting counts and progress. It never marks an error and never appears in a round or on a tile's letters, so it can't be read beside coral as "wrong".
 
 **The One Law Rule.** Each law colour means one thing everywhere: marigold is right, coral is a wrong letter, sky is a missing letter, stone is an extra letter. Test: if you can't finish "this colour here means ___" with its law, the colour is wrong.
 
@@ -377,10 +368,10 @@ Night values are the unsuffixed keys and the CSS default. The Day values (`-day`
 ## Layout
 
 **The home (`/play/$childId`).** One column at the top of the page, at most 92rem wide and centred, that scrolls. Inline padding is 1rem, rising to 2.5rem from md; 1rem above and 1.5rem below; each side takes the safe inset where that's larger. The parts are `clamp(1rem, 2vw, 1.6rem)` apart.
-- **Top bar:** the kid's sticker (44px) and name on the left; the wordmark (28px) in the centre from md; on the right, in this order, a key with a clock and the minutes left (only when time costs stars), the tickets as a big numeral beside a berry Ticket (not while games are Free), and the Quests key. On a phone with the timer showing, the Quests key keeps its mark only.
+- **Top bar:** the kid's sticker (44px) and name on the left; the 210px Pixel Drop wordmark in the centre from md; on the right, in this order, a key with a clock and the minutes left (only when time costs stars), the tickets as a big numeral beside a berry Ticket (not while games are Free), and the Quests key. On a phone with the timer showing, the Quests key keeps its mark only.
 - **The wall:** every game, described below.
 - **Learn:** Spelling, Math and Code with the badge case beside them.
-- **Footer:** one key on the left, "Who's playing?" for a family with several kids or "Parents" for a family with one, and under md the wordmark (18px) on the right.
+- **Footer:** one key on the left, "Who's playing?" for a family with several kids or "Parents" for a family with one, and under md the 136px wordmark on the right.
 
 **The wall.** A grid of equal square cells with a `clamp(0.7rem, 1.2vw, 1.15rem)` gap. `wallLayout` places the games in order and always fills whole rows: the first one, two or three take a double tile (two cells by two), as few as make the rows come out even, or none when only equal tiles do. It tries these column counts, best first: 5, 4, 6, 7 on a laptop or anything on its side; 4, 3, 5 on an upright tablet; 2 on a phone (40rem and under). All three layouts are worked out at once and the stylesheet picks one, so nothing is measured. With today's seven games that is five columns and two rows (one double, six singles) on a laptop and an upright tablet, and two columns on a phone with the double tile across the top.
 
@@ -392,15 +383,17 @@ Night values are the unsuffixed keys and the CSS default. The Day values (`-day`
 
 **Arrow keys.** Every tile is an ordinary tab stop. On top of that the arrows move between tiles as they lie on the page, wall and Learn alike: sideways only along the same row, up and down to the nearest tile that way, and an edge is an edge. Home and End go to the first and last tile. With nothing focused, left or right picks the first tile, and up and down still scroll. The keys do nothing while a sheet is open or the focus is on something other than a tile. Enter or Space opens the focused tile. The badge case is not one of the tiles: Tab reaches it.
 
-**Sign-in page (`/`).** A two-column grid (1.2fr and 1fr from md, max 72rem). Left: the wordmark at 36px (with a Sign in key beside it on a phone), the display headline, a muted lede, then the demo wall. Right: the account patch. Below, across both columns: three columns for The games, Spelling (with the maple demo row "necessary" and its one coral tile explained) and Math, then one muted line for parents. The **demo wall** is five real tiles in two whole rows of four columns at every width: Havoc Lab double size, then Roxy's town, Gobble Town, Campfire Woods and Jelly Blocks, 0.625rem apart (0.875rem from md). It is a picture: hidden from readers, not pressable, no ring and no marks.
+**Public homepage (`/`).** The Pixel Drop wordmark sits over a full-screen illustrated valley. The scene uses landscape and portrait WebPs in `public/landing/`, generated from the game tile artwork. A dark foreground keeps the headline and actions legible. Join uses the logo’s lime and Sign in uses ivory. Each opens a native parent account dialog. Games, Learn and For parents link to the game shelf, practice samples and parent questions. These sections and the dialog follow Day and Night. Green and grape keycaps flank the title. The practice samples use the round components and keep answers in local component state.
 
-**Kid picker ("Who's playing?").** The wordmark (26px) and a Parents key on top. Then the centred headline over each kid as a 136px round vinyl sticker with their name below in Fredoka 500 at 1.5rem, wrapping and centred, 2rem apart (3rem from md). Hovering or focusing a kid gives their sticker the select ring and scales it to 1.04.
+**Kid picker ("Who's playing?").** The homepage valley fades into the Day or Night shell, with the Pixel Drop wordmark above the characters and Parents at top right. The centred prompt sits above round vinyl stickers with names below. The stickers shrink on short screens and phones so two players fit side by side. Hover or keyboard focus gives the sticker the select ring and scales it to 1.04. Single-child families go straight to their games.
 
 **One kid, no picker.** A family with one kid never sees the picker: it sends them straight to that kid's home. The home's footer then carries the Parents key instead of "Who's playing?", and the parent area's way out says "Back to games".
 
 **Rounds (unchanged).** A single centred column (max 64rem for rounds, 56rem for results) on the plain shell. The spelling round runs top to bottom: rail, Say-it disc, bee-question rack, spoken plaque, answer row with Check, then pips. The math round runs rail, Say-it, story plaque, problem row, feedback, keypad. Round screens size to `var(--vvh, 100dvh)`, so the answer row stays above the iPad keyboard. `compact` (keyboard up, or under 480px tall) tightens both rounds.
 
 **Row fit.** Tile rows never wrap. `fitTile(width, count, max)` picks the edge as `floor(width / (n + 0.1(n - 1)))`, capped at 88px (84px for the problem row, 80px for reveal, 72px for the bank, 40px for the sign-in demo row), with a gap of 10% of the edge (at least 3px).
+
+**Practice pickers.** Spelling and Math share the reading robot banner and player header. On phones the foil progress strip moves below the picture. The suggested spelling mode uses the lime key. Each Math topic is one link with a purple symbol, five level pips and a lime Play control.
 
 **Inner screens.** The Spelling home, Math topic picker, results and parent area stay single centred columns on the shell (parent area max 72rem), using keys, patches, subject stickers and word labels. In a kid's play settings the limits (practice first, time that costs stars) are put away behind one "Limits" row with a chevron and a line saying whether they're on. It opens from the start when one is.
 
@@ -433,7 +426,7 @@ Depth is soft and low. The shell is flat, with one gradient of light from the to
 
 Corners are soft. Game tiles are squares with `clamp(1.1rem, 1.7vw, 1.6rem)` corners, clipping their art, and the badge case has 1.4rem corners. Keys are 0.85rem, fields 0.8rem, patches 1.25rem and sheets 1.75rem. Letter tiles and squares use an 18% radius at every size. Kid stickers, tile counts, corner discs, fact pills, progress bars, foil chips and glass orbs are full rounds. The select ring is an outline standing off what it marks, so it follows the corner rather than hugging it: 0.28rem wide and 0.2rem off a tile, 0.25rem and 0.2rem on the badge case, 0.3rem and 0.4rem on a kid sticker, 0.2rem and 0.2rem on a quest card.
 
-Tilt survives only on the wordmark, Roxy's live lettering and earned stickers: the wordmark and the live lettering sit at -3deg, badge stickers in the sheet cycle through -5, 4, -3, 6, -4, 3, -6, 4deg by position, and finished quest stickers, being full-width rows, sit at only -0.6, 0.5 and -0.4deg. Game tiles are square to the screen. In Tiles mode the bank's tiles are scattered at -4 to +4deg, deterministically.
+Roxy's live letters sit at -3deg, badge stickers in the sheet cycle through -5, 4, -3, 6, -4, 3, -6, 4deg by position, and finished quest stickers, being full-width rows, sit at only -0.6, 0.5 and -0.4deg. Game tiles are square to the screen. In Tiles mode the bank's tiles are scattered at -4 to +4deg, deterministically.
 
 ## Components
 
@@ -464,7 +457,7 @@ A native `<dialog>` in the shell's light: Raised Shell, a 1.75rem radius, up to 
 - **More time:** minutes left today in words, what stars buy, then the buy key.
 
 ### Wordmark (`Brand`)
-"jade's world" as a die-cut vinyl sticker (`.brand-sticker`), the kind a kid sticks on a laptop. The letters are brand-red Fredoka 700 at 0.005em, inside one white cut line drawn by an SVG filter in `Brand`: the letters' shape grown by 0.12em (`feMorphology` dilate, worked out from the `size` prop in pixels), rounded off and filled white. It is a filter, not a text stroke, because Fredoka's outlines overlap and a stroke leaves specks of shell where they cross. The sticker is turned -3deg and casts the brand sticker shadow. The j is dotless, and a red five-point star (0.36em) dots it, inside the same cut line, as on the app icon. Red on the white line is 4.9:1. It is fixed in both lights. It belongs with the earned stickers' material, not the shell's.
+The glossy lime and ivory title brings four games into the lettering. Havoc Lab’s robot holds the J, Ridgeline’s rider balances on the A, Campfire Woods sits above the W and cubes fall from the ivory O into Gobble Town’s pink hole. Both themes use the same transparent WebP. The image shrinks beside navigation and carries the accessible name Jade's World.
 
 ### Buttons (the key)
 One class, `.key`, with variants in `data-variant`.
@@ -498,7 +491,9 @@ A round white vinyl disc with the kid's initial at 0.52 of its size, and their c
 Recessed into Shell Pit, with Shell Ink text, a 1px Shell Seam border, 0.8rem corners and at least 3rem tall, at 16px or more so iOS doesn't zoom. Selects draw a muted chevron (one per light). Focus is the global ink outline at a 1px offset. Spelling fields turn off autocorrect, autocapitalize and spellcheck.
 
 ### Navigation
-The parent header puts the wordmark (22px) on the left and the section keys on the right (Lists, Kids, Friends, Settings, and Admin for an admin; the current one pressed), then the way out, "Who’s playing?" with a lucide `Users` mark: the same words as the kid side’s own key to that screen, so the door has one name from both sides. For a family with one kid it is "Back to games" with a `Gamepad2` mark, since there is no picker to go to. With a PIN set, leaving locks the area, so the key carries a small lucide `Lock` on its mark and is named "Who’s playing? Locks the parent area". On a phone the section keys are an even grid under the brand; where the way out can’t share the brand’s row (under 22.25rem) it goes after them. The PIN gate’s way out is the same raised key, beside Sign out. Errors are a Shell Shadow bubble with a lucide alert mark, never coral or red.
+The parent header pairs the 184px wordmark with Home, Lists, Kids, Friends, Settings and an admin-only Admin link. The active section uses an ink pill. On small screens the icons sit above the labels. The exit locks the parent area and reads Back to games for a single-child family or Who’s playing? for other families.
+
+**Family overview (`/parent`).** The reading robot illustration in `public/landing/reading.webp` adapts the homepage valley. Add a child leads until a profile exists, then New list takes the lime action. Your family shows lifetime practice totals and links to each child’s progress and play settings. This week holds spelling lists and the past lists control. Lists jumps directly there. Grade packs expand below, with the family’s grades first.
 
 ### Game screens
 - **Finish:** a thing shines only if the real one would. Plastic, metal, glass, water, jelly, shoes and jewellery are glossy, with small crisp highlights from the upper left; wood has a soft sheen; leaves, stone, soil, cloth, fur, walls and ground are matt. Campfire Woods is matt but for its water and glass. Edges are rounded and colour stays saturated. `@jade/gloss` holds it.
@@ -528,8 +523,8 @@ Every shipping raster and its source:
 - **Tile pictures** (`apps/web/public/tiles/{havoc,roxy,gobble,jelly,town,woods,phoenix,spelling,math,code}.webp`, each with a `-512.webp`): generated images, 1024×1024 and 512×512 WebP (havoc is 720×720 at the larger size), committed 2026-12-28. The prompt for each is in `apps/web/src/components/home/tiles-prompts.tsv`. Most were also given a capture of the real game or round to keep its subject true (roxy, a bare stage, was not); havoc is the earlier illustration based on the lab bot's helmet, re-encoded. They replaced captures from the games.
 - **Tile logos** (`{havoc,gobble,jelly,woods,phoenix,spelling,math,code}-logo.webp`): generated lettering on a transparent ground, 860px wide, prompts in the same file.
 - **Roxy's tiles:** `roxy.webp` is an empty stage. The character on it is the kid's live SVG look (`RoxyFigure`, viewBox `10 14 380 380`, without its background), and both tiles' lettering is live SVG text (`LiveLogo`).
-- **Icons** (`apps/web/public/favicon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`): authored in `apps/web/scripts/icon-mark.mjs`, the wordmark's j and its star as one die-cut sticker (red ink stroke 72 inside a white cut 140; the favicon is heavier at 84/156 with a larger star), turned -8deg with a soft shadow under it, on a rounded square a shade under brand red (gradient #bf2a25 → #8f1814), so the brand-red j reads as a letter, not a white outline. They are rendered by `apps/web/scripts/icons.sh` with rsvg-convert. The favicon draws a larger star, the maskable icon scales the mark to 0.76 to stay inside the 80% circle, and the touch icon is full bleed on #a8201c.
-- **Launch screens** (`public/splash/*.png`): from `apps/web/scripts/splash.mjs`, the red tile at 30% of the short side on the Night shell gradient (#28292c → #212224 → #18191b). They are rendered with rsvg-convert and quantised to 256 colours, undithered, with ImageMagick.
+- **Title and icons** use artwork generated from the four games’ shelf tiles. The Pixel Drop artwork in `docs/brand/variations/pixels.webp` ships as a 1080 × 360 WebP at `apps/web/public/jades-world.webp`. Its companion robot J lives in `apps/web/scripts/brand/robot-j.webp`. Run `sh scripts/icons.sh` in `apps/web` to regenerate the favicon and PNG icons.
+- **Launch screens** (`public/splash/*.png`): from `scripts/splash.mjs`, the robot J tile at 30% of the short side on the Night shell gradient (#28292c → #212224 → #18191b). They are rendered with rsvg-convert and quantised to 256 colours, undithered, with ImageMagick.
 - **Textures:** maple grain is authored SVG `feTurbulence` in `index.css`. Town props and pets are generated 3D models documented in `docs/games/roxy.md`, not shell rasters.
 
 ## Do's and Don'ts
@@ -539,7 +534,7 @@ Every shipping raster and its source:
 - **Do** fill a tile edge to edge with a toy-style picture of something really in its game, under the game's own logo, and record its prompt.
 - **Do** keep the wall in whole rows, with every game in sight and no sideways scrolling.
 - **Do** set a name a kid can change as live lettering, sized to fit, never as a picture.
-- **Do** use brand red only for the wordmark sticker, counts and progress.
+- **Do** use brand red only for counts and progress.
 - **Do** put feedback colour only on tile edges, underlines and corner marks. Test: with the law colours desaturated, every judged tile still shows its mark and its aria-label names the law.
 - **Do** keep maple to rounds, the pictures on the Spelling and Math tiles, and the sign-in demo row. Those are hidden from readers, and their letters are never pressed.
 - **Do** print stars, streak and milestone badges on silver foil, and other earned badges as subject-hue stickers.

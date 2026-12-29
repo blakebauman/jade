@@ -1,83 +1,166 @@
-import { DEFAULT_NAME } from "@jade/core/roxy";
-import { Tile } from "@jade/ui/components/tile";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { ArrowRight, ChevronDown, Gamepad2, LogIn, X } from "lucide-react";
+import { type FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { Brand } from "#/components/Brand.tsx";
-import { TileLogo } from "#/components/home/GameLogo.tsx";
-import { TileArt } from "#/components/home/TileArt.tsx";
-import { fitTile } from "#/components/round/AnswerRow.tsx";
 import { authClient, signIn, signUp } from "#/lib/auth.ts";
 import { rememberedUser } from "#/lib/device.ts";
-import { useElementWidth } from "#/lib/hooks.ts";
 import { flushPending } from "#/lib/offline.ts";
-import type { GameId } from "#/lib/wall.ts";
+
+import "#/components/landing.css";
 
 export const Route = createFileRoute("/")({
-	validateSearch: z.object({ next: z.string().optional() }),
+	validateSearch: z.object({ next: z.string().optional(), preview: z.literal(true).optional().catch(undefined) }),
 	beforeLoad: async ({ search }) => {
+		// Let a developer inspect the public screen without signing out of a test family.
+		if (import.meta.env.DEV && search.preview) return;
 		const to = search.next ?? "/profiles";
 		// The installed app opens here; with no connection, a family already signed in on this device goes straight in.
 		if (!navigator.onLine && rememberedUser()) throw redirect({ to });
+		// A stalled session lookup must not strand visitors on the loading screen.
+		const signal = AbortSignal.timeout(3000);
 		let data: unknown;
 		try {
-			({ data } = await authClient.getSession());
-		} catch (err) {
-			if (rememberedUser()) throw redirect({ to });
-			throw err;
+			({ data } = await authClient.getSession({ fetchOptions: { signal } }));
+		} catch {
+			if (!signal.aborted && rememberedUser()) throw redirect({ to });
+			return;
 		}
 		if (data) throw redirect({ to });
 	},
 	component: Landing,
 });
 
-/** A demo row that spells itself: shows the mechanism before any words are read. */
-function DemoRow() {
-	const word = "necessary";
-	const laws = ["right", "right", "wrong", "right", "right", "right", "right", "right", "right"] as const;
-	const [ref, width] = useElementWidth<HTMLDivElement>();
-	const { size, gap } = fitTile(width, word.length, 40);
+const games = [
+	["havoc", "Havoc Lab", "Build a wild machine, launch a robot and set off a chain reaction."],
+	["ridge", "Ridgeline", "Race down a mountain trail, hop over logs and land a 360."],
+	["squishy", "Squishy Studio", "Make a squishy, dress it up and take care of it."],
+	["woods", "Campfire Woods", "Build an island with family and friends. Keep the fire going and bring lost animals home."],
+	["gobble", "Gobble Town", "Start as a tiny hole. Gobble up flowers, cars and eventually whole houses."],
+	["town", "Roxy’s town", "Dress Roxy, decorate a home and hunt for hidden treasures around town."],
+	["phoenix", "Phoenix DJ Party", "Mix your own beats and light up the dance floor."],
+	["jelly", "Jelly Blocks", "Turn and drop wobbly blocks to fill a row and watch it pop."],
+] as const;
+
+type Mode = "signin" | "signup";
+
+function GameShelf({ join }: { join: () => void }) {
+	const [selected, setSelected] = useState<(typeof games)[number]>(games[0]);
 	return (
-		<div ref={ref} className="flex w-full max-w-[34rem]" style={{ gap }} aria-hidden>
-			{[...word].map((c, i) => (
-				<Tile
-					key={`${c}-${i}`}
-					letter={i === 2 ? "s" : c}
-					law={laws[i]}
-					size={size}
-					grain={i % 4}
-					className="animate-tile-drop"
-					style={{ animationDelay: `${i * 70}ms` }}
-				/>
-			))}
-		</div>
+		<section id="games" aria-labelledby="games-title" className="landing-content">
+			<h2 id="games-title">Explore the games</h2>
+			<div className="game-selection">
+				{games.map((game) => {
+					const [id, name] = game;
+					return (
+						<button key={id} type="button" aria-pressed={selected === game} aria-label={name} onClick={() => setSelected(game)}>
+							<img src={`/tiles/${id}.webp`} loading="lazy" width="240" height="240" alt="" />
+						</button>
+					);
+				})}
+			</div>
+			<div className="flex flex-wrap items-center justify-between gap-4">
+				<div aria-live="polite" aria-atomic="true" className="max-w-[56ch]">
+					<h3 className="mb-1 text-2xl font-semibold">{selected[1]}</h3>
+					<p className="text-page-muted">{selected[2]}</p>
+				</div>
+				<button type="button" className="key" data-variant="go" aria-haspopup="dialog" onClick={join}>
+					Join to play <ArrowRight aria-hidden size={20} />
+				</button>
+			</div>
+		</section>
 	);
 }
 
-/** Some of the wall as a kid sees it, one game double size, in two whole rows. */
-const DEMO: GameId[] = ["havoc", "town", "gobble", "woods", "jelly"];
+// Keep the public sign-in path independent of the practice components.
+const Practice = lazy(async () => {
+	try {
+		const { LearnPreview } = await import("#/components/LearnPreview.tsx");
+		return { default: LearnPreview };
+	} catch {
+		return { default: () => <p role="status">Practice couldn’t load. Reload the page to try again.</p> };
+	}
+});
 
-function DemoWall() {
+function LearnSection() {
+	const section = useRef<HTMLElement>(null);
+	const [ready, setReady] = useState(false);
+	useEffect(() => {
+		if (!section.current || !("IntersectionObserver" in window)) {
+			setReady(true);
+			return;
+		}
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry?.isIntersecting) {
+					setReady(true);
+					observer.disconnect();
+				}
+			},
+			{ rootMargin: "200px" },
+		);
+		observer.observe(section.current);
+		return () => observer.disconnect();
+	}, []);
 	return (
-		<ul className="grid grid-cols-4 gap-2.5 md:gap-3.5" aria-hidden>
-			{DEMO.map((id, i) => (
-				<li key={id} className={i === 0 ? "col-span-2 row-span-2" : ""}>
-					<span className="game-tile">
-						<TileArt id={id} sizes={i === 0 ? "(max-width: 48rem) 50vw, 20rem" : "(max-width: 48rem) 25vw, 10rem"} />
-						<TileLogo id={id} name={DEFAULT_NAME} />
-					</span>
-				</li>
+		<section ref={section} id="learn" className="landing-content learn-preview" aria-label="Try a practice round">
+			<Suspense fallback={<p role="status">Loading practice…</p>}>{ready && <Practice />}</Suspense>
+		</section>
+	);
+}
+
+function ForParents() {
+	return (
+		<section className="landing-content" id="parents" aria-labelledby="parents-title">
+			<h2 id="parents-title">For parents</h2>
+			{[
+				[
+					"How does our family get started?",
+					"Create one parent account and add a profile for each kid. Kids pick their sticker to get started, with no email or password of their own. They can switch between Games and Learn on a laptop, iPad or phone. Practice rounds work offline, too.",
+				],
+				[
+					"Where can I see progress?",
+					"Open the family overview to see words and math facts mastered and stars earned. Choose Progress for a child to see what needs more practice.",
+				],
+				[
+					"Can I set play limits?",
+					"Yes. Choose separately for each kid. Let them play freely, set a daily practice goal before games open or let them spend stars on play time. Games earn tickets of their own. You decide whether practice stars can also pay for things in games.",
+				],
+				[
+					"Can we practice this week’s spelling list?",
+					"Paste the list or upload a photo of it. Kids hear each word aloud and spell it tile by tile. Missed words come back for review.",
+				],
+				[
+					"How does math practice work?",
+					"Choose times tables, mental math, fractions, decimals or word problems. Kids can hear questions aloud. The level adjusts as they go, and missed problems come with a worked solution.",
+				],
+			].map(([question, answer]) => (
+				<details key={String(question)}>
+					<summary>
+						{question}
+						<ChevronDown size={20} aria-hidden />
+					</summary>
+					<div className="max-w-[65ch] pb-6 text-page-muted">{answer}</div>
+				</details>
 			))}
-		</ul>
+		</section>
 	);
 }
 
 function Landing() {
 	const { next } = Route.useSearch();
 	const navigate = useNavigate();
-	const [mode, setMode] = useState<"signin" | "signup">("signup");
+	const [mode, setMode] = useState<Mode>("signup");
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+
+	const dialog = useRef<HTMLDialogElement>(null);
+
+	function openAccount(nextMode: Mode) {
+		setMode(nextMode);
+		setError(null);
+		dialog.current?.showModal();
+	}
 
 	async function onSubmit(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
@@ -86,60 +169,75 @@ function Landing() {
 		const password = String(f.get("password"));
 		setBusy(true);
 		setError(null);
-		const res =
-			mode === "signup"
-				? await signUp.email({ email, password, name: String(f.get("name") || "Parent") })
-				: await signIn.email({ email, password });
-		setBusy(false);
-		if (res.error) return setError(res.error.message ?? "That didn’t work. Check your email and password.");
-		// Practice queued while the session had lapsed can upload now.
-		void flushPending();
-		navigate({ to: next ?? (mode === "signup" ? "/parent" : "/profiles") });
+		try {
+			const res =
+				mode === "signup"
+					? await signUp.email({ email, password, name: String(f.get("name") || "Parent") })
+					: await signIn.email({ email, password });
+
+			if (res.error) return setError(res.error.message ?? "That didn’t work. Check your email and password.");
+			// Practice queued while the session had lapsed can upload now.
+			void flushPending();
+			navigate({ to: next ?? (mode === "signup" ? "/parent" : "/profiles") });
+		} catch {
+			setError("We couldn’t connect. Check your connection and try again.");
+		} finally {
+			setBusy(false);
+		}
 	}
 
 	return (
-		<main className="mx-auto grid min-h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] content-center gap-12 px-safe-5 py-safe-10 md:grid-cols-[1.2fr_1fr] md:gap-16 md:px-safe-10">
-			<section className="min-w-0 space-y-8">
-				{/* On a phone the form sits below the fold, so a returning parent gets a way to it up here. */}
-				<div className="flex items-center justify-between gap-4">
-					<Brand size={36} />
-					<button
-						type="button"
-						className="key md:hidden"
-						onClick={() => {
-							setMode("signin");
-							document
-								.getElementById("account")
-								?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-						}}
-					>
-						Sign in
+		<main className="landing">
+			<section className="landing-scene px-safe-5" aria-labelledby="welcome">
+				<picture>
+					<source media="(max-aspect-ratio: 4/5)" srcSet="/landing/valley-portrait.webp" />
+					<img src="/landing/valley.webp" fetchPriority="high" alt="" />
+				</picture>
+				<div className="landing-title">
+					<span aria-hidden="true">A</span>
+					<Brand width={680} />
+					<span aria-hidden="true">7</span>
+				</div>
+				<div className="landing-menu">
+					<h1 id="welcome">
+						<span>A world to play in.</span> <span>Room to grow.</span>
+					</h1>
+					<div className="flex justify-center gap-3 sm:gap-5">
+						<button type="button" className="landing-action" aria-haspopup="dialog" onClick={() => openAccount("signup")}>
+							<Gamepad2 aria-hidden /> Join
+						</button>
+						<button type="button" className="landing-action" aria-haspopup="dialog" onClick={() => openAccount("signin")}>
+							<LogIn aria-hidden /> Sign in
+						</button>
+					</div>
+					<nav aria-label="Discover">
+						<a href="#games">Games</a>
+						<a href="#learn">Learn</a>
+						<a href="#parents">For parents</a>
+					</nav>
+				</div>
+			</section>
+			<div className="mx-auto max-w-6xl px-safe-6 md:px-safe-10">
+				<GameShelf join={() => openAccount("signup")} />
+				<LearnSection />
+				<ForParents />
+			</div>
+			<dialog
+				ref={dialog}
+				className="account-dialog"
+				aria-labelledby="account-title"
+				onCancel={(e) => {
+					if (busy) e.preventDefault();
+				}}
+			>
+				<div className="mb-5 flex items-center justify-between gap-3">
+					<h2 id="account-title" className="text-3xl font-semibold">
+						{mode === "signup" ? "Join Jade’s World" : "Welcome back"}
+					</h2>
+					<button type="button" disabled={busy} className="orb" aria-label="Close" onClick={() => dialog.current?.close()}>
+						<X aria-hidden />
 					</button>
 				</div>
-				<h1 className="text-5xl leading-[1.05] font-semibold text-balance md:text-6xl">A game center of their own.</h1>
-				<p className="max-w-[48ch] text-lg text-pretty text-page-muted">
-					Build wild machines in Havoc Lab, explore Roxy’s town or dig into Campfire Woods. Spelling, Math and Code are there when it’s time
-					to practice.
-				</p>
-				<DemoWall />
-			</section>
-
-			<section id="account" className="patch min-w-0 scroll-mt-6 self-start p-6 md:p-8">
-				<fieldset className="mx-0 mb-6 flex gap-2 border-0 p-0">
-					<legend className="sr-only">Account</legend>
-					{(["signup", "signin"] as const).map((m) => (
-						<button
-							key={m}
-							type="button"
-							aria-pressed={mode === m}
-							className="key flex-1"
-							data-pressed={mode === m}
-							onClick={() => setMode(m)}
-						>
-							{m === "signup" ? "New family" : "Sign in"}
-						</button>
-					))}
-				</fieldset>
 				<form className="space-y-4" onSubmit={onSubmit}>
 					{mode === "signup" && (
 						<label className="block space-y-1.5">
@@ -181,47 +279,21 @@ function Landing() {
 						{busy ? "One moment…" : mode === "signup" ? "Create family account" : "Sign in"}
 					</button>
 					<p className="text-xs text-page-muted">
-						The account belongs to a parent. Each kid gets their own sticker and games. No child email or password.
+						The account belongs to a parent. Kids pick their own sticker to play. No child email or password.
 					</p>
 				</form>
-			</section>
-
-			<section aria-labelledby="inside" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 md:col-span-2 md:grid-cols-3">
-				<h2 id="inside" className="sr-only">
-					What’s inside
-				</h2>
-				<div className="space-y-2">
-					<h3 className="text-2xl font-semibold">The games</h3>
-					<p className="text-pretty text-page-muted">
-						Run experiments in Havoc Lab, dress Roxy, explore town, play Gobble Town and Jelly Blocks, DJ a rooftop party, or build a family
-						island in Campfire Woods. Games pay their own tickets, so practice stars stay a record of practice.
-					</p>
-				</div>
-				<div className="space-y-3">
-					<h3 className="text-2xl font-semibold">Spelling</h3>
-					<p className="text-pretty text-page-muted">
-						This week’s school list, from a paste or a photo of the sheet, spoken aloud. Your kid spells each word tile by tile, with
-						feedback on every letter, and missed words come back until they stick.
-					</p>
-					<DemoRow />
-					<p className="text-sm text-page-muted">
-						One tile went coral: <span className="font-semibold text-page-ink">nece</span>
-						<span className="font-semibold text-page-ink underline decoration-coral decoration-[3px] underline-offset-4">s</span>
-						<span className="font-semibold text-page-ink">sary</span> has a single <span className="font-semibold text-page-ink">c</span>.
-					</p>
-				</div>
-				<div className="space-y-2">
-					<h3 className="text-2xl font-semibold">Math</h3>
-					<p className="text-pretty text-page-muted">
-						Times tables, mental math, fractions and word problems, read aloud. Levels adjust on their own, and every miss shows how to get
-						the answer.
-					</p>
-				</div>
-				<p className="max-w-[70ch] text-pretty text-page-muted md:col-span-3">
-					You decide, for each child, how play and practice meet: games can be free or earn tickets, stars can pay in games, games can open
-					after today’s practice, or play time can cost stars. Rounds work offline, on a laptop, an iPad or a phone.
-				</p>
-			</section>
+				<button
+					type="button"
+					disabled={busy}
+					className="mt-3 min-h-11 font-semibold underline underline-offset-4"
+					onClick={() => {
+						setError(null);
+						setMode(mode === "signup" ? "signin" : "signup");
+					}}
+				>
+					{mode === "signup" ? "Already joined? Sign in" : "New family? Join Jade’s World"}
+				</button>
+			</dialog>
 		</main>
 	);
 }

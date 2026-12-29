@@ -1,0 +1,123 @@
+import { expect, test } from "@playwright/test";
+import { openLanding } from "./helpers.ts";
+
+test("explore games and switch between joining and signing in", async ({ page }) => {
+	await openLanding(page);
+	const dialog = page.getByRole("dialog");
+	const join = page.getByRole("button", { name: "Join", exact: true });
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole("img", { name: "Jade's World" })).toBeInViewport();
+	await expect(join).toBeInViewport();
+	await join.focus();
+	await page.keyboard.press("Enter");
+	await expect(dialog.getByLabel("Your name")).toBeVisible();
+	await dialog.getByRole("button", { name: "Already joined? Sign in" }).click();
+	await expect(dialog.getByLabel("Your name")).toBeHidden();
+	await page.keyboard.press("Escape");
+	await expect(dialog).toBeHidden();
+	await expect(join).toBeFocused();
+	await page.getByRole("link", { name: "Games" }).click();
+	await page.getByRole("button", { name: "Ridgeline" }).click();
+	await expect(page.getByRole("heading", { name: "Ridgeline" })).toBeVisible();
+	await page.getByRole("button", { name: "Join to play" }).click();
+	await expect(dialog.getByLabel("Your name")).toBeVisible();
+	await dialog.getByRole("button", { name: "Close" }).click();
+	await page.getByText("Can we practice this week’s spelling list?").click();
+	await expect(page.getByText("Paste the list", { exact: false })).toBeVisible();
+});
+
+test("a returning parent signs in from the homepage", async ({ page }) => {
+	await openLanding(page);
+	const email = `landing-${crypto.randomUUID()}@example.com`;
+	const password = "spelling-bee-1";
+	const response = await page.request.post("/api/auth/sign-up/email", {
+		headers: { Origin: new URL(page.url()).origin },
+		data: { name: "Parent", email, password },
+	});
+	expect(response.ok()).toBe(true);
+	await page.context().clearCookies();
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByLabel("Email").fill(email);
+	await dialog.getByLabel("Password").fill(password);
+	await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+	await expect(page).toHaveURL(/\/profiles/);
+});
+
+test("Learn previews check answers without starting a saved session", async ({ page }) => {
+	const sessions: string[] = [];
+	const preview = page.getByRole("heading", { name: "Try a practice round" });
+	page.on("request", (request) => {
+		if (request.url().includes("/api/sessions")) sessions.push(request.url());
+	});
+	await openLanding(page);
+	await expect(preview).toHaveCount(0);
+	await page.getByRole("link", { name: "Learn" }).click();
+	const learn = page.getByRole("region", { name: "Try a practice round" });
+	const key = (name: string) => learn.getByRole("button", { name, exact: true });
+	for (const letter of "trial") await key(`Place ${letter}`).first().click();
+	await key("Check").click();
+	await expect(learn.getByRole("status")).toContainText("Try again");
+	await key("Clear").click();
+	for (const letter of "trail") await key(`Place ${letter}`).first().click();
+	await key("Check").click();
+	await key("Next word").click();
+	await expect(learn.getByText(/A machine/)).toBeVisible();
+	await key("Math").click();
+	await key("1").click();
+	await key("Check").click();
+	await expect(learn.getByRole("status")).toContainText("6 × 7 = 42");
+	await key("4").click();
+	await key("2").click();
+	await key("Check").click();
+	await key("Next problem").click();
+	await expect(learn.getByRole("img", { name: "32 divided by 4 equals blank" })).toBeVisible();
+	expect(sessions).toEqual([]);
+});
+
+test("a stalled session lookup still lets visitors open the homepage", async ({ page }) => {
+	await page.route("**/api/auth/get-session**", () => {
+		/* Keep the request pending until the client aborts. */
+	});
+	await page.goto("/");
+	await expect(page.getByRole("button", { name: "Join", exact: true })).toBeVisible({ timeout: 8000 });
+});
+
+test("the local preview preserves a signed-in family", async ({ page }) => {
+	await openLanding(page);
+	const response = await page.request.post("/api/auth/sign-up/email", {
+		headers: { Origin: new URL(page.url()).origin },
+		data: { email: `preview-${crypto.randomUUID()}@example.com`, password: "spelling-bee-1", name: "Parent" },
+	});
+	expect(response.ok()).toBe(true);
+	await page.goto("/?preview=true");
+	await expect(page.getByRole("button", { name: "Join", exact: true })).toBeVisible();
+	await page.goto("/");
+	await expect(page.getByRole("heading", { name: "Who’s playing?" })).toBeVisible();
+});
+
+for (const stalled of ["session", "children"]) {
+	test(`a signed-in family can retry a stalled ${stalled} request`, async ({ page }) => {
+		await openLanding(page);
+		const response = await page.request.post("/api/auth/sign-up/email", {
+			headers: { Origin: new URL(page.url()).origin },
+			data: { email: `recovery-${crypto.randomUUID()}@example.com`, password: "spelling-bee-1", name: "Parent" },
+		});
+		expect(response.ok()).toBe(true);
+		let checks = 0;
+		if (stalled === "session") {
+			await page.route("**/api/auth/get-session**", (route) => {
+				if (++checks !== 2) return route.continue();
+			});
+		} else {
+			await page.route("**/api/children", () => {});
+		}
+		await page.goto("/");
+		await expect(page.getByRole("heading", { name: "This is taking too long" })).toBeVisible({ timeout: 8500 });
+		const retry = page.getByRole("button", { name: "Try again" });
+		await expect(retry).toBeVisible({ timeout: 8500 });
+		if (stalled === "children") await page.unroute("**/api/children");
+		await retry.click();
+		await expect(page.getByRole("heading", { name: "Who’s playing?" })).toBeVisible();
+	});
+}
