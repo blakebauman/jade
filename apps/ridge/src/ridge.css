@@ -1,0 +1,569 @@
+@font-face {
+	font-family: Ridge;
+	src: url("./assets/barlow-condensed-latin-900-italic.woff2") format("woff2");
+	font-style: italic;
+	font-weight: 900;
+	font-display: swap;
+}
+span.ridge-logo {
+	display: inline-flex;
+	align-items: center;
+	color: var(--color-page-ink);
+	font:
+		italic 900 clamp(16px, 3vw, 29px) / 1 Ridge,
+		sans-serif;
+	gap: 0.15em;
+	letter-spacing: -0.02em;
+}
+.ridge-logo img {
+	width: clamp(85px, 9vw, 116px);
+	height: auto;
+}
+.ridge {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	isolation: isolate;
+	color: white;
+	user-select: none;
+	touch-action: none;
+	--lime: #c4ff20;
+	--race: italic 900 22px / 1 Ridge, sans-serif;
+}
+.ridge-menu {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	flex-direction: column;
+	padding: 6vh max(var(--safe-left), 6vw) 0;
+	background: linear-gradient(90deg, #071913dd, transparent 68%), linear-gradient(0deg, #09180f52, transparent 50%);
+}
+.ridge-kicker,
+.ridge-guide,
+.ridge-keys {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	text-transform: uppercase;
+	letter-spacing: 0.14em;
+	font-weight: 800;
+	font-size: clamp(11px, 1vw, 16px);
+	text-shadow: 0 1px 6px #0008;
+}
+.ridge-kicker {
+	color: var(--lime);
+}
+.ridge h2 {
+	font: var(--race);
+	font-size: clamp(64px, min(9vw, 18vh), 172px);
+	text-transform: uppercase;
+	letter-spacing: -0.035em;
+	margin: 1vh 0 2.5vh -0.02em;
+	line-height: 0.94;
+}
+.ridge-menu p {
+	font-weight: 550;
+	font-size: clamp(14px, 1.27vw, 24px);
+	text-shadow: 0 1px 6px #0008;
+}
+.ridge-actions,
+.ridge-pad,
+.ridge-pad div {
+	display: flex;
+	gap: 10px;
+}
+.ridge-actions {
+	margin: 4vh 0 2.5vh;
+}
+.ridge button {
+	font: var(--race);
+	text-transform: uppercase;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 0 1.3em;
+	height: clamp(48px, 7.3vh, 76px);
+	background: #101d1ed9;
+	color: #fff;
+	border-radius: 5px;
+	transform: skew(-8deg);
+	touch-action: none;
+	cursor: pointer;
+	border: 1px solid #ffffff59;
+	transition: filter 0.15s;
+}
+.ridge-actions button:first-child,
+.ridge-pad button:active {
+	color: #0a211f;
+	background: var(--lime);
+	border-color: transparent;
+}
+.ridge button:focus-visible {
+	outline: 3px solid white;
+	outline-offset: 3px;
+}
+@media (hover: hover) {
+	.ridge button:hover {
+		filter: brightness(1.24);
+		border-color: white;
+	}
+}
+.ridge button:active {
+	scale: 0.96;
+}
+.ridge-guide {
+	letter-spacing: 0.04em;
+	opacity: 0.84;
+}
+.ridge-hud,
+.ridge-pop,
+.ridge-keys {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	white-space: nowrap;
+}
+.ridge-hud {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	top: max(20px, var(--safe-top));
+	background: #0c1c1ff0;
+	clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+	font: var(--race);
+	width: min(38vw, 510px);
+	padding: 9px 25px;
+	text-transform: uppercase;
+}
+.ridge-hud b {
+	font: var(--race);
+	font-size: 32px;
+}
+.ridge-hud small {
+	font-size: 16px;
+	color: var(--lime);
+}
+.ridge-hud > span {
+	font-size: 17px;
+	width: 36%;
+	text-align: center;
+}
+.ridge-hud i,
+.ridge-hud em {
+	display: block;
+	height: 5px;
+	background: #ffffff47;
+	margin-top: 4px;
+}
+.ridge-hud em {
+	background: var(--lime);
+}
+.ridge-pop {
+	top: 21%;
+	font: var(--race);
+	font-size: clamp(24px, 3vw, 54px);
+	text-transform: uppercase;
+	text-shadow:
+		0 3px 0 #152828,
+		0 0 8px #132728;
+}
+.ridge-keys {
+	bottom: max(var(--safe-bottom), 20px);
+	padding: 12px 18px;
+	letter-spacing: 0;
+	background: #0c1717ba;
+	border-radius: 6px;
+}
+.ridge-pad {
+	display: none;
+	position: absolute;
+	bottom: max(var(--safe-bottom), 22px);
+	left: max(var(--safe-left), 18px);
+	right: max(var(--safe-right), 18px);
+	justify-content: space-between;
+}
+@media (pointer: coarse), (max-width: 900px) {
+	.ridge-pad {
+		display: flex;
+	}
+	.ridge-keys {
+		display: none;
+	}
+	.ridge-pad button {
+		padding: 0;
+		width: clamp(54px, 9vw, 78px);
+		height: clamp(55px, 9vw, 78px);
+		font-size: 19px;
+	}
+	.ridge-pad div {
+		align-self: end;
+	}
+	.ridge-pad div + div {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+}
+@media (max-width: 1080px) {
+	.ridge-hud {
+		top: calc(max(var(--safe-top), 16px) + 57px);
+		width: min(92vw, 350px);
+		padding: 6px 18px;
+	}
+	.ridge-hud b {
+		font-size: 24px;
+	}
+	.ridge-hud small {
+		font-size: 13px;
+	}
+}
+@media (max-aspect-ratio: 92 / 100) {
+	.ridge-menu {
+		justify-content: flex-end;
+		background: linear-gradient(0deg, #061416f7 0%, #061416a1 29%, transparent 57%);
+		padding: 0 6vw max(5vh, var(--safe-bottom));
+	}
+	.ridge h2 {
+		font-size: min(15vw, 8vh);
+		margin: 6px 0 12px;
+	}
+	.ridge-actions {
+		margin: 2.2vh 0 1.8vh;
+	}
+}
+@media (max-width: 700px), (max-height: 520px) {
+	.ridge button {
+		font-size: 18px;
+		padding: 0 0.86em;
+		gap: 6px;
+	}
+	.ridge-menu p {
+		font-size: 13px;
+	}
+	.ridge-guide {
+		font-size: 10px;
+	}
+}
+@media (max-height: 520px) and (orientation: landscape) {
+	.ridge-menu {
+		padding-top: 15vh;
+	}
+	.ridge h2 {
+		font-size: 13vh;
+		margin: 4px 0;
+	}
+	.ridge-actions {
+		margin: 2vh 0;
+	}
+	.ridge-hud {
+		top: max(15px, var(--safe-top));
+		width: 32vw;
+	}
+	.ridge-hud > span {
+		width: 25%;
+	}
+	.ridge-pop {
+		top: 22%;
+	}
+}
+@media (max-width: 390px) {
+	.ridge-actions button {
+		padding: 0 0.6em;
+		font-size: 17px;
+	}
+	.ridge-actions {
+		gap: 6px;
+	}
+}
+@media (max-width: 760px) and (orientation: landscape) {
+	.ridge-hud {
+		top: 64px;
+		width: 270px;
+	}
+	.ridge-pop {
+		top: 35%;
+	}
+}
+@media (max-width: 760px) and (orientation: landscape), (max-width: 355px) {
+	.ridge-time {
+		display: none;
+	}
+}
+@media (min-width: 761px) and (max-height: 520px) {
+	.ridge-hud {
+		width: 34vw;
+	}
+	.ridge-hud > span {
+		width: 40%;
+	}
+	.ridge-hud b {
+		font-size: 20px;
+	}
+}
+@media (max-width: 340px) {
+	.ridge-actions button {
+		font-size: 16px;
+		padding: 0 0.46em;
+		gap: 4px;
+	}
+	.ridge-actions svg {
+		width: 16px;
+	}
+}
+
+.ridge-viewport,
+.ridge-message {
+	position: absolute;
+	inset: 0;
+}
+.ridge-viewport canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.ridge-message {
+	display: grid;
+	place-items: center;
+	padding: 2rem;
+	text-align: center;
+	background: #102627;
+}
+.ridge-biomes {
+	display: flex;
+	gap: 4px;
+	margin-bottom: 1.6vh;
+}
+.ridge-biomes button {
+	font-size: clamp(14px, 1.35vw, 20px);
+	padding: 0 0.58em;
+	height: 44px;
+	transform: none;
+}
+.ridge-biomes button[aria-pressed="true"] {
+	box-shadow: inset 0 -4px var(--lime);
+	color: var(--lime);
+	background: #13201c;
+}
+.ridge-section {
+	display: block;
+	color: var(--lime);
+	margin-bottom: 2px;
+}
+.ridge h2.ridge-record,
+.ridge-result {
+	color: var(--lime);
+}
+.ridge-result {
+	font: var(--race);
+	font-size: clamp(22px, 3vw, 40px);
+	text-transform: uppercase;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.ridge-record {
+		animation: ridge-win 0.5s ease-out;
+		transform-origin: left;
+	}
+	@keyframes ridge-win {
+		0% {
+			transform: scale(0.68);
+			opacity: 0.2;
+		}
+		65% {
+			transform: scale(1.06);
+		}
+	}
+}
+@media (max-width: 1080px) {
+	.ridge-hud > span {
+		font-size: 15px;
+		width: 42%;
+	}
+}
+@media (max-width: 760px) and (orientation: portrait) {
+	.ridge-pop {
+		top: max(24%, 153px);
+		font-size: 21px;
+	}
+}
+@media (max-height: 520px) and (orientation: landscape) {
+	.ridge-guide {
+		display: none;
+	}
+	.ridge-menu {
+		padding-top: 65px;
+	}
+	.ridge-menu p {
+		line-height: 1.25;
+	}
+	.ridge h2 {
+		font-size: 10vh;
+	}
+	.ridge-actions {
+		margin: 6px 0;
+	}
+	.ridge-biomes {
+		margin: 0;
+	}
+	.ridge-biomes button {
+		height: 38px;
+	}
+	.ridge-pop {
+		font-size: 18px;
+	}
+}
+@media (max-width: 1080px) and (orientation: portrait) {
+	.ridge-hud {
+		top: calc(max(var(--safe-top), 16px) + 69px);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ridge button {
+		transition: none;
+	}
+	.ridge button:active {
+		scale: 1;
+	}
+}
+
+.ridge-pop[data-cue] {
+	color: #112220;
+	background: var(--lime);
+	font-size: clamp(19px, 2.2vw, 32px);
+	padding: 0.18em 0.75em 0.25em;
+	text-shadow: none;
+	clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+.ridge-pad button[data-cue] {
+	box-shadow:
+		0 0 0 3px #18201e,
+		0 0 0 6px var(--lime);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+	.ridge-pop[data-cue] {
+		font-size: 17px;
+	}
+}
+
+.ridge-gap[data-ahead="true"] {
+	color: var(--lime);
+}
+.ridge-hud:has(.ridge-gap) > span {
+	width: auto;
+	min-width: 41%;
+}
+.ridge-pace {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	font: var(--race);
+	font-size: clamp(18px, 1.5vw, 24px);
+	text-transform: uppercase;
+	text-shadow: 0 1px 5px #081616;
+}
+.ridge button.ridge-ghost,
+.ridge-recent {
+	color: white;
+	background: #152422e8;
+	border: 1px solid #ffffff61;
+	border-radius: 6px;
+	height: 42px;
+	padding: 0 12px;
+	transform: none;
+	font: var(--race);
+	font-size: 17px;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+.ridge button.ridge-ghost[aria-pressed="true"] {
+	border-color: var(--lime);
+	color: var(--lime);
+}
+.ridge-recent {
+	width: 131px;
+	letter-spacing: 0;
+	padding: 0 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.ridge button.ridge-ghost {
+		display: none;
+	}
+}
+@media (max-height: 520px) and (orientation: landscape) {
+	.ridge-pace {
+		position: absolute;
+		right: max(18px, var(--safe-right));
+		bottom: max(14px, var(--safe-bottom));
+		font-size: 16px;
+		gap: 8px;
+		background: #142120cf;
+		padding-left: 10px;
+		border-radius: 5px;
+	}
+	.ridge button.ridge-ghost,
+	.ridge-recent {
+		height: 36px;
+		font-size: 16px;
+	}
+	.ridge-recent {
+		width: 124px;
+	}
+	.ridge-hud:has(.ridge-gap) {
+		width: min(320px, 45vw);
+	}
+}
+@media (max-width: 380px) {
+	.ridge-kicker {
+		gap: 4px;
+		letter-spacing: 0.05em;
+	}
+	.ridge-recent {
+		width: 114px;
+		font-size: 16px;
+	}
+	.ridge-hud:has(.ridge-gap) > span {
+		font-size: 13px;
+	}
+}
+
+/* Use screen height so a wider aspect alone never crowds the riding line. */
+@media (min-width: 1800px) and (min-height: 1050px) {
+	.ridge-hud {
+		width: clamp(510px, 46vh, 820px);
+		padding: 0.8vh 2.5vh;
+	}
+	.ridge-hud b {
+		font-size: clamp(32px, 3.2vh, 58px);
+	}
+	.ridge-hud > span,
+	.ridge-hud small {
+		font-size: clamp(17px, 1.65vh, 31px);
+	}
+	.ridge-hud i,
+	.ridge-hud em {
+		height: 0.48vh;
+	}
+	.ridge-guide,
+	.ridge-kicker,
+	.ridge-keys {
+		font-size: clamp(16px, 1.5vh, 28px);
+	}
+	.ridge-actions button {
+		font-size: clamp(22px, 2.35vh, 42px);
+		height: clamp(76px, 7vh, 125px);
+	}
+	.ridge-biomes button,
+	.ridge-pace,
+	.ridge button.ridge-ghost,
+	.ridge-recent {
+		font-size: clamp(20px, 1.9vh, 34px);
+		height: clamp(44px, 4.45vh, 80px);
+	}
+	.ridge-recent {
+		width: 7.7em;
+	}
+	.ridge-pop[data-cue] {
+		font-size: clamp(32px, 2.8vh, 54px);
+	}
+}

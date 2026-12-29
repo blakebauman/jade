@@ -99,6 +99,12 @@ function Home() {
 			line: "Make, dress and care for your own squishy!",
 			go: () => navigate({ to: GAMES.squishy.to, params }),
 		},
+		ridge: {
+			name: GAMES.ridge.name,
+			line: "Race downhill, jump logs and land a 360!",
+			stat: bestLine("ridge", records),
+			go: () => navigate({ to: GAMES.ridge.to, params }),
+		},
 		havoc: {
 			name: GAMES.havoc.name,
 			line: "Build a machine, fling a bot and set off a chain reaction!",

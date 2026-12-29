@@ -79,6 +79,7 @@ export function TrophyIcon({ id, className }: { id: string; className?: string }
 
 /** Each game's printed face for its trophies. The last of a game's four is foil. */
 const FACE: Record<GameId, "spell" | "math" | "roxy" | "code"> = {
+	ridge: "code",
 	havoc: "code",
 	roxy: "roxy",
 	gobble: "roxy",

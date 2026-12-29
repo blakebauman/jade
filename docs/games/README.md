@@ -4,6 +4,7 @@ How the games work, for anyone changing one. Paths are short: `components/`, `li
 
 | Game | Route under `/play/$childId/games/` | Notes |
 |---|---|---|
+| Ridgeline | `ridge` | [ridge.md](ridge.md) |
 | Havoc Lab | `havoc` | [havoc.md](havoc.md) |
 | Squishy Studio | `squishy` | [squishy.md](squishy.md) |
 | Roxy: studio, home and town | `roxy`, `roxy/home`, `roxy/town`, `roxy/place/$placeId` | [roxy.md](roxy.md) |

@@ -1,0 +1,65 @@
+:root {
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-left: env(safe-area-inset-left, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
+	--color-page-ink: #122127;
+	background: #102627;
+	font:
+		16px / 1.5 "Lexend Variable",
+		sans-serif;
+}
+* {
+	box-sizing: border-box;
+}
+body,
+h1,
+p {
+	margin: 0;
+}
+.ridge-app {
+	position: fixed;
+	inset: 0;
+}
+.ridge-app header {
+	position: absolute;
+	top: max(var(--safe-top), 16px);
+	left: max(var(--safe-left), 16px);
+	right: max(var(--safe-right), 16px);
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	pointer-events: none;
+}
+.ridge-app h1,
+.ridge-app .orb {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--color-page-ink);
+	background: #ffffffe0;
+	box-shadow: 0 2px 10px #11202d20;
+	border: 1px solid #ffffff80;
+	backdrop-filter: blur(12px);
+}
+.ridge-app h1 {
+	padding: 10px 16px;
+	border-radius: 18px;
+	margin-right: auto;
+}
+.ridge-app .orb {
+	height: 46px;
+	width: 46px;
+	border-radius: 50%;
+	cursor: pointer;
+	pointer-events: auto;
+	touch-action: manipulation;
+}
+.ridge-app .orb:active {
+	scale: 0.93;
+}
+@media (hover: hover) {
+	.ridge-app .orb:hover {
+		background: white;
+	}
+}
