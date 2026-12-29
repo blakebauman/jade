@@ -1,6 +1,6 @@
 /**
  * Getting past a file that didn't arrive. For a minute or so after a release, some of Cloudflare's servers don't have
- * the new files yet and answer with the app's page instead, so an `import()` fails. Loading the page again shortly
+ * the new files yet. The Worker gets them from where releases are kept, but if that fails too, so does an `import()`. Loading the page again shortly
  * after puts it right. `jadeReload` (in index.html, so it works even when the app's own script is what failed) does
  * that a few times, further apart each time, then says no.
  */
