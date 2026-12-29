@@ -9,6 +9,7 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 		[working, work] = useState(false),
 		[fine, detail] = useState(false),
 		[error, message] = useState("");
+	const [generated, preview] = useState<Part[]>();
 	const [online, setOnline] = useState(navigator.onLine);
 	useEffect(() => {
 		const sync = () => setOnline(navigator.onLine);
@@ -68,7 +69,8 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 		try {
 			const parts: Part[] = await (live && creatorUrl ? worker(creatorUrl, job.signal) : mock).create(prompt, image || undefined);
 			if (job.signal.aborted) return;
-			onCreate(parts);
+			if (live) preview(parts);
+			else onCreate(parts);
 		} catch {
 			if (!job.signal.aborted)
 				message(
@@ -79,6 +81,37 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 		} finally {
 			if (creation.current === job) work(false);
 		}
+	}
+	if (generated) {
+		return (
+			<>
+				<p>Choose a page to color. Only the page you pick is saved.</p>
+				<div className="pb-choices">
+					{[generated, outline].map(
+						(parts, i) =>
+							parts && (
+								<button
+									type="button"
+									key={i === 0 ? "generated" : "traced"}
+									onClick={() => onCreate(parts)}
+									aria-label={i === 0 ? "Use generated page" : "Use outline"}
+								>
+									<svg aria-hidden="true" viewBox="0 0 1000 1000">
+										{parts.map((part) => (
+											<path key={part.d} d={part.d} fill="white" stroke="#473952" strokeWidth="6" strokeLinejoin="round" />
+										))}
+									</svg>
+									<strong>{i === 0 ? "Use generated page" : "Use outline"}</strong>
+									<small>{parts.length} pieces</small>
+								</button>
+							),
+					)}
+				</div>
+				<button type="button" onClick={() => preview(undefined)}>
+					Back to my idea
+				</button>
+			</>
+		);
 	}
 	return (
 		<>

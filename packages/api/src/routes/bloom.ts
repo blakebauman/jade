@@ -56,7 +56,6 @@ const input = z
 
 // Accept a single bounded outline. Never send model-generated XML or attributes to the client.
 function outline(d: string) {
-	if (d.length > 1024 || !/^M[0-9.,\sLQC]+Z$/.test(d)) return false;
 	const segments = d.slice(0, -1).split(/(?=[LQC])/);
 	if (segments.length < 2 || segments.length > 32 || (segments.length === 2 && segments[1]?.startsWith("L"))) return false;
 	return segments.every((segment) => {
@@ -69,11 +68,15 @@ function outline(d: string) {
 	});
 }
 
-const page = z.object({
+const candidate = z.object({
 	parts: z
 		.array(
 			z.object({
-				d: z.string().trim().refine(outline),
+				d: z
+					.string()
+					.trim()
+					.max(1024)
+					.regex(/^M[0-9.,\sLQC]+Z$/),
 				layer: z.int().min(1).max(6),
 				height: z.int().min(10).max(160),
 			}),
@@ -82,7 +85,16 @@ const page = z.object({
 		.max(32),
 });
 
-const pageSchema = z.toJSONSchema(page, { target: "draft-7" });
+// A malformed curve should not cost a child the whole picture. Only recover
+// numeric path data after every piece passes the envelope and command whitelist.
+const page = candidate
+	.transform(({ parts }) => {
+		const valid = parts.filter((part) => outline(part.d)).map((part) => ({ ...part, d: part.d.replace(/\s+/g, " ") }));
+		return { parts: valid, originalCount: parts.length };
+	})
+	.refine(({ parts, originalCount }) => parts.length >= 3 && parts.length * 5 >= originalCount * 4);
+
+const pageSchema = z.toJSONSchema(candidate, { target: "draft-7" });
 
 // Neither the photo nor the generated drawing goes into D1 or R2.
 export const bloomRoutes = new Hono<AppEnv>().post(
@@ -122,7 +134,7 @@ export const bloomRoutes = new Hono<AppEnv>().post(
 						{
 							messages,
 							max_tokens: 4096,
-							reasoning_effort: "low",
+							...(model === PHOTO ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: "low" as const }),
 							response_format: { type: "json_schema", json_schema: { name: "coloring_page", strict: true, schema: pageSchema } },
 						},
 						options,

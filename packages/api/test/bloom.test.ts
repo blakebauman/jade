@@ -61,8 +61,25 @@ describe("Paperbloom Creator", () => {
 		expect(await res.json()).toEqual({ parts });
 		expect(calls[0]?.options).toEqual(options);
 		expect(calls[0]?.input).toMatchObject({
+			chat_template_kwargs: { enable_thinking: false },
 			messages: [{ role: "system" }, { role: "user", content: [{ type: "text" }, { type: "image_url", image_url: { url: image } }] }],
 		});
+	});
+	it("keeps the valid four of five pieces when a curve is incomplete, but rejects markup", async () => {
+		const cookie = await signUp();
+		const good = [...parts, { d: "M700 200 L800 200 L750 250 Z", layer: 4, height: 100 }];
+		const invalid = { d: "M0 0 C10 10 20 Z", layer: 3, height: 80 };
+		const { ai, calls } = fakeAi({ [textModel]: () => completion({ parts: [...good, invalid] }) });
+		expect(await (await call("/api/bloom", { ...request, cookie }, ai)).json()).toEqual({ parts: good });
+		expect(calls).toHaveLength(1);
+		for (const bad of [
+			{ ...invalid, d: "M0 0 <svg/>Z" },
+			{ ...invalid, height: 161 },
+			{ ...invalid, layer: 0 },
+		]) {
+			const provider = fakeAi({ [model]: () => ({ response: { parts: [...good, bad] } }) });
+			expect((await call("/api/bloom", { ...request, cookie }, provider.ai)).status).toBe(502);
+		}
 	});
 	it("retries unavailable models or invalid outlines once with Scout", async () => {
 		const cookie = await signUp();

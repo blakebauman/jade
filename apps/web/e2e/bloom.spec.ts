@@ -9,7 +9,8 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	await page.route("**/api/bloom", (route) => {
 		const photo = Boolean(route.request().postDataJSON().image);
 		calls.push(photo);
-		if (photo) return route.fulfill({ json: { parts: Array(3).fill({ d: "M50 50 L500 50 L500 500Z", layer: 1, height: 40 }) } });
+		if (photo && calls.length === 1)
+			return route.fulfill({ json: { parts: Array(3).fill({ d: "M50 50 L500 50 L500 500Z", layer: 1, height: 40 }) } });
 		return route.fulfill({
 			json: {
 				parts: [
@@ -55,15 +56,20 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	expect(calls).toEqual([]);
 	await page.getByText("Generate", { exact: true }).click();
 	await expect(page.getByRole("alert")).toContainText("Use outline");
+	await page.getByText("Generate", { exact: true }).click();
+	await expect(page.getByRole("button", { name: "Use generated page" })).toBeVisible();
+	await page.getByText("Back to my idea").click();
+	await expect(page.getByAltText("Selected for this page")).toBeVisible();
 	await page.getByText("Use outline", { exact: true }).click();
 	await expect(page.getByText("My design 1", { exact: true })).toBeVisible();
-	expect(calls).toEqual([true]);
+	expect(calls).toEqual([true, true]);
 	await page.getByTitle("Pages", { exact: true }).click();
 	await page.getByText("AI Creator", { exact: true }).click();
 	await page.getByLabel("Describe a page").fill("Three flags");
 	await page.getByText("Generate", { exact: true }).click();
+	await page.getByRole("button", { name: "Use generated page" }).click();
 	await expect(page.getByText("0 / 3", { exact: true })).toBeVisible();
-	expect(calls).toEqual([true, false]);
+	expect(calls).toEqual([true, true, false]);
 	await page.getByRole("link", { name: "Back to Games" }).click();
 	await expect(tile).toBeVisible();
 	await expect(canvas).toHaveCount(0);
