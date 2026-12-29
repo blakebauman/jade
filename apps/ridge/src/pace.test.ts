@@ -60,3 +60,13 @@ it("ignores broken records and keeps racing if local storage is unavailable", ()
 	book.save(record(45, true));
 	expect(book.find(45)).toBeDefined();
 });
+it("interpolates wheel lift across a legacy five-value pose", () => {
+	const run = record(42, true);
+	expect(run.poses[0]).toHaveLength(5);
+	run.poses[1]![5] = 90;
+	const book = new RaceBook("mixed");
+	book.save(run);
+	const saved = book.find(42)!;
+	expect(atTime(saved, split(saved, 0.5)).manual).toBeCloseTo(0.45);
+	expect(atTime(saved, split(saved, 2)).manual).toBe(0);
+});

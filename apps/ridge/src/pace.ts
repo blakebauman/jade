@@ -2,19 +2,22 @@ import { finish, type Ride, step } from "./ride.ts";
 
 // One pose per metre. Store time in simulation ticks, positions in centimetres,
 // and angles in centiradians so the same samples support both kinds of lookup.
-type Pose = [number, number, number, number, number];
+type Pose = [number, number, number, number, number, number?];
 export type Run = { seed: number; poses: Pose[] };
 export const duration = (run: Run) => run.poses[finish]![0] * step;
 
 export function sample(run: Run, r: Ride) {
 	if (r.d < run.poses.length || (r.d >= finish && r.phase !== "finished")) return;
-	run.poses.push([
+	const pose: Pose = [
 		Math.round(r.time / step),
 		Math.round(r.offset * 100),
 		Math.round((r.air + r.ramp) * 100),
 		Math.round(r.lean * 100),
-		Math.round((r.spin * Math.PI * 2 + r.heading + Math.atan(r.trail.slope(r.d))) * 100),
-	]);
+		Math.round((r.spin * Math.PI * 2 + r.whip + r.heading + Math.atan(r.trail.slope(r.d))) * 100),
+	];
+	// Older runs and ordinary riding both omit front-wheel lift.
+	if (r.manual) pose.push(Math.round(r.manual * 100));
+	run.poses.push(pose);
 }
 
 export function split(run: Run, d: number) {
@@ -41,7 +44,8 @@ export function atTime(run: Run, time: number) {
 	const mix = (j: 1 | 2 | 3) => (a[j] + (b[j] - a[j]) * u) / 100;
 	const turn = (b[4] - a[4]) / 100;
 	const yaw = a[4] / 100 + Math.atan2(Math.sin(turn), Math.cos(turn)) * u;
-	return { d: i + u, offset: mix(1), height: mix(2), lean: mix(3), yaw };
+	const manual = ((a[5] ?? 0) * (1 - u) + (b[5] ?? 0) * u) / 100;
+	return { manual, d: i + u, offset: mix(1), height: mix(2), lean: mix(3), yaw };
 }
 
 function valid(run: Run) {
@@ -54,7 +58,7 @@ function valid(run: Run) {
 		run.poses.every(
 			(p, i) =>
 				Array.isArray(p) &&
-				p.length === 5 &&
+				(p.length === 5 || (p.length === 6 && p[5] !== undefined && p[5] >= 0 && p[5] <= 100)) &&
 				p.every(Number.isSafeInteger) &&
 				(i === 0 ? p[0] === 0 : p[0] > run.poses[i - 1]![0]) &&
 				Math.abs(p[1]) <= 500 &&

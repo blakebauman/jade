@@ -4,24 +4,42 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import logo from "./assets/logo.webp?url";
 import type { mount } from "./engine.ts";
 import { duration, RaceBook, type Run, split } from "./pace.ts";
-import { biomes, type Control, course, finish, type Ride } from "./ride.ts";
+import { finishResult, sectionTimes } from "./result.ts";
+import { biomeSeed, biomes, type Control, course, dropBonus, finish, manualTarget, type Ride } from "./ride.ts";
+import { TrailPicker } from "./TrailPicker.tsx";
 
 function snapshot(r: Ride, target?: Run) {
 	const { trail, time, phase, d, speed, score, ttl, notice, total, gates, tricks, falls } = r;
 	const obstacle = r.next;
+	const drop = r.dropApproach;
 	let cue = "",
 		action = "";
 	if (r.recovery > 0) cue = notice;
 	else if (r.air) {
 		if (r.tricking) cue = r.spin === 1 ? "360° · Land it" : `${Math.round(360 * r.spin)}°`;
+		else if (r.whipReady) cue = Math.abs(r.whip) < 0.2 ? "Whip · Land it" : "Whip · Release steer";
+		else if (r.pending === dropBonus) cue = `Rock drop · Land +${dropBonus}`;
 		else if (r.pending === 75 && r.vy > 3) {
 			cue = "Spin now";
 			action = "trick";
-		}
+		} else if (!r.pending) cue = "Steer to whip";
 	} else if (r.jumpNow) {
 		cue = "Jump now";
 		action = "jump";
-	} else if (r.pumpReady) {
+	} else if (drop) {
+		if (drop.release) {
+			cue = `Release ${drop.side}`;
+			action = "release";
+		} else if (drop.aligned) cue = `On line · ${drop.distance} m`;
+		else cue = `Drop ${drop.side} +${dropBonus} · ${drop.distance} m`;
+	} else if (ttl > 0.58 && r.showLanding) cue = notice;
+	else if (r.manualDistance > 0 && !obstacle)
+		cue = r.manualPaid
+			? "Manual · Coast"
+			: r.manualDistance >= manualTarget
+				? "Release manual +50"
+				: `Manual · ${Math.floor(r.manualDistance)} / ${manualTarget} m`;
+	else if (r.pumpReady) {
 		cue = "Tap pedal to pump";
 		action = "pedal";
 	} else if (obstacle) {
@@ -51,6 +69,8 @@ function snapshot(r: Ride, target?: Run) {
 		total,
 		gates,
 		tricks,
+		whips: r.whips,
+		manuals: r.manuals,
 		falls,
 	};
 }
@@ -71,7 +91,9 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 	const [ride, setRide] = useState<ReturnType<typeof snapshot>>();
 	const mutePreference = useRef(false);
 	const [muted, setMuted] = useState(false);
-	const [record, setRecord] = useState({ best: 0, newBest: false });
+	const [times, setTimes] = useState<ReturnType<typeof sectionTimes>>([]);
+	const [showTimes, setShowTimes] = useState(false);
+	const [previous, setPrevious] = useState(0);
 	const [failed, setFailed] = useState(false);
 	useEffect(() => {
 		const node = host.current;
@@ -91,13 +113,15 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 							seed,
 							book,
 							(r, target) => setRide(snapshot(r, target)),
-							(r) => {
+							(r, run, target) => {
+								setTimes(sectionTimes(run, target));
+								setShowTimes(false);
 								let prev = 0;
 								try {
 									prev = Number(localStorage.getItem(bestKey)) || 0;
 									if (r.total > prev) localStorage.setItem(bestKey, String(r.total));
 								} catch {}
-								setRecord({ best: Math.max(prev, r.total), newBest: r.total > prev });
+								setPrevious(prev);
 								onFinish?.(r.total);
 							},
 							mutePreference.current,
@@ -118,6 +142,7 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 	const fastest = book.find(seed);
 	const recent = !live && !paused && book.runs.some((run) => run.seed !== seed);
 	const delta = ride?.delta ?? null;
+	const result = done ? finishResult(ride.total, previous, ride.time, delta, ride.falls) : null;
 	const gap = delta === null ? "" : Math.abs(delta) < 0.05 ? "Even" : `${Math.abs(delta).toFixed(1)} s ${delta < 0 ? "ahead" : "behind"}`;
 	function control(key: Control, label: string) {
 		return (
@@ -212,6 +237,7 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 						)}
 						<div className="ridge-pad">
 							<div>
+								{control("manual", "Manual")}
 								{control("left", "Left")}
 								{control("right", "Right")}
 							</div>
@@ -222,13 +248,20 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 								{control("trick", "Spin")}
 							</div>
 						</div>
-						<div className="ridge-keys">A D · Steer　 W · Pedal　 S · Brake　 Space · Jump　 X · Spin　 R · Retry</div>
+						<div className="ridge-keys">A D · Steer / Whip　 W · Pedal　 S · Brake　 M · Manual　 Space · Jump　 X · Spin　 R · Retry</div>
 					</>
 				) : (
-					<div className="ridge-menu">
+					<div className="ridge-menu" data-finish={done || undefined}>
 						<div className="ridge-kicker">
 							<MountainSnow size={20} />
-							{recent ? `Trail ${seed}` : `${paused || done ? ride.trail.biome : "Downhill"}　 /　Trail ${seed}`}
+							{paused ? (
+								`${ride.trail.biome}　 /　Trail ${seed}`
+							) : (
+								<>
+									{!recent && <span>{done ? ride.trail.biome : "Downhill"}</span>}
+									<TrailPicker seed={seed} book={book} choose={setSeed} />
+								</>
+							)}
 							{recent && (
 								<select
 									className="ridge-recent"
@@ -254,33 +287,90 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 								</select>
 							)}
 						</div>
-						<h2 className={done && (record.newBest || (delta !== null && delta < -0.005)) ? "ridge-record" : undefined}>
-							{done
-								? record.newBest
-									? "New best!"
-									: delta !== null && delta < -0.005
-										? "Fastest!"
-										: "Finish!"
-								: paused
-									? "Paused"
-									: ride.trail.name}
+						<h2 className={result?.scoreRecord || result?.faster ? "ridge-record" : undefined} aria-live="polite">
+							{result?.title ?? (paused ? "Paused" : ride.trail.name)}
 						</h2>
-						{done ? (
-							<p>
-								<strong className="ridge-result">
-									{ride.total} pts · {ride.time.toFixed(2)} s
-								</strong>
-								<br />
-								{ride.score} ride + {ride.total - ride.score} speed · Best {record.best}
-								<br />
-								{ride.gates} {ride.gates === 1 ? "gate" : "gates"} · {ride.tricks} {ride.tricks === 1 ? "spin" : "spins"} · {ride.falls}{" "}
-								{ride.falls === 1 ? "fall" : "falls"}
-							</p>
+						{result ? (
+							<section className="ridge-result" aria-label="Ride results">
+								<div className="ridge-summary" data-hidden={showTimes || undefined}>
+									<div className="ridge-numbers">
+										<div>
+											<strong>
+												{ride.total} <small>pts</small>
+											</strong>
+											<span data-improved={result.scoreRecord || undefined}>{result.scoreLabel}</span>
+										</div>
+										<div>
+											<strong>
+												{ride.time.toFixed(2)} <small>s</small>
+											</strong>
+											<span data-improved={result.faster || undefined}>{result.pace}</span>
+										</div>
+									</div>
+									<div className="ridge-breakdown">
+										{ride.score} ride + {ride.total - ride.score} speed
+									</div>
+									<div className="ridge-stats">
+										<span>
+											{ride.gates}/{ride.trail.features.length} gates
+										</span>
+										{ride.tricks > 0 && (
+											<span>
+												{ride.tricks} {ride.tricks === 1 ? "spin" : "spins"}
+											</span>
+										)}
+										{ride.whips > 0 && (
+											<span>
+												{ride.whips} {ride.whips === 1 ? "whip" : "whips"}
+											</span>
+										)}
+										{ride.manuals > 0 && (
+											<span>
+												{ride.manuals} {ride.manuals === 1 ? "manual" : "manuals"}
+											</span>
+										)}
+										<span>
+											{ride.falls} {ride.falls === 1 ? "fall" : "falls"}
+										</span>
+									</div>
+								</div>
+								{showTimes && (
+									<table
+										className="ridge-splits"
+										aria-label={delta === null ? "Section times" : "Section times compared with your previous fastest ride"}
+									>
+										<thead>
+											<tr>
+												<th scope="col">Section</th>
+												<th scope="col">Time</th>
+												<th scope="col">{delta === null ? "Length" : `vs ${(ride.time - delta).toFixed(2)} s`}</th>
+											</tr>
+										</thead>
+										<tbody>
+											{times.map(({ name, metres, time, gain }) => (
+												<tr key={name}>
+													<th scope="row">{name}</th>
+													<td>{(time / 100).toFixed(2)} s</td>
+													<td data-improved={(gain !== null && gain > 0) || undefined}>
+														{gain === null
+															? `${metres} m`
+															: gain === 0
+																? "Even"
+																: `${(Math.abs(gain) / 100).toFixed(2)} s ${gain > 0 ? "faster" : "slower"}`}
+													</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								)}
+							</section>
 						) : (
 							<p>
 								Chase flags. Jump logs and rocks.
 								<br />
-								Tap pedal on crests. Spin early in the air.
+								{paused
+									? "Hold Manual for 12 m. Steer in the air, then release to land a whip."
+									: "Tap pedal on crests. Spin early in the air."}
 							</p>
 						)}
 						<div className="ridge-actions">
@@ -300,13 +390,13 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 						</div>
 						{!paused && (
 							<div className="ridge-biomes">
-								{biomes.map((name, i) => (
+								{biomes.map((name) => (
 									<button
 										key={name}
 										type="button"
 										aria-label={name}
 										aria-pressed={name === ride.trail.biome}
-										onClick={() => setSeed((s) => s - biomes.indexOf(ride.trail.biome) + i + (s < 2 ? 4 : 0))}
+										onClick={() => setSeed((s) => biomeSeed(s, name))}
 									>
 										{name}
 									</button>
@@ -315,11 +405,13 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 						)}
 						{fastest ? (
 							<div className="ridge-pace">
-								<span>
-									{done && delta !== null && delta < -0.005
-										? `Faster by ${Math.abs(delta).toFixed(2)} s`
-										: `Trail best · ${duration(fastest).toFixed(2)} s`}
-								</span>
+								{done ? (
+									<button className="ridge-times" type="button" onClick={() => setShowTimes((value) => !value)}>
+										{showTimes ? "Ride summary" : "Section times"}
+									</button>
+								) : (
+									<span>Trail best · {duration(fastest).toFixed(2)} s</span>
+								)}
 								<button
 									className="ridge-ghost"
 									type="button"

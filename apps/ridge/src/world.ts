@@ -2,8 +2,9 @@ import * as T from "three";
 import signs from "./assets/signs.webp?url";
 import soil from "./assets/soil.webp?url";
 import { deckHeight, deckLength, finish, type Ride, random } from "./ride.ts";
-import { across, groundAt, profile } from "./surface.ts";
+import { across, dropHalfWidth, dropOffset, groundAt, profile } from "./surface.ts";
 import { terrainGeometry } from "./terrain.ts";
+import { verge } from "./verge.ts";
 
 type Trail = Ride["trail"];
 type Point = [number, number, number];
@@ -164,12 +165,14 @@ export function buildWorld(scene: T.Scene, t: Trail, software = false) {
 					join(ring(u, v, -d, 0.19, 6), ring(u, v + 0.24, -d, 0.045, 6), 0x81a052);
 				}
 			}
+		verge(t, start, tri);
 		// Embedded chips at the edges, larger outcrops clear of the wheels.
 		for (let i = 0; i < 175; i++) {
 			const d = start + rand() * 48,
 				side = rand() < 0.5 ? -1 : 1;
-			const { line, left, right, ground: height } = profile(t, d);
+			const { line, left, right, ground: height, split, alternate, half } = profile(t, d);
 			const off = line + side * ((side < 0 ? left : right) * 0.69 + rand() ** 2 * 6);
+			if (split > 0.22 && Math.abs(off - alternate) < half + 0.12) continue;
 			if (d < 1 && Math.abs(off) < 4.5) continue;
 			const x = t.x(d) + off,
 				y = height(off),
@@ -187,9 +190,10 @@ export function buildWorld(scene: T.Scene, t: Trail, software = false) {
 		for (let i = 0; i < (snow ? 240 : desert ? 490 : 1560); i++) {
 			const d = start + 48 * rand(),
 				side = rand() > 0.5 ? 1 : -1;
-			const { line, left, right, ground: height } = profile(t, d);
+			const { line, left, right, ground: height, split, alternate, half } = profile(t, d);
 			const margin = rand() ** 1.8 * 5 - 0.12;
 			const off = line + side * ((side < 0 ? left : right) + margin);
+			if (split > 0.22 && Math.abs(off - alternate) < half + 0.12) continue;
 			if (d < 1 && Math.abs(off) < 4.5) continue;
 			const x = t.x(d) + off,
 				y = height(off) - 0.04,
@@ -216,20 +220,24 @@ export function buildWorld(scene: T.Scene, t: Trail, software = false) {
 			for (let i = 0; i < 6; i++) {
 				const d = start + rand() * 48,
 					side = rand() < 0.5 ? -1 : 1;
-				const { line, left, right } = profile(t, d);
-				if (d < 1) continue;
+				const { line, left, right, split } = profile(t, d);
+				if (d < 3 || split > 0) continue;
 				const tip = side * (side < 0 ? left : right);
-				const root = (k: number, s: number): Point => {
-					const u = d + 0.065 * k + 0.055 * Math.sin(k * 1.65) + s * 0.05 * (1 - k / 9);
-					const off = line + tip * (1.45 - k * 0.18);
-					return [t.x(u) + off, ground(u, off) + (s === 0 ? 0.065 : 0.009) * (1 - k / 10), -u];
-				};
-				for (let k = 0; k < 8; k++)
-					for (const s of [-1, 1]) {
-						const tint = s < 0 ? 0x553520 : 0x8b5d36;
-						tri(root(k, s), root(k, 0), root(k + 1, s), tint);
-						tri(root(k, 0), root(k + 1, s), root(k + 1, 0), tint);
-					}
+				// Fork the thinner ends and sink them into the edge of the rut.
+				for (const fork of [0, 1]) {
+					const root = (k: number, s: number): Point => {
+						const taper = (1 - k / 9) * (fork ? 0.62 : 1);
+						const u = d + 0.065 * k + 0.055 * Math.sin(k * 1.65) + s * 0.092 * taper - fork * (k - 3) * 0.115;
+						const off = line + tip * (1.67 - k * 0.17 + fork * (k - 3) * 0.04);
+						return [t.x(u) + off, ground(u, off) + (s === 0 ? 0.13 : -0.045) * taper, -u];
+					};
+					for (let k = fork ? 3 : 0; k < 8; k++)
+						for (const s of [-1, 1]) {
+							const tint = s < 0 ? 0x492b1e : 0x946239;
+							tri(root(k, s), root(k, 0), root(k + 1, s), tint);
+							tri(root(k, 0), root(k + 1, s), root(k + 1, 0), tint);
+						}
+				}
 			}
 		function sign(d: number, side: number, id: number) {
 			const x = t.x(d) + side * 2.68,
@@ -242,6 +250,65 @@ export function buildWorld(scene: T.Scene, t: Trail, software = false) {
 			board.position.set(x, y + 1.28, -d);
 			board.rotation.y = -Math.atan(t.slope(d));
 			group.add(board);
+		}
+		// A pair of low striped markers frames the optional drop. Keep the
+		// sightline to the easier trail clear at handlebar height.
+		for (const drop of t.drops) {
+			const { d, side } = drop;
+			if (d < start || d >= start + 48) continue;
+			// Double chevrons sit outside the tread. Use the existing vertex
+			// batch so the sign and race tape add no textures or draw calls.
+			const entry = d - 6;
+			const outer = side * (dropOffset + dropHalfWidth + 0.38);
+			const base = ground(entry, outer);
+			const board = (u: number, v: number, z = 0): Point => [t.x(entry) + outer + u, base + v, -entry + z];
+			const quad = (a: Point, b: Point, c: Point, e: Point, tint: number) => {
+				tri(a, b, c, tint);
+				tri(a, c, e, tint);
+			};
+			const ink = 0x101e21,
+				lime = 0xc0ff04;
+			quad(board(-0.045, -0.25), board(0.045, -0.25), board(0.045, 1), board(-0.045, 1), ink);
+			quad(board(-0.38, 0.69), board(0.38, 0.69), board(0.38, 1.56), board(-0.38, 1.56), lime);
+			for (const y of [1.1, 1.42])
+				for (const x of [-0.3, 0.3]) {
+					quad(board(0, y, 0.01), board(x, y - 0.18, 0.01), board(x, y - 0.35, 0.01), board(0, y - 0.17, 0.01), ink);
+				}
+			// Keep tape on the outside only, leaving the lower line open.
+			const edge = (i: number, h: number): Point => {
+				const u = d + 6 + i * 1.5;
+				const offset = side * (dropOffset + 0.93);
+				return [t.x(u) + offset, ground(u, offset) + h, -u];
+			};
+			for (let i = 0; i <= 9; i++) {
+				if (i % 3 === 0) {
+					const [x, y, z] = edge(i, 0);
+					quad([x - 0.036, y - 0.2, z], [x + 0.036, y - 0.2, z], [x + 0.036, y + 0.7, z], [x - 0.036, y + 0.7, z], ink);
+				}
+				if (i === 9) break;
+				const h = (j: number) => (j % 3 === 0 ? 0.62 : 0.53);
+				quad(edge(i, h(i)), edge(i + 1, h(i + 1)), edge(i + 1, h(i + 1) - 0.14), edge(i, h(i) - 0.14), i % 3 === 1 ? ink : lime);
+			}
+			for (const s of [-1, 1]) {
+				const off = side * dropOffset + s * (dropHalfWidth + 0.05);
+				const x = t.x(d) + off,
+					y = ground(d, off);
+				pole(x, y - 0.14, -d, 0.055, 1.03, 0x202827);
+				pole(x, y + 0.43, -d, 0.058, 0.42, 0xc0ff04);
+				const corner: Point = [x + s * 0.3, y + 0.82, -d];
+				tri([x, y + 0.54, -d], [x, y + 0.88, -d], corner, 0xc0ff04);
+			}
+			for (let j = 0; j < 8; j++) {
+				const off = side * dropOffset + ((j - 3.5) * dropHalfWidth) / 4;
+				const point = (u: number, x: number): Point => [t.x(u) + x, ground(u, x) + 0.03, -u];
+				const a = point(d - 0.41, off - 0.066),
+					b = point(d - 0.41, off + 0.066),
+					c = point(d, off - 0.066),
+					e = point(d, off + 0.066);
+				const tint = j % 2 ? 0x21241f : 0xc0ff04;
+				tri(a, b, c, tint);
+				tri(c, b, e, tint);
+			}
 		}
 		for (const f of t.features) {
 			if (f.d >= start && f.d < start + 48) {

@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Ride } from "./ride.ts";
-import { across, groundAt } from "./surface.ts";
+import { groundAt } from "./surface.ts";
 
 // Only the last few metres of the rear tire print can enter the chase camera.
 // Reuse a short strip of quads, breaking the line when contact is lost.
@@ -45,9 +45,7 @@ export function tirePrint(scene: T.Scene, snow: boolean) {
 			return;
 		}
 		if (lastD >= 0 && r.d - lastD < 0.24) return;
-		const d = r.d - 0.605,
-			offset = across(r.offset - (0.605 * r.lateral) / r.speed);
-		const x = t.x(d) + offset;
+		const { d, x, offset } = r.rearContact;
 		const w = 0.054 + 0.067 * r.slip;
 		c.set(x - w, groundAt(t, d, offset - w) + 0.027, -d);
 		e.set(x + w, groundAt(t, d, offset + w) + 0.027, -d);

@@ -5,7 +5,7 @@ import assetUrl from "./assets/hero.glb?url";
 import { makeBike } from "./bike.ts";
 import { contour, makeJersey, sleeve } from "./kit.ts";
 import { bb, black, carbon, chrome, lime, Part, tau, violet, white } from "./parts.ts";
-import type { Ride } from "./ride.ts";
+import { manualAngle, type Ride } from "./ride.ts";
 
 const V = T.Vector3;
 const crankLength = 0.168;
@@ -187,23 +187,15 @@ export function makeHero() {
 		effort = 0,
 		phase = 0,
 		lastDistance = 0;
-	function update(
-		distance: number,
-		lean: number,
-		air: number,
-		load: number,
-		speed: number,
-		pedaling = false,
-		braking = false,
-		ride?: Ride,
-	) {
+	function update(distance: number, lean: number, air: number, load: number, speed: number, driving = false, braking = false, ride?: Ride) {
+		const manual = ride?.manual ?? 0,
+			whip = ride?.whip ?? 0;
 		const travel = distance - lastDistance;
 		const dt = travel / Math.max(1, speed);
 		if (travel < 0 || distance === 0) {
 			phase = pressure = effort = 0;
 		} else {
 			pressure = T.MathUtils.damp(pressure, braking && !air ? Math.min(1, speed / 10) : 0, 14, dt);
-			const driving = pedaling && !braking && !air && load < 0.52;
 			effort = T.MathUtils.damp(effort, driving ? 1 : 0, 15, dt);
 			const step = dt * Math.min(11, 4 + speed * 0.39);
 			// The trailing foot comes up as the rider settles onto level pedals.
@@ -219,11 +211,23 @@ export function makeHero() {
 		const steerInput = ride?.steering ?? 0;
 		const slip = ride?.slip ?? 0;
 		const twist = Math.sin((ride?.spin ?? 0) * Math.PI);
-		const steer = steerInput * (0.22 - 0.004 * speed) + lean * (0.08 - 0.3 * slip) + 0.34 * twist - 0.42 * side;
+		const steer =
+			steerInput * (0.22 - 0.004 * speed) +
+			lean * (0.08 - 0.3 * slip) +
+			0.5 * (ride?.drift ?? 0) +
+			0.34 * twist -
+			0.45 * whip -
+			0.42 * side;
 		const suspension = Math.min(1, load + brace * 0.46);
 		const travelY = bike.update(distance, suspension, steer, phase, ride?.rearTravel);
-		body.rotation.z = -lean;
-		body.position.y = 0.035 * (1 - Math.cos(lean)) - travelY;
+		// Rotate around the moving rear axle, including swingarm travel.
+		const lift = manual * manualAngle;
+		const rear = bike.rear.position;
+		const bank = lean + whip * 0.25;
+		body.rotation.set(lift, 0, -bank, "ZXY");
+		const rise = rear.y * (1 - Math.cos(lift)) + rear.z * Math.sin(lift);
+		body.position.set(rise * Math.sin(bank), rise * Math.cos(bank) + 0.035 * (1 - Math.cos(lean)) - travelY, 0);
+		body.position.z += rear.z * (1 - Math.cos(lift)) - rear.y * Math.sin(lift);
 
 		// Keep the head looking into the turn while the hips counterbalance the bike.
 		const drive = effort * (1 - tuck) * (1 - brace);
@@ -232,17 +236,21 @@ export function makeHero() {
 		const crouch = load * 0.092 + 0.087 * tuck + pressure * 0.035 + brace * 0.083 + (ride?.pump ?? 0) * 0.028;
 		spine.position.set(
 			-lean * 0.16 + 0.026 * sway - side * 0.076,
-			1.079 - crouch + bob,
-			0.215 + crouch * 0.31 + pressure * 0.078 - tuck * 0.042 - brace * 0.065,
+			1.079 - crouch + bob - manual * 0.09,
+			0.215 + manual * 0.125 + crouch * 0.31 + pressure * 0.078 - tuck * 0.042 - brace * 0.065,
 		);
 		spine.rotation.set(
-			-0.83 - crouch * 0.83 + pressure * 0.064 - brace * 0.17,
-			-steer * 0.38 - 0.21 * twist,
+			-0.83 - manual * 0.24 - crouch * 0.83 + pressure * 0.064 - brace * 0.17,
+			-steer * 0.38 - 0.21 * twist - whip * 0.65,
 			-0.058 * sway + lean * 0.45 + 0.36 * side,
 			"ZXY",
 		);
 		head.position.set(0, 0.681, -0.063).applyQuaternion(spine.quaternion).add(spine.position);
-		head.rotation.set(-0.12 - crouch - brace * 0.255, -lean * 0.43 - steer * 0.72 - 0.42 * twist, lean * 0.58 + 0.45 * side);
+		head.rotation.set(
+			-0.12 - manual * 0.37 - crouch - brace * 0.255,
+			-lean * 0.43 - steer * 0.72 - 0.42 * twist - whip,
+			lean * 0.58 + 0.45 * side,
+		);
 		left(spine, phase, drive, pressure, tuck);
 		right(spine, phase, drive, pressure, tuck);
 	}

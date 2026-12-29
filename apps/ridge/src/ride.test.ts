@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { course, finish, Ride, step } from "./ride.ts";
+import { biomeFor, biomeSeed, biomes, course, finish, Ride, step } from "./ride.ts";
 import { across, groundAt, profile } from "./surface.ts";
 
 function start(seed = 42) {
@@ -162,7 +162,8 @@ it("does not snap up onto a ramp when crossing its side", () => {
 	}
 });
 
-it("keeps a neutral rider near the tread without completing every gate for them", () => {
+// The off-trail rate is measured across 32 full rides at 120 Hz. Allow for shared CI runners.
+it("keeps a neutral rider near the tread without completing every gate for them", { timeout: 20_000 }, () => {
 	let outside = 0,
 		grounded = 0,
 		missed = 0;
@@ -220,5 +221,184 @@ it("keeps the jump ballistic across the sloping shoulder", () => {
 		const delta = height() - y;
 		expect(delta - dy).toBeCloseTo(-17 * step * step, 9);
 		dy = delta;
+	}
+});
+
+it("lets the same rider choose the regular trail or a drop, paying on landing only", () => {
+	for (const seed of [42, 43, 44, 45]) {
+		for (const takeDrop of [false, true]) {
+			const { r, events } = start(seed);
+			const drop = r.trail.drops[1]!;
+			r.d = drop.d - 17;
+			r.speed = 22;
+			r.press("pedal");
+			const steer = drop.side > 0 ? "right" : "left";
+			if (takeDrop) r.press(steer);
+			for (let i = 0; i < 120 && r.d < drop.d; i++) {
+				if (i === 54) r.keys.delete(steer);
+				r.tick();
+			}
+			expect(r.d).toBeGreaterThanOrEqual(drop.d);
+			expect(r.score).toBe(0);
+			expect(r.pending).toBe(takeDrop ? 150 : 0);
+			expect(r.air > 0).toBe(takeDrop);
+			for (let i = 0; i < 160 && r.air; i++) r.tick();
+			expect(r.falls).toBe(0);
+			expect(r.pending).toBe(0);
+			expect(r.score).toBe(takeDrop ? 150 : 0);
+			expect(events.filter((e) => e === "land")).toHaveLength(takeDrop ? 1 : 0);
+		}
+	}
+});
+
+it("clears a drop bonus on a crash and does not award it for jumping over the lip", () => {
+	for (const jump of [false, true]) {
+		const { r } = start(42);
+		const drop = r.trail.drops[0]!;
+		r.d = drop.d - 0.05;
+		r.speed = 20;
+		r.offset = (drop.side * 1.6) / across(1);
+		if (jump) r.press("jump");
+		r.tick();
+		expect(r.pending).toBe(jump ? 0 : 150);
+		if (!jump) r.crash("Off trail");
+		for (let i = 0; i < 130 && (r.air || r.recovery > 0); i++) r.tick();
+		expect(r.score).toBe(0);
+		expect(r.pending).toBe(0);
+	}
+});
+
+it("banks a 12 m manual on set-down only once between gates", () => {
+	const { r } = start();
+	r.speed = 18;
+	for (let i = 0; i < 2; i++) {
+		r.press("manual");
+		for (let tick = 0; tick < 108; tick++) r.tick();
+		expect(r.manualDistance).toBeGreaterThan(12);
+		expect(r.score).toBe(i * 50);
+		r.keys.delete("manual");
+		for (let tick = 0; tick < 18; tick++) r.tick();
+		expect(r.score).toBe(50);
+		expect(r.manuals).toBe(1);
+	}
+});
+it("prevents manual bonuses from a hop, a crash, or a short lift", () => {
+	for (const action of ["jump", "crash", "brake"]) {
+		const { r } = start();
+		r.speed = 18;
+		r.press("manual");
+		for (let i = 0; i < (action === "brake" ? 34 : 110); i++) r.tick();
+		if (action === "crash") r.crash("Off trail");
+		else r.press(action === "jump" ? "jump" : "brake");
+		for (let i = 0; i < 40; i++) r.tick();
+		expect(r.manual).toBe(0);
+		expect(r.score).toBe(0);
+	}
+});
+it("scores a straightened whip and scrubs speed for a sideways landing", () => {
+	const speeds = [];
+	for (const hold of [false, true]) {
+		const { r } = start();
+		r.speed = 16;
+		r.press("jump");
+		r.press("left");
+		for (let i = 0; i < 30; i++) r.tick();
+		expect(r.whipReady).toBe(true);
+		expect(r.score).toBe(0);
+		if (!hold) r.keys.delete("left");
+		for (let i = 0; i < 140 && r.air; i++) r.tick();
+		expect(r.air).toBe(0);
+		expect(r.falls).toBe(0);
+		expect(r.whips).toBe(hold ? 0 : 1);
+		expect(r.score).toBe(hold ? 0 : 100);
+		speeds.push(r.speed);
+	}
+	expect(speeds[0]).toBeGreaterThan(speeds[1]!);
+});
+it("does not count a steered spin as a whip too", () => {
+	const { r } = start();
+	r.speed = 16;
+	r.press("jump");
+	r.press("right");
+	r.press("trick");
+	for (let i = 0; i < 140 && r.air; i++) r.tick();
+	expect(r.tricks).toBe(1);
+	expect(r.whips).toBe(0);
+	expect(r.score).toBe(250);
+});
+
+it("slides the rear outside a braked turn and regains grip on release", () => {
+	const { r } = start();
+	r.d = 670;
+	r.speed = 22;
+	r.press("brake");
+	for (let i = 0; i < 5; i++) r.tick();
+	expect(r.drift).toBe(0);
+	r.press("right");
+	for (let i = 0; i < 24; i++) r.tick();
+	expect(r.drift).toBeLessThan(-0.08);
+	expect(r.rearTravel).toBeLessThan(r.wheelTravel);
+	r.keys.clear();
+	for (let i = 0; i < 36; i++) r.tick();
+	expect(Math.abs(r.drift)).toBeLessThan(0.02);
+	expect(r.phase).toBe("riding");
+});
+
+it("times the drop release cue for both sides and leaves the lower route optional", () => {
+	for (const seed of [42, 43, 44, 45]) {
+		for (const index of [0, 1]) {
+			const { r } = start(seed);
+			const drop = r.trail.drops[index]!;
+			r.speed = 23;
+			r.d = drop.d - 19;
+			r.press("pedal");
+			const cue = r.dropApproach!;
+			expect(cue).toBeDefined();
+			expect(cue.release).toBe(false);
+			r.press(cue.side);
+			for (let i = 0; i < 100 && !r.dropApproach?.release; i++) r.tick();
+			expect(r.dropApproach?.release).toBe(true);
+			for (let i = 0; i < 12; i++) r.tick();
+			r.keys.delete(cue.side);
+			expect(r.dropApproach?.release).toBe(false);
+			for (let i = 0; i < 120 && r.d < drop.d; i++) r.tick();
+			expect(r.pending, `${seed} / ${index}`).toBe(150);
+			expect(r.dropApproach).toBeUndefined();
+			for (let i = 0; i < 170 && r.air; i++) r.tick();
+			expect(r.falls, `${seed} / ${index}`).toBe(0);
+			expect(r.pending).toBe(0);
+		}
+	}
+});
+
+it("lands the sprint drop after approaching from the opposite gate in Sedona", () => {
+	for (const delay of [12, 18, 24]) {
+		const { r } = start(45);
+		const drop = r.trail.drops[1]!;
+		r.d = drop.d - 30;
+		r.speed = 25;
+		r.offset = 0.85;
+		r.press("pedal");
+		r.press("left");
+		for (let i = 0; i < 120 && !r.dropApproach?.release; i++) r.tick();
+		for (let i = 0; i < delay; i++) r.tick();
+		r.keys.delete("left");
+		for (let i = 0; i < 140 && r.d < drop.d; i++) r.tick();
+		expect(r.pending).toBe(150);
+		for (let i = 0; i < 180 && r.air; i++) r.tick();
+		expect(r.falls, String(delay)).toBe(0);
+		expect(r.pending).toBe(0);
+	}
+});
+
+it("keeps biome switches within four digits even on the first and last trails", () => {
+	for (const seed of [1, 2, 3, 4, 5, 42, 9996, 9997, 9998, 9999]) {
+		for (const biome of biomes) {
+			const next = biomeSeed(seed, biome);
+			expect(next).toBeGreaterThanOrEqual(1);
+			expect(next).toBeLessThanOrEqual(9999);
+			expect(biomeFor(next)).toBe(biome);
+			if (biomeFor(seed) === biome) expect(next).toBe(seed);
+		}
 	}
 });
