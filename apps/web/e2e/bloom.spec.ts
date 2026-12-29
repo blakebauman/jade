@@ -7,7 +7,7 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	page.on("pageerror", (error) => errors.push(error.message));
 	const calls: boolean[] = [];
 	await page.route("**/api/bloom", (route) => {
-		const photo = Boolean(route.request().postDataJSON().image);
+		const photo = "image" in route.request().postDataJSON();
 		calls.push(photo);
 		if (photo && calls.length === 1)
 			return route.fulfill({ json: { parts: Array(3).fill({ d: "M50 50 L500 50 L500 500Z", layer: 1, height: 40 }) } });
@@ -54,22 +54,36 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
 	await expect(page.getByText("Use outline", { exact: true })).toBeVisible();
 	expect(calls).toEqual([]);
+	const include = page.getByRole("checkbox", { name: "Include this photo in Generate" });
+	const generate = page.getByText("Generate", { exact: true });
+	await expect(generate).toBeDisabled();
+	await include.check();
+	await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+	await expect(include).not.toBeChecked();
+	await expect(generate).toBeDisabled();
+	await include.check();
 	await page.getByText("Generate", { exact: true }).click();
 	await expect(page.getByRole("alert")).toContainText("Use outline");
+	await expect(generate).toBeDisabled();
+	await include.check();
 	await page.getByText("Generate", { exact: true }).click();
 	await expect(page.getByRole("button", { name: "Use generated page" })).toBeVisible();
 	await page.getByText("Back to my idea").click();
 	await expect(page.getByAltText("Selected for this page")).toBeVisible();
+	await expect(include).not.toBeChecked();
+	await page.getByLabel("Describe a page").fill("Only my idea");
+	await generate.click();
+	await page.getByText("Back to my idea").click();
 	await page.getByText("Use outline", { exact: true }).click();
 	await expect(page.getByText("My design 1", { exact: true })).toBeVisible();
-	expect(calls).toEqual([true, true]);
+	expect(calls).toEqual([true, true, false]);
 	await page.getByTitle("Pages", { exact: true }).click();
 	await page.getByText("AI Creator", { exact: true }).click();
 	await page.getByLabel("Describe a page").fill("Three flags");
 	await page.getByText("Generate", { exact: true }).click();
 	await page.getByRole("button", { name: "Use generated page" }).click();
 	await expect(page.getByText("0 / 3", { exact: true })).toBeVisible();
-	expect(calls).toEqual([true, true, false]);
+	expect(calls).toEqual([true, true, false, false]);
 	await page.getByRole("link", { name: "Back to Games" }).click();
 	await expect(tile).toBeVisible();
 	await expect(canvas).toHaveCount(0);

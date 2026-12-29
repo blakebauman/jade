@@ -1117,3 +1117,13 @@
 	background: white;
 	border-radius: 12px;
 }
+
+.pb .pb-samples {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pb .pb-samples svg {
+	height: 108px;
+}
+.pb .pb-samples button {
+	min-width: 0;
+}
