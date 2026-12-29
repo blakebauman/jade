@@ -30,12 +30,37 @@ jobs:
       - name: Test
         run: pnpm test
 
+  # A pull request that only touches Markdown skips the e2e jobs. This is a job, not `paths-ignore`, because the ruleset
+  # waits for a check named "e2e" that a skipped workflow would never send. Pushes to main always run everything: a
+  # release needs CI to have passed on that commit.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Only Markdown changed?
+        id: diff
+        run: |
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # HEAD is the pull request merged into its base, so its first parent is the base.
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if [ -n "$files" ] && ! grep -qv '\.md$' <<< "$files"; then docs_only=true; fi
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
   # Split by device so they run side by side (one job took ~13 minutes, nearly all of it the tests). Each job
   # installs only its browser. The laptop is split again: the 3D games, drawn without a GPU here, run one at a time
   # in their own job so they don't starve each other or the rest of the suite. The offline check needs a production
   # build and Chromium, so it rides with the laptop's other tests.
   e2e-device:
     name: e2e (${{ matrix.device }})
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -101,12 +126,16 @@ jobs:
           path: apps/web/test-results
           retention-days: 7
 
-  # The ruleset on main requires a check named "e2e": this one passes only when every device passed.
+  # The ruleset on main requires a check named "e2e": this one passes only when every device passed, or when only
+  # Markdown changed and they were skipped.
   e2e:
     if: always()
-    needs: e2e-device
+    needs: [changes, e2e-device]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Every device passed
-        run: test "${{ needs.e2e-device.result }}" = "success"
+      - name: Every device passed, or only Markdown changed
+        env:
+          DEVICES: ${{ needs.e2e-device.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+        run: test "$DEVICES" = "success" || { test "$DOCS_ONLY" = "true" && test "$DEVICES" = "skipped"; }
