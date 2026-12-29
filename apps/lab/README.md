@@ -84,4 +84,4 @@ Open the folder and choose **Try an experiment**. Each setup replaces the curren
 
 ## Verification
 
-Run `LAB_URL=http://localhost:4190 pnpm --filter @jade/lab test:browser` against the preview. Playwright Chromium exercises the tools on desktop, touch portrait and landscape, then rotates a running chamber and measures frame times. Captures and metrics go under `apps/lab/artifacts/run`. A repeatable canvas inspector can use `?inspect` for active-play and stress setup. The query enables test hooks on this page only.
+Run `pnpm --filter @jade/lab test:e2e` to build the lab, serve a temporary preview and run every browser check. To test a preview that is already running, use `LAB_URL=http://localhost:4190 pnpm --filter @jade/lab test:browser`. Playwright Chromium exercises the tools on desktop, touch portrait and landscape, then rotates a running chamber and measures frame times. Captures and metrics go under `apps/lab/artifacts/run`. A repeatable canvas inspector can use `?inspect` for active-play and stress setup. The query enables test hooks on this page only.

@@ -530,7 +530,7 @@ Every shipping raster and its source:
 - **Roxy's tiles:** `roxy.webp` is an empty stage. The character on it is the kid's live SVG look (`RoxyFigure`, viewBox `10 14 380 380`, without its background), and both tiles' lettering is live SVG text (`LiveLogo`).
 - **Icons** (`apps/web/public/favicon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`): authored in `apps/web/scripts/icon-mark.mjs`, the wordmark's j and its star as one die-cut sticker (red ink stroke 72 inside a white cut 140; the favicon is heavier at 84/156 with a larger star), turned -8deg with a soft shadow under it, on a rounded square a shade under brand red (gradient #bf2a25 → #8f1814), so the brand-red j reads as a letter, not a white outline. They are rendered by `apps/web/scripts/icons.sh` with rsvg-convert. The favicon draws a larger star, the maskable icon scales the mark to 0.76 to stay inside the 80% circle, and the touch icon is full bleed on #a8201c.
 - **Launch screens** (`public/splash/*.png`): from `apps/web/scripts/splash.mjs`, the red tile at 30% of the short side on the Night shell gradient (#28292c → #212224 → #18191b). They are rendered with rsvg-convert and quantised to 256 colours, undithered, with ImageMagick.
-- **Textures:** maple grain is authored SVG `feTurbulence` in `index.css`. Town props and pets are generated 3D models documented in CLAUDE.md, not shell rasters.
+- **Textures:** maple grain is authored SVG `feTurbulence` in `index.css`. Town props and pets are generated 3D models documented in `docs/games/roxy.md`, not shell rasters.
 
 ## Do's and Don'ts
 
