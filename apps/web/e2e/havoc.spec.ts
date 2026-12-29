@@ -3,7 +3,7 @@ import { homeTile, openLanding } from "./helpers.ts";
 
 test("Havoc Lab launches from Games, remembers a personal best and respects the timer", async ({ page }, info) => {
 	// Allow for software rendering across the workshop, experiments and relaunch on CI.
-	test.setTimeout(process.env.CI && info.project.name === "laptop" ? 120_000 : 60_000);
+	test.setTimeout(process.env.CI ? 120_000 : 60_000);
 	const errors: string[] = [];
 	page.on("pageerror", (e) => errors.push(e.message));
 	await openLanding(page);
@@ -90,7 +90,7 @@ test("Havoc Lab launches from Games, remembers a personal best and respects the 
 
 test("lab restores a linked build paused for its owner and reset clears it", async ({ page }, info) => {
 	// This flow recreates the WebGL scene across multiple reloads and profiles.
-	test.setTimeout(process.env.CI && info.project.name === "laptop" ? 150_000 : 90_000);
+	test.setTimeout(process.env.CI ? 150_000 : 90_000);
 	await openLanding(page);
 	const headers = { Origin: new URL(page.url()).origin };
 	await page.request.post("/api/auth/sign-up/email", {
