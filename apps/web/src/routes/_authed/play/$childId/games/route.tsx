@@ -15,9 +15,14 @@ export const Route = createFileRoute("/_authed/play/$childId/games")({
 	beforeLoad: async ({ context, params, location }) => {
 		if (/\/games\/?$/.test(location.pathname)) return;
 		const query = playQuery(params.childId);
-		const status = await context.queryClient
-			.fetchQuery({ ...query, staleTime: 0 })
-			.catch(() => context.queryClient.getQueryData<PlayStatus>(query.queryKey));
+		// Offline, a paused fetch won't reach the fallback until reconnect. Keep enforcing the last known play limits.
+		const cached = context.queryClient.getQueryData<PlayStatus>(query.queryKey);
+		const status =
+			!navigator.onLine && cached
+				? cached
+				: await context.queryClient
+						.fetchQuery({ ...query, staleTime: 0 })
+						.catch(() => context.queryClient.getQueryData<PlayStatus>(query.queryKey));
 		if (status && !status.open) throw redirect({ to: "/play/$childId/games", params });
 	},
 	component: PlayLayout,

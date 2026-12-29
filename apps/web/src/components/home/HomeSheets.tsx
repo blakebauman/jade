@@ -3,7 +3,6 @@ import { BADGES, goalProgress } from "@jade/core";
 import { Lock, X } from "lucide-react";
 import { useId } from "react";
 import { BadgeIcon, badgeFace } from "#/components/BadgeIcon.tsx";
-import { MoreTime } from "#/components/play/PlayBits.tsx";
 import type { Progress } from "#/lib/api.ts";
 import type { PlayStatus } from "#/lib/play.ts";
 
@@ -78,7 +77,7 @@ export function Sheet({
  * Over the page while games are shut: one line for what opens them (a strip for a star goal) and one key to where
  * practice waits; out of time, the minutes stars can buy.
  */
-export function ClosedLine({ play, childId, go }: { play: PlayStatus; childId: string; go?: React.ReactNode }) {
+export function ClosedLine({ play, onTime, go }: { play: PlayStatus; onTime: () => void; go?: React.ReactNode }) {
 	const p = goalProgress(play.settings.goal, play.today);
 	const left = Math.max(1, p.need - p.have);
 	// The goal in words is the line; a star goal's strip comes after it, as how far today has come.
@@ -88,7 +87,7 @@ export function ClosedLine({ play, childId, go }: { play: PlayStatus; childId: s
 				<span className="flex items-center gap-2.5 text-lg font-medium text-balance max-sm:text-base short:text-base">
 					<Lock className="size-5 shrink-0 text-page-muted" aria-hidden />
 					{!play.shut
-						? "Out of play time for today"
+						? "Out of play time"
 						: p.unit === "star"
 							? `Earn ${left} more ${left === 1 ? "star" : "stars"} to open the games`
 							: "Finish a round to open the games"}
@@ -103,7 +102,13 @@ export function ClosedLine({ play, childId, go }: { play: PlayStatus; childId: s
 					</span>
 				)}
 			</p>
-			{play.shut ? go : <MoreTime childId={childId} status={play} />}
+			{play.shut ? (
+				go
+			) : (
+				<button type="button" className="key" onClick={onTime}>
+					More play time
+				</button>
+			)}
 		</div>
 	);
 }

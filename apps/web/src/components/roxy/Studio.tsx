@@ -1,3 +1,4 @@
+import "./studio.css";
 import { seeded } from "@jade/core/math";
 import {
 	canTakeOff,
@@ -314,12 +315,12 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 				// After a new kid's first look is picked, so the two never pile up over the stage.
 				askName &&
 				!starting && (
-					<div className="glass flex items-center gap-2 rounded-[1.4rem] p-1.5 md:pl-4">
+					<div className="studio-naming flex items-center gap-2 rounded-[1.4rem] p-1.5 md:pl-4">
 						<span className="font-medium max-md:sr-only">Call {DEFAULT_NAME} something else?</span>
-						<button type="button" className="key !min-h-11 shrink-0 whitespace-nowrap max-md:!px-3" onClick={startNaming}>
+						<button type="button" className="key !min-h-11 shrink-0 whitespace-nowrap max-md:px-3" onClick={startNaming}>
 							Pick a name
 						</button>
-						<button type="button" className="key !min-h-11 shrink-0 whitespace-nowrap max-md:!px-3" onClick={keepName}>
+						<button type="button" className="key !min-h-11 shrink-0 whitespace-nowrap max-md:px-3" onClick={keepName}>
 							Keep {DEFAULT_NAME}
 						</button>
 					</div>
@@ -360,7 +361,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 			}
 			hints={<Hint keys={["Drag"]}>turn {name} round</Hint>}
 			actions={
-				<>
+				<div className="studio-tools">
 					{/* One Pose key, with the poses on a small glass row above it, so the bar stays one row and off Roxy's feet. */}
 					<span className="relative">
 						<button
@@ -418,10 +419,13 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 							// Nothing to save while a locked thing is worn, or while this is already a saved look.
 							disabled={locked.length > 0 || !!draft.wornLookId}
 						>
-							<Save className="size-5" aria-hidden /> Save<span className="max-md:sr-only"> look</span>
+							<Save className="size-5" aria-hidden />{" "}
+							<span>
+								Save<span className="max-md:sr-only"> look</span>
+							</span>
 						</button>
 					)}
-				</>
+				</div>
 			}
 			panel={
 				<>
@@ -442,12 +446,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 						/>
 					)}
 					{/* On an upright phone the tabs are one row that scrolls sideways, so they don't fill the sheet. */}
-					<div
-						role="tablist"
-						aria-label="What to change"
-						className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
-						onKeyDown={onTabKey}
-					>
+					<div role="tablist" aria-label="What to change" className="studio-tabs" onKeyDown={onTabKey}>
 						{tabs.map((t) => {
 							const Icon = TAB_ICON[t.id];
 							return (
@@ -463,7 +462,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 									aria-controls={`${id}-panel`}
 									tabIndex={t.id === current.id ? 0 : -1}
 									data-pressed={t.id === current.id}
-									className="key !min-h-11 shrink-0 !px-3.5 text-base"
+									className="key"
 									onClick={() => {
 										if (t.id !== current.id) sound.tap();
 										setTab(t.id);
@@ -601,29 +600,23 @@ function StartFrom({
 	const choices = useMemo(() => starterChoices(childId), [childId]);
 	const same = (a: Look, b: Look) => a.skin === b.skin && JSON.stringify(a.slots) === JSON.stringify(b.slots);
 	return (
-		<section aria-labelledby={headingId} className="mb-6">
+		<section aria-labelledby={headingId} className="studio-start">
 			<h2 id={headingId} className="font-display text-xl font-semibold">
 				Pick a look to start from
 			</h2>
-			<p className="text-sm text-page-muted">You can change everything after.</p>
+			<p className="text-sm">Try one on. You can change everything later.</p>
 			<fieldset aria-label="Looks to start from" className="mt-3 grid grid-cols-4 gap-2">
 				{choices.map((look, i) => {
 					const on = same(look, chosen);
 					return (
-						<button
-							key={i}
-							type="button"
-							aria-pressed={on}
-							data-pressed={on}
-							className="overflow-hidden rounded-xl bg-page-deep ring-offset-2 data-[pressed=true]:ring-4 data-[pressed=true]:ring-select"
-							onClick={() => onPick(look)}
-						>
+						<button key={i} type="button" aria-pressed={on} data-pressed={on} className="studio-figure" onClick={() => onPick(look)}>
 							<RoxyFigure look={look} title={`Look ${i + 1}`} className="block h-auto w-full" />
+							{on && <Check className="studio-check" size={20} aria-hidden />}
 						</button>
 					);
 				})}
 			</fieldset>
-			<button type="button" className="key mt-3" onClick={onDone}>
+			<button type="button" className="key studio-choose mt-3" onClick={onDone}>
 				<Check className="size-5" aria-hidden /> Start with this one
 			</button>
 		</section>

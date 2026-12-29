@@ -4,6 +4,7 @@ A first-person block island per family. Kids dig blocks into a bag, build with t
 
 It opens at `/play/$childId/games/woods`. See [README.md](README.md) for what every game shares.
 
+- The start panel keeps the island picker and connection status beside Start. The day dial, fuel gauge and rescue count stay visible during play. Your Things becomes available after Start.
 - **Rules** are pure in `packages/core/src/woods/` (`@jade/core/woods`), shared by the island and the screen:
   - `volume.ts`: the island is 96×96×48 bytes, indexed `x + W·(z + D·y)`. An edit on the wire is one int, `packEdit(i, b)` (`i << 6 | b`).
   - `blocks.ts`: `B`. Block ids are bytes on the wire, so never renumber one; add new ones at the end. Wool and torches refill each morning (`REFILLS`).

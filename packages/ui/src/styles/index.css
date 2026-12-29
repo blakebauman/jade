@@ -1148,9 +1148,6 @@
 		.town-place > .game-tile { aspect-ratio: 8 / 5; }
 	}
 	.place-lettering { position: absolute; inset: auto 8% 5%; width: 84%; height: 27%; font-family: var(--font-display); font-weight: 700; overflow: visible; }
-	/* One of a place's hidden things: a dimple until it's found, then a glossy bead. */
-	.find-pip { width: 0.8rem; height: 0.8rem; border-radius: 9999px; background: var(--color-page-shadow, rgb(0 0 0 / 0.12)); box-shadow: inset 0 0.08rem 0.15rem var(--tone-drop); }
-	.find-pip[data-on] { background: radial-gradient(circle at 35% 28%, #fff 0 12%, #ff8cc0 22%, #e0357f 78%); box-shadow: none; }
 	@media (prefers-reduced-motion: reduce) { .town-place > .game-tile { transform: none !important; } }
 	.tile-lettering {
 		position: absolute;

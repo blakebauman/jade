@@ -2,6 +2,8 @@
 
 How the games work, for anyone changing one. Paths are short: `components/`, `lib/` and `e2e/` are under `apps/web/` (`src/` for the first two), and `core/` is `packages/core/`. Tickets, play time and daily quests are under Learn and Play in [AGENTS.md](../../AGENTS.md).
 
+When the timer runs out, the game’s artwork and a single Back to Play link replace the controls. The shelf’s More play time sheet shows minutes left and spendable stars. It offers 10 minutes for 5 stars or a shortcut to an interrupted round, Spelling when work is ready, or Math. Unused minutes carry over.
+
 | Game | Route under `/play/$childId/games/` | Notes |
 |---|---|---|
 | Ridgeline | `ridge` | [ridge.md](ridge.md) |
@@ -14,6 +16,8 @@ How the games work, for anyone changing one. Paths are short: `components/`, `li
 | Phoenix DJ Party | `phoenix` | [phoenix.md](phoenix.md) |
 
 ## Game screens
+
+Use `components/play/GameIntro.tsx` for an opening prompt with a Start key. Jelly Blocks and Phoenix DJ Party share its `GamePace` selector. The shared styles and the game-specific meters live in `components/play/game-hud.css`. Keep the scene mounted behind the prompt and let each game own its start, retry and pause logic.
 
 - **Games are built with three.js** (`three` + `@react-three/fiber`; Havoc Lab and Squishy Studio use `three` alone), loaded only on game screens (`lazy()`) and the Code round's board, never on Spelling, Math, the Code picker or parent screens.
 - Game screens use `GameScreen.tsx`. The scene is the screen and the chrome floats small in its corners on `.glass` (DESIGN.md "Game screens"):

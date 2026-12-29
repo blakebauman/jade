@@ -1,6 +1,6 @@
 import { MAX_TICKETS_PER_GO } from "@jade/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, Pause, Play, RotateCw, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, Pause, RotateCw } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import type { Backend, Slot } from "#/components/jelly/JellyScene.tsx";
@@ -13,6 +13,7 @@ import {
 	type Input,
 	newGame,
 	type PieceType,
+	ROWS_PER_LEVEL,
 	type Speed,
 	START_LEVELS,
 	shape,
@@ -20,6 +21,7 @@ import {
 	upcoming,
 } from "#/components/jelly/sim.ts";
 import * as sound from "#/components/jelly/sound.ts";
+import { GameIntro, GamePace } from "#/components/play/GameIntro.tsx";
 import { GameResults, ResultsActions } from "#/components/play/GameResults.tsx";
 import { PauseMenu } from "#/components/play/PauseMenu.tsx";
 import { SoundOrb } from "#/components/play/SoundOrb.tsx";
@@ -645,7 +647,7 @@ function JellyScreen() {
 				</>
 			}
 			hints={
-				phase !== "over" && (
+				inGame && (
 					<>
 						<Hint keys={["←", "→"]}>move</Hint>
 						<Hint keys={["↑"]}>turn</Hint>
@@ -660,36 +662,20 @@ function JellyScreen() {
 			prompt={
 				<div aria-live="polite" className="flex flex-col items-center gap-2">
 					{phase === "ready" && (
-						<div className="glass max-w-sm rounded-[1.4rem] p-5 text-center">
-							<p className="font-display text-2xl font-semibold">Stack the jelly!</p>
-							<p className="mt-2 text-sm text-page-muted">
-								Turn and drop the wobbly blocks to fill whole rows across the jar. A full row pops! Fill four at once for a jelly jackpot.
-								Don’t let the jar fill to the top.
+						<GameIntro game="jelly" title="Stack the jelly!" start={start}>
+							<p>
+								{coarse ? "Tap to turn. Flick down to drop." : "Turn with ↑ and drop with Space."} Fill a row to pop it. Pop four at once
+								for a jackpot!
 							</p>
-							<fieldset className="mt-4">
-								<legend className="sr-only">Starting speed</legend>
-								<div className="flex justify-center gap-1.5">
-									{(Object.keys(START_LEVELS) as Speed[]).map((s) => (
-										<button
-											key={s}
-											type="button"
-											className="key"
-											data-variant="felt"
-											data-pressed={speed === s}
-											aria-pressed={speed === s}
-											onClick={() => chooseSpeed(s)}
-										>
-											{s === "slow" ? "Slow" : s === "medium" ? "Medium" : "Fast"}
-										</button>
-									))}
-								</div>
-							</fieldset>
-							{best > 0 && (
-								<p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium">
-									<Trophy className="size-4" aria-hidden /> Your best: <span className="tabular-nums">{best.toLocaleString()}</span>
-								</p>
-							)}
-						</div>
+							<GamePace
+								label="Starting speed"
+								options={Object.keys(START_LEVELS) as Speed[]}
+								names={{ slow: "Slow", medium: "Medium", fast: "Fast" }}
+								value={speed}
+								choose={chooseSpeed}
+								best={best}
+							/>
+						</GameIntro>
 					)}
 					{phase === "over" && (
 						<GameResults
@@ -708,15 +694,7 @@ function JellyScreen() {
 					)}
 				</div>
 			}
-			actions={
-				phase === "ready" ? (
-					<button type="button" className="key" data-variant="go" onClick={start}>
-						<Play className="size-5" aria-hidden /> Start
-					</button>
-				) : phase === "over" ? (
-					<ResultsActions childId={child.id} onAgain={start} />
-				) : null
-			}
+			actions={phase === "over" && <ResultsActions childId={child.id} onAgain={start} />}
 		/>
 	);
 }
@@ -730,19 +708,27 @@ const SLOT_PAD =
  * score. The middle cell is the slot the scene fits the jar into.
  */
 function Trays({ hud, slotRef, waiting }: { hud: Hud; slotRef: React.RefObject<HTMLDivElement | null>; waiting: boolean }) {
+	const rows = hud.lines % ROWS_PER_LEVEL;
+	const progress = (
+		<span className="jelly-rows" role="progressbar" aria-label="Rows toward next level" aria-valuenow={rows} aria-valuemax={ROWS_PER_LEVEL}>
+			{Array.from({ length: ROWS_PER_LEVEL }, (_, i) => (
+				<span key={i} data-popped={i < rows || undefined} />
+			))}
+		</span>
+	);
 	const stats = (
 		<dl className="grid grid-cols-[auto_auto] items-baseline gap-x-3 gap-y-0.5 text-sm">
-			<dt className="text-page-muted">Score</dt>
+			<dt className="jelly-caption">Score</dt>
 			<dd className="text-right font-display text-xl font-semibold tabular-nums">{hud.score.toLocaleString()}</dd>
-			<dt className="text-page-muted">Rows</dt>
+			<dt className="jelly-caption">Rows</dt>
 			<dd className="text-right font-semibold tabular-nums">{hud.lines}</dd>
-			<dt className="text-page-muted">Level</dt>
+			<dt className="jelly-caption">Level</dt>
 			<dd className="text-right font-semibold tabular-nums">{hud.level}</dd>
 		</dl>
 	);
 	return (
 		<div
-			className={`pointer-events-none absolute inset-0 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 px-[max(0.75rem,var(--safe-left))] md:grid-cols-[1fr_auto_1fr] md:grid-rows-[minmax(0,1fr)] md:gap-5 short:grid-cols-[1fr_auto_1fr] short:grid-rows-[minmax(0,1fr)] ${SLOT_PAD}`}
+			className={`${waiting ? "invisible" : ""} pointer-events-none absolute inset-0 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 px-[max(0.75rem,var(--safe-left))] md:grid-cols-[1fr_auto_1fr] md:grid-rows-[minmax(0,1fr)] md:gap-5 short:grid-cols-[1fr_auto_1fr] short:grid-rows-[minmax(0,1fr)] ${SLOT_PAD}`}
 		>
 			<div className="hidden items-center justify-end md:flex short:flex">
 				<Tray label="Hold">
@@ -752,23 +738,22 @@ function Trays({ hud, slotRef, waiting }: { hud: Hud; slotRef: React.RefObject<H
 				</Tray>
 			</div>
 			{/* An upright phone: one strip above the jar. Before the start the logo is there instead; the strip keeps its room. */}
-			<div
-				className={`glass flex items-center justify-between gap-3 rounded-2xl px-3 py-2 md:hidden short:hidden ${waiting ? "invisible" : ""}`}
-			>
+			<div className="jelly-tray hud-panel flex items-center justify-between gap-3 rounded-2xl px-3 py-2 md:hidden short:hidden">
 				<section className="flex flex-col items-center" aria-label="Hold">
-					<h2 className="eyebrow">Hold</h2>
+					<h2 className="jelly-caption eyebrow">Hold</h2>
 					<div className={`grid h-8 w-12 place-items-center ${hud.holdUsed ? "opacity-40" : ""}`}>
 						{hud.hold ? <MiniPiece type={hud.hold} size={11} /> : null}
 					</div>
 				</section>
 				<p className="text-center text-sm">
 					<span className="block font-display text-xl font-semibold leading-tight tabular-nums">{hud.score.toLocaleString()}</span>
-					<span className="text-page-muted tabular-nums">
+					<span className="jelly-caption tabular-nums">
 						{hud.lines} rows · level {hud.level}
 					</span>
+					{progress}
 				</p>
 				<section className="flex flex-col items-center" aria-label="Next">
-					<h2 className="eyebrow">Next</h2>
+					<h2 className="jelly-caption eyebrow">Next</h2>
 					<div className="flex h-8 items-center gap-1.5">
 						{hud.next.map((t, i) => (
 							<MiniPiece key={i} type={t} size={i === 0 ? 10 : 7} />
@@ -788,7 +773,10 @@ function Trays({ hud, slotRef, waiting }: { hud: Hud; slotRef: React.RefObject<H
 							))}
 						</div>
 					</Tray>
-					<div className="glass rounded-2xl p-3 short:hidden">{stats}</div>
+					<div className="jelly-tray hud-panel rounded-2xl p-3 short:hidden">
+						{stats}
+						{progress}
+					</div>
 				</div>
 			</div>
 		</div>
@@ -797,8 +785,8 @@ function Trays({ hud, slotRef, waiting }: { hud: Hud; slotRef: React.RefObject<H
 
 function Tray({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<section className="glass rounded-2xl p-3" aria-label={label}>
-			<h2 className="eyebrow mb-2">{label}</h2>
+		<section className="jelly-tray hud-panel rounded-2xl p-3" aria-label={label}>
+			<h2 className="jelly-caption eyebrow mb-2">{label}</h2>
 			{children}
 		</section>
 	);

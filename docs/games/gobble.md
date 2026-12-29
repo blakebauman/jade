@@ -4,6 +4,7 @@ A hole in a toy town swallows whatever fits and grows, against computer players 
 
 It opens at `/play/$childId/games/gobble`. See [README.md](README.md) for what every game shares.
 
+- The start panel shows the round length, steering controls and personal best. During play the timer highlights the final ten seconds. On short screens the leaderboard keeps the top two and the player visible.
 - The player is a hole in a toy town. Anything that fits (`fits`: narrower than 0.92 of the hole) and is mostly over it falls in, and the hole grows (`r = R0 + GROW·√size`). Too-big things lean toward the hole. A hole 1.2× bigger gobbles a smaller one (`EATS`), which comes back small 3s later, keeping its score, and is safe for 3s. A round is a 3s countdown and 2 minutes; the leaderboard is by score.
 - **Rules** are pure and seeded in `components/gobble/`:
   - `town.ts`: an 84×84 board, 4×4 blocks of 16, roads 4 wide. Every placement checks for room, and the player's start is kept clear.

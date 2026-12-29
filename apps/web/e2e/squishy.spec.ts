@@ -33,6 +33,8 @@ test("Squishy Studio opens from Games, restores only its owner's creation and re
 	await expect(page.getByRole("heading", { name: /Squishy Studio/ })).toBeAttached();
 	const logo = page.locator("h1 img.game-logo-art");
 	await expect(logo).toBeInViewport();
+	await expect(page.getByRole("progressbar", { name: "Pour glue" })).toBeVisible();
+	await expect(page.locator('li[aria-current="step"]')).toHaveText("Glue");
 	await page.screenshot({ path: `../../artifacts/squishy/${info.project.name}-studio.png` });
 	await page.getByRole("button", { name: "Sound off" }).click();
 	await page.getByRole("button", { name: "Sound on" }).click();

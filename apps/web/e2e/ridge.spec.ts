@@ -27,6 +27,7 @@ test("Ridgeline starts, rides, changes trail and respects play limits", async ({
 	await expect(button("Drop in")).toBeVisible({ timeout: 20000 });
 	await expect(page.getByRole("heading", { name: /Ridgeline/ })).toBeVisible();
 	await expect(page.locator('h1 img[src="/tiles/ridge-logo.webp"]')).toBeInViewport();
+	await expect(page.getByRole("img", { name: /trail map/ })).toBeVisible();
 	await shot("menu");
 	await button("Daily challenge").click();
 	await expect(button("Daily challenge")).toHaveAttribute("aria-pressed", "true");
@@ -44,6 +45,7 @@ test("Ridgeline starts, rides, changes trail and respects play limits", async ({
 		await button("Jump").tap();
 		await button("Right").tap();
 	}
+	await expect(page.getByRole("progressbar", { name: "Trail progress" })).toHaveAttribute("aria-valuemax", "780");
 	await shot("ride");
 	await button("Pause").click();
 	await expect(button("Resume")).toBeVisible();

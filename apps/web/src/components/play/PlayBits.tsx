@@ -99,25 +99,64 @@ function useBuyTime(childId: string) {
 	return { buy, busy, problem };
 }
 
-/** While play time costs stars and some is left: top it up before it runs out. */
-export function MoreTime({ childId, status }: { childId: string; status: PlayStatus }) {
+/** The shelf's time sheet. Only the spendable balance counts towards the next block. */
+export function MoreTime({
+	childId,
+	status,
+	children,
+	practice,
+	onPractice,
+}: {
+	childId: string;
+	status: PlayStatus;
+	children: React.ReactNode;
+	practice: string;
+	onPractice: () => void;
+}) {
 	const online = useOnline();
 	const { buy, busy, problem } = useBuyTime(childId);
-	if (!status.settings.timeCosts) return null;
-	const afford = status.wallet.stars >= TIME_BLOCK.stars;
+	const minutes = minutesLeft(status.time.secondsLeft);
+	const stars = status.wallet.stars;
+	const missing = TIME_BLOCK.stars - stars;
 	return (
-		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<button type="button" className="key" disabled={busy || !online || !afford} onClick={() => void buy()}>
-				<Clock className="size-5" aria-hidden /> {TIME_BLOCK.minutes} more minutes · {TIME_BLOCK.stars} stars
-			</button>
-			<p role="status" className="text-sm text-page-muted">
-				{problem ??
-					(!online
-						? "Adding time needs the internet."
-						: !afford
-							? `Earn ${TIME_BLOCK.stars - status.wallet.stars} more stars to add time.`
-							: "")}
-			</p>
+		<div className="grid gap-5 short:gap-3">
+			<div className="relative isolate overflow-hidden rounded-2xl bg-black px-5 py-6 text-white short:py-3">
+				{children}
+				<div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-transparent" />
+				<p className="relative flex items-center gap-2 font-display text-xl font-semibold tabular-nums" role="status">
+					<Clock className="size-6" aria-hidden />
+					<span className="text-4xl">{minutes}</span> min left
+				</p>
+			</div>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<p className="font-semibold tabular-nums">
+					{stars} {stars === 1 ? "star" : "stars"} to spend
+				</p>
+				<span className="flex gap-1" aria-hidden>
+					{Array.from({ length: TIME_BLOCK.stars }, (_, i) => (
+						<Star key={i} className={i < stars ? "size-6 fill-current text-brand" : "size-6 text-page-muted"} />
+					))}
+				</span>
+			</div>
+			{missing > 0 ? (
+				<>
+					<p className="text-pretty">
+						Earn {missing} more {missing === 1 ? "star" : "stars"} in Spelling, Math or Code to get {TIME_BLOCK.minutes} more minutes.
+					</p>
+					<button type="button" className="key" data-variant="go" onClick={onPractice}>
+						Go to {practice}
+					</button>
+				</>
+			) : (
+				<button type="button" className="key" data-variant="go" disabled={busy || !online} onClick={() => void buy()}>
+					{busy ? "Adding time…" : `Spend ${TIME_BLOCK.stars} stars for ${TIME_BLOCK.minutes} minutes`}
+				</button>
+			)}
+			{(problem || !online) && (
+				<p role="status" className="text-sm text-page-muted">
+					{problem ?? "Adding time needs the internet."}
+				</p>
+			)}
 		</div>
 	);
 }

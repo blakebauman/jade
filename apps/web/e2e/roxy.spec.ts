@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { homeTile, openLanding } from "./helpers.ts";
+import { earnStars, homeTile, openLanding } from "./helpers.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -20,27 +20,19 @@ async function findThings(page: Page, h: Record<string, string>, childId: string
 	for (const findId of findIds) await page.request.post(`/api/children/${childId}/roxy/find`, { headers: h, data: { findId } });
 }
 
-/** Earn stars the real way: a few words spelled right first time (3 stars each). */
-async function earnStars(page: Page, h: Record<string, string>, childId: string, words: string[]) {
-	const id = `e2e-${crypto.randomUUID()}`;
-	await page.request.post("/api/sessions", { headers: h, data: { id, childId, listId: null, mode: "bee", startedAt: Date.now() } });
-	const attempts = words.map((word) => ({
-		clientId: crypto.randomUUID(),
-		word,
-		typed: word,
-		correct: true,
-		tries: 1,
-		hintsUsed: 0,
-		replays: 0,
-		ms: 2000,
-	}));
-	await page.request.post(`/api/sessions/${id}/attempts`, { headers: h, data: { attempts, at: Date.now(), day: today() } });
-}
-
 test("style a Roxy, add cat ears with a gem, and save it to the gallery", async ({ page }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}`);
 	await homeTile(page, "Roxy").click();
+
+	const starters = page.getByRole("group", { name: "Looks to start from" });
+	await expect(starters.getByRole("button")).toHaveCount(4);
+	for (let i = 1; i <= 4; i++) await expect(starters.getByRole("img", { name: `Look ${i}` })).toBeVisible();
+	const second = starters.getByRole("button", { name: "Look 2" });
+	await second.click();
+	await expect(second).toHaveAttribute("aria-pressed", "true");
+	await page.getByRole("button", { name: "Start with this one" }).click();
+	await expect(starters).toBeHidden();
 
 	// One primary key in the studio.
 	await expect(page.locator('main [data-variant="go"]')).toHaveCount(1);
@@ -157,9 +149,14 @@ test("decorate Roxy's home, and it's still there after a reload", async ({ page 
 	await expect(page.getByText("Tap the floor and Roxy walks there.")).toBeVisible();
 
 	await page.getByRole("button", { name: "Decorate" }).click();
+	const jump = page.getByRole("combobox", { name: "Jump to a section" });
+	await jump.selectOption({ label: "Living room" });
+	await expect(page.getByRole("heading", { name: "Living room" })).toBeFocused();
 	const inRoom = page.getByRole("region", { name: "In the room" });
 	await page.getByRole("button", { name: "Add Sofa" }).click();
-	await expect(page.getByRole("heading", { name: "Sofa", exact: true })).toBeVisible();
+	const sofa = page.getByRole("heading", { name: "Sofa", exact: true });
+	await expect(sofa).toBeInViewport();
+	await expect.poll(async () => (await sofa.boundingBox())!.y - (await jump.boundingBox())!.y).toBeGreaterThan(44);
 	await page.getByRole("button", { name: "Turn" }).click();
 	await inRoom.getByRole("button", { name: "Bed", exact: true }).click();
 	await page.getByRole("button", { name: "Put away" }).click();
@@ -198,13 +195,18 @@ test("unlocking a piece of furniture puts it in the room", async ({ page }) => {
 
 test("something found offline is saved once the device is back online", async ({ page, context }) => {
 	const { ids } = await setup(page);
-	await page.goto(`/play/${ids[0]}/games/roxy/place/park`);
+	await page.goto(`/play/${ids[0]}/games/roxy/town`);
+	await page.getByRole("link", { name: /^The park/ }).click();
+	await expect(page.getByRole("heading", { name: "The park" })).toBeVisible();
 	await expect(page.getByText("0 of 5 found")).toBeVisible();
 	await context.setOffline(true);
 	await expect(page.getByText(/kept on this device and saved when you’re back online/)).toBeVisible();
 	await page.getByRole("button", { name: "Help me look" }).click();
 	await expect(page.getByText(/You found the golden acorn!/)).toBeVisible({ timeout: 15_000 });
 
+	await page.getByRole("link", { name: "Back to Town" }).click();
+	await expect(page.getByRole("link", { name: /^The park.*1 of 5 found/ })).toBeVisible();
+	await expect(page.getByText("1 of 15 found")).toBeVisible();
 	const saved = page.waitForResponse((r) => r.url().endsWith("/roxy/find") && r.request().method() === "POST" && r.ok());
 	await context.setOffline(false);
 	await saved;
@@ -268,4 +270,39 @@ test("Go to… hops between places without going back through Town", async ({ pa
 	await page.waitForTimeout(300);
 	await page.keyboard.up("ArrowUp");
 	await expect(page.getByText("0 of 5 found")).toBeVisible();
+});
+
+test("travel to saved looks, edit an outfit and confirm before removing it", async ({ page }) => {
+	test.slow();
+	const { h, ids } = await setup(page);
+	const base = `/api/children/${ids[0]}/roxy`;
+	const current = (await (await page.request.get(base)).json()).current;
+	const name = "BlackberryVanillaSwirl";
+	expect((await page.request.post(`${base}/looks`, { headers: h, data: { name, look: current } })).ok()).toBeTruthy();
+	const path = `/play/${ids[0]}/games/roxy`;
+	await page.goto(`${path}/place/park`);
+	await page.getByRole("button", { name: "Go to…" }).click();
+	const menu = page.getByRole("dialog", { name: "Where to?" });
+	await menu.getByRole("link", { name: "My looks" }).click();
+	await expect(page.getByRole("heading", { name })).toBeVisible();
+	await page.getByRole("button", { name: "Edit", exact: true }).click();
+	await expect(page.getByRole("button", { name: "Save look" })).toBeVisible();
+	const changed = page.waitForResponse((r) => r.url().endsWith(`${base}/current`) && r.request().method() === "PUT" && r.ok());
+	await page.getByRole("button", { name: "Surprise me" }).click();
+	await changed;
+	await page.getByRole("link", { name: /My looks/ }).click();
+	await page.getByRole("button", { name: "Wear", exact: true }).click();
+	await expect(page.getByRole("button", { name: "Save look" })).toBeDisabled();
+	await page.getByRole("link", { name: /My looks/ }).click();
+	await expect(page.getByText("On stage")).toBeVisible();
+	const remove = page.getByRole("button", { name: `Delete ${name}` });
+	await remove.click();
+	const prompt = page.getByRole("alertdialog");
+	await expect(prompt.getByRole("button", { name: "Cancel" })).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(prompt).toBeHidden();
+	await remove.click();
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	await prompt.getByRole("button", { name: "Delete" }).click();
+	await expect(page.getByText("No saved looks yet")).toBeVisible();
 });

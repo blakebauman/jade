@@ -9,6 +9,34 @@ import { finishResult, sectionTimes } from "./result.ts";
 import { biomeSeed, biomes, type Control, course, dropBonus, finish, manualTarget, type Ride } from "./ride.ts";
 import { TrailPicker } from "./TrailPicker.tsx";
 
+/** Overhead trace with exaggerated bends so the turns read at phone size. */
+function TrailPreview({ trail }: { trail: ReturnType<typeof course> }) {
+	const x = (d: number) => 5 + (302 * d) / finish;
+	const y = (d: number) => 21 - trail.x(d) * 1.25;
+	const trace = Array.from({ length: 157 }, (_, i) => {
+		const d = (finish * i) / 156;
+		return `${x(d).toFixed(1)},${y(d).toFixed(1)}`;
+	}).join(" ");
+	return (
+		<div className="ridge-preview">
+			<svg viewBox="0 0 312 42" role="img" aria-label={`${trail.name} trail map, ${trail.features.length} gates`}>
+				<title>{trail.name}</title>
+				<polyline points={trace} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+				{trail.features.map(({ d }) => (
+					<circle key={d} cx={x(d)} cy={y(d)} r="3" fill="white" stroke="#10221c" strokeWidth="1.5" />
+				))}
+				<circle cx="5" cy={y(0)} r="4" fill="currentColor" />
+				<rect x="303" y={y(finish) - 4} width="8" height="8" fill="white" />
+			</svg>
+			<div>
+				<span>{finish} m</span>
+				<span>{Math.round(trail.y(0) - trail.y(finish))} m descent</span>
+				<span>{trail.features.length} gates</span>
+			</div>
+		</div>
+	);
+}
+
 function snapshot(r: Ride, target?: Run) {
 	const { trail, time, phase, d, speed, score, ttl, notice, total, gates, tricks, falls } = r;
 	const obstacle = r.next;
@@ -240,7 +268,16 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 								) : (
 									<span className="ridge-time"> · {ride.time.toFixed(1)} s</span>
 								)}
-								<i aria-hidden="true">
+								<i
+									role="progressbar"
+									aria-label="Trail progress"
+									aria-valuenow={Math.round(ride.d)}
+									aria-valuemax={finish}
+									aria-valuetext={`${Math.ceil(finish - ride.d)} metres left, ${ride.gates} gates cleared`}
+								>
+									{ride.trail.features.map(({ d }) => (
+										<span key={d} className="ridge-marker" style={{ left: `${(100 * d) / finish}%` }} />
+									))}
 									{showGhost && ride.rival !== null && <span className="ridge-rival" style={{ left: `${(ride.rival / finish) * 100}%` }} />}
 									<em style={{ width: `${(ride.d / finish) * 100}%` }} />
 								</i>
@@ -443,6 +480,7 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 								))}
 							</div>
 						)}
+						{!paused && !done && <TrailPreview trail={ride.trail} />}
 						{fastest ? (
 							<div className="ridge-pace">
 								{done ? (
@@ -467,9 +505,11 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 								</button>
 							</div>
 						) : (
-							<div className="ridge-guide">
-								{finish} m　 /　{Math.round(ride.trail.y(0) - ride.trail.y(finish))} m descent　 /　11 gates
-							</div>
+							(paused || done) && (
+								<div className="ridge-guide">
+									{finish} m　 /　{Math.round(ride.trail.y(0) - ride.trail.y(finish))} m descent　 /　{ride.trail.features.length} gates
+								</div>
+							)
 						)}
 					</div>
 				)}

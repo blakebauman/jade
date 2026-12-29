@@ -75,6 +75,7 @@ export function GameScreen({
 	useWakeLock(true);
 	useArrive();
 	const sheet = open && !!panel;
+	const walking = panelKey === "home" || panelKey === "place";
 	const clock = usePlayClockValue();
 	// A go under way holds off the time-up sheet until it's over.
 	const { hold } = clock;
@@ -86,7 +87,10 @@ export function GameScreen({
 		if (reveal) setOpen(true);
 	}, [reveal]);
 	return (
-		<main className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink">
+		<main
+			data-walk={walking ? (sheet ? "panel" : "scene") : undefined}
+			className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink"
+		>
 			<div className="contents" inert={!!menu}>
 				{/* The scene fills what the panel leaves: beside it on wide screens, above it on narrow ones. */}
 				<div className={`absolute inset-0 ${sheet ? SCENE_BESIDE_PANEL : ""}`}>{scene}</div>
@@ -161,14 +165,14 @@ export function GameScreen({
 						<div className="flex items-end justify-end">
 							{/* One status, moved up under the title on a phone, where the bottom belongs to the stick. */}
 							{status && (
-								<div className="max-md:fixed max-md:top-[calc(max(0.75rem,var(--safe-top))+3.6rem)] max-md:left-[calc(max(0.75rem,var(--safe-left))+3.75rem)]">
+								<div className="scene-status max-md:fixed max-md:top-[calc(max(0.75rem,var(--safe-top))+3.6rem)] max-md:left-[calc(max(0.75rem,var(--safe-left))+3.75rem)]">
 									{status}
 								</div>
 							)}
 						</div>
 					</div>
 					{/* The stick and Hop get their own row on a touch screen, under the actions. */}
-					{touch && !sheet && <div className={`${TOUCH_ONLY} pointer-events-auto`}>{touch}</div>}
+					{touch && !sheet && <div className={`${TOUCH_ONLY} ${walking ? "walk-controls" : "pointer-events-auto"}`}>{touch}</div>}
 				</div>
 
 				{sheet && (

@@ -24,14 +24,15 @@ import {
 } from "@jade/core/woods";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Flame, Hand, Heart, Pause, PawPrint, Play, Star, WifiOff } from "lucide-react";
+import { ArrowLeft, Flame, Hand, Heart, Pause, PawPrint, Star, WifiOff } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
+import { GameIntro } from "#/components/play/GameIntro.tsx";
 import { PauseMenu } from "#/components/play/PauseMenu.tsx";
 import { Tickets } from "#/components/play/PlayBits.tsx";
 import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, Hint } from "#/components/roxy/GameScreen.tsx";
 import { TouchControls } from "#/components/roxy/TouchControls.tsx";
 import { useDrive } from "#/components/roxy/world/useDrive.ts";
 import { drawAtlas, tileImage } from "#/components/woods/atlas.ts";
@@ -711,50 +712,52 @@ function WoodsScreen() {
 				</>
 			}
 			status={
-				ready && (
+				ready &&
+				phase !== "ready" && (
 					<div className="max-md:hidden">
 						<IslandStatus hud={hud} />
 					</div>
 				)
 			}
 			hints={
-				<span className="contents">
-					<Hint keys={["W", "A", "S", "D"]}>walk</Hint>
-					<Hint keys={["Space"]}>jump</Hint>
-					<Hint keys={["Click"]}>hold to dig</Hint>
-					<Hint keys={["Right click"]}>build</Hint>
-					<Hint keys={["E"]}>use</Hint>
-					<Hint keys={["1–9"]}>block</Hint>
-				</span>
+				playing && (
+					<span className="contents">
+						<Hint keys={["W", "A", "S", "D"]}>walk</Hint>
+						<Hint keys={["Space"]}>jump</Hint>
+						<Hint keys={["Click"]}>hold to dig</Hint>
+						<Hint keys={["Right click"]}>build</Hint>
+						<Hint keys={["E"]}>use</Hint>
+						<Hint keys={["1–9"]}>block</Hint>
+					</span>
+				)
 			}
 			touch={playing && <TouchControls drive={drive} />}
 			panel={
-				<Things
-					inv={hud.inv}
-					tiles={tiles}
-					selected={selected}
-					onPick={setSelected}
-					onEmote={emote}
-					byFire={hud.byFire}
-					home={hud.home}
-					onCraft={(recipe) => world.send({ t: "craft", recipe })}
-				/>
+				phase !== "ready" && (
+					<Things
+						inv={hud.inv}
+						tiles={tiles}
+						selected={selected}
+						onPick={setSelected}
+						onEmote={emote}
+						byFire={hud.byFire}
+						home={hud.home}
+						onCraft={(recipe) => world.send({ t: "craft", recipe })}
+					/>
+				)
 			}
 			prompt={
 				<div aria-live="polite" className="flex flex-col items-center gap-2">
 					{phase === "ready" && (
-						<div className="glass max-w-sm rounded-[1.4rem] p-5 text-center">
-							{kicked ? (
-								<p className="font-display text-xl font-semibold">{kicked}</p>
-							) : (
-								<>
-									<p className="font-display text-2xl font-semibold">Your island in the woods</p>
-									<p className="mt-2 text-sm text-page-muted">
-										Dig blocks, build anything, and keep the campfire burning through the night. Lost animals wander the woods after dark:
-										find them and bring them to the fire.
-									</p>
-								</>
-							)}
+						<GameIntro
+							game="woods"
+							title={kicked || "Your island in the woods"}
+							start={start}
+							retry={!!kicked}
+							disabled={!ready && !kicked}
+						>
+							{!kicked && <p>Dig and build by day. After dark, keep the fire lit and lead lost animals home.</p>}
+							{ready && <IslandStatus hud={hud} />}
 							{islands && islands.islands.length > 1 && (
 								<Islands
 									islands={islands.islands}
@@ -767,7 +770,7 @@ function WoodsScreen() {
 							)}
 							{hud.status === "offline" && <Offline />}
 							{(hud.status === "connecting" || hud.status === "reconnecting") && <p className="mt-3 text-sm">Finding your island…</p>}
-						</div>
+						</GameIntro>
 					)}
 					{playing && hud.status === "reconnecting" && (
 						<p className="glass glass-pill font-display font-semibold">Finding your island again…</p>
@@ -780,29 +783,23 @@ function WoodsScreen() {
 				</div>
 			}
 			actions={
-				phase === "ready" ? (
-					<button type="button" className="key" data-variant="go" onClick={start} disabled={!ready && !kicked}>
-						<Play className="size-5" aria-hidden /> {kicked ? "Try again" : "Start"}
+				running &&
+				hud.use && (
+					<button type="button" className="key" onClick={use}>
+						{hud.use.kind === "feed" ? (
+							<Flame className="size-5" aria-hidden />
+						) : hud.use.kind === "pat" ? (
+							<Heart className="size-5" aria-hidden />
+						) : (
+							<Hand className="size-5" aria-hidden />
+						)}
+						{hud.use.kind === "feed"
+							? `Feed the fire (${blockInfo(hud.use.block).label.toLowerCase()})`
+							: hud.use.kind === "pat"
+								? `Pat the ${hud.use.label}`
+								: `Pick up the ${hud.use.label}`}
+						{!coarse && <kbd className="ml-1 text-xs opacity-70">E</kbd>}
 					</button>
-				) : (
-					running &&
-					hud.use && (
-						<button type="button" className="key" onClick={use}>
-							{hud.use.kind === "feed" ? (
-								<Flame className="size-5" aria-hidden />
-							) : hud.use.kind === "pat" ? (
-								<Heart className="size-5" aria-hidden />
-							) : (
-								<Hand className="size-5" aria-hidden />
-							)}
-							{hud.use.kind === "feed"
-								? `Feed the fire (${blockInfo(hud.use.block).label.toLowerCase()})`
-								: hud.use.kind === "pat"
-									? `Pat the ${hud.use.label}`
-									: `Pick up the ${hud.use.label}`}
-							{!coarse && <kbd className="ml-1 text-xs opacity-70">E</kbd>}
-						</button>
-					)
 				)
 			}
 		/>
@@ -916,7 +913,7 @@ const sceneLabel = (h: Hud) =>
 /** Day or night and how long till it changes, the fire, and the animals brought home. */
 function IslandStatus({ hud }: { hud: Hud }) {
 	return (
-		<GameStatus>
+		<div className="island-hud hud-panel" data-night={hud.night || undefined}>
 			<span className="inline-flex items-center gap-1.5">
 				<DayDial night={hud.night} progress={hud.progress} />
 				{hud.night ? (
@@ -926,7 +923,7 @@ function IslandStatus({ hud }: { hud: Hud }) {
 					</>
 				) : (
 					<>
-						<span className="max-sm:hidden">Night {hud.nightNo} in </span>
+						<span>Night {hud.nightNo} in </span>
 						{hud.minutes} min
 					</>
 				)}
@@ -938,7 +935,7 @@ function IslandStatus({ hud }: { hud: Hud }) {
 					<span className="tabular-nums">{hud.home.length}</span>
 				</span>
 			)}
-		</GameStatus>
+		</div>
 	);
 }
 
@@ -983,18 +980,18 @@ function DayDial({ night, progress }: { night: boolean; progress: number }) {
 
 function FireMeter({ fuel }: { fuel: number }) {
 	const share = Math.min(1, fuel / FUEL_MAX);
-	const low = share < 0.25;
+	const low = share < FUEL_LOW;
 	return (
-		<span className="inline-flex items-center gap-1.5" title="The campfire">
-			<Flame className={`size-4 ${low ? "text-roxy motion-safe:animate-pulse" : "text-[#e9761f]"}`} aria-hidden />
-			<meter className="sr-only" aria-label="Campfire" min={0} max={100} low={25} value={Math.round(share * 100)} />
-			<span className="relative h-2 w-14 overflow-hidden rounded-full bg-[color-mix(in_oklab,currentColor_18%,transparent)]" aria-hidden>
+		<span className="fire-fuel" title="The campfire">
+			<Flame className="size-5 fill-current" aria-hidden />
+			<meter className="sr-only" aria-label="Campfire" min={0} max={100} low={FUEL_LOW * 100} value={Math.round(share * 100)} />
+			<span className="fuel-track" aria-hidden>
 				<span
 					className="absolute inset-0 rounded-full bg-linear-to-r from-[#e0441f] via-[#f08a24] to-[#ffd04a] transition-transform duration-700"
 					style={{ transform: `translateX(${(share - 1) * 100}%)` }}
 				/>
 			</span>
-			{fuel <= 0 && <span>out!</span>}
+			{low && <span>{fuel <= 0 ? "out!" : "low"}</span>}
 		</span>
 	);
 }

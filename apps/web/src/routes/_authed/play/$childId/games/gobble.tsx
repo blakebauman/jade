@@ -1,6 +1,6 @@
 import { MAX_TICKETS_PER_GO } from "@jade/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Pause, Play, Trophy } from "lucide-react";
+import { ArrowLeft, Pause, Timer as Stopwatch, Trophy } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KINDS } from "#/components/gobble/kinds.ts";
 import {
@@ -11,12 +11,14 @@ import {
 	newGame,
 	PLAYER,
 	R0,
+	ROUND_S,
 	ranking,
 	step,
 	timeLeft,
 } from "#/components/gobble/sim.ts";
 import * as sound from "#/components/gobble/sound.ts";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
+import { GameIntro } from "#/components/play/GameIntro.tsx";
 import { GameResults, ResultsActions } from "#/components/play/GameResults.tsx";
 import { PauseMenu } from "#/components/play/PauseMenu.tsx";
 import { SoundOrb } from "#/components/play/SoundOrb.tsx";
@@ -502,6 +504,7 @@ function GobbleScreen() {
 				)
 			}
 			hints={
+				phase !== "ready" &&
 				phase !== "over" && (
 					<>
 						<Hint keys={["W", "A", "S", "D"]}>steer</Hint>
@@ -513,18 +516,21 @@ function GobbleScreen() {
 			prompt={
 				<div aria-live="polite" className="flex flex-col items-center gap-2">
 					{phase === "ready" && (
-						<div className="glass max-w-sm rounded-[1.4rem] p-5 text-center">
-							<p className="font-display text-2xl font-semibold">You’re a hungry hole!</p>
-							<p className="mt-2 text-sm text-page-muted">
-								Steer round town and gobble things smaller than you. Grow big enough for cars, then houses, then the clock tower. Steer
-								clear of bigger holes!
-							</p>
-							{best > 0 && (
-								<p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium">
-									<Trophy className="size-4" aria-hidden /> Your best: <span className="tabular-nums">{best}</span>
-								</p>
-							)}
-						</div>
+						<GameIntro game="gobble" title="You’re a hungry hole!" start={start}>
+							<p>{coarse ? "Drag to steer." : "Steer with the arrow keys or drag."} Swallow smaller things to grow. Dodge bigger holes!</p>
+							<div className="intro-stats">
+								<span>
+									<Stopwatch size={17} aria-hidden />
+									{clock(ROUND_S)} round
+								</span>
+								{best > 0 && (
+									<span>
+										<Trophy size={17} aria-hidden />
+										Your best: {best}
+									</span>
+								)}
+							</div>
+						</GameIntro>
 					)}
 					{phase === "over" && (
 						<GameResults
@@ -555,15 +561,7 @@ function GobbleScreen() {
 					)}
 				</div>
 			}
-			actions={
-				phase === "ready" ? (
-					<button type="button" className="key" data-variant="go" onClick={start}>
-						<Play className="size-5" aria-hidden /> Start
-					</button>
-				) : phase === "over" ? (
-					<ResultsActions childId={child.id} onAgain={start} />
-				) : null
-			}
+			actions={phase === "over" && <ResultsActions childId={child.id} onAgain={start} />}
 		/>
 	);
 }
@@ -594,12 +592,12 @@ function Timer({ left, countdown }: { left: number; countdown: number }) {
 		);
 	const low = left <= 10;
 	return (
-		<p
-			className={`glass glass-pill pointer-events-none absolute top-[max(0.75rem,var(--safe-top))] left-1/2 -translate-x-1/2 font-display text-xl font-semibold tabular-nums md:top-[max(1.5rem,var(--safe-top))] max-md:top-[calc(max(0.75rem,var(--safe-top))+3.6rem)] max-md:left-[calc(max(0.75rem,var(--safe-left))+3.75rem)] max-md:translate-x-0 ${low ? "text-roxy" : ""}`}
-			role="timer"
-			aria-label={`${left} seconds left`}
-		>
+		<p className="gobble-clock hud-panel" data-low={low || undefined} role="timer" aria-label={`${left} seconds left`}>
+			<Stopwatch aria-hidden size={18} />
 			{clock(left)}
+			<span className="clock-track" aria-hidden>
+				<span style={{ transform: `scaleX(${left / ROUND_S})` }} />
+			</span>
 		</p>
 	);
 }
@@ -610,13 +608,10 @@ function Board({ board }: { board: Hud["board"] }) {
 	const me = board.find((b) => b.player);
 	const rows = me && !top.includes(me) ? [...top.slice(0, 4), me] : top;
 	return (
-		<ol
-			className="glass pointer-events-none absolute top-[calc(max(0.75rem,var(--safe-top))+3.6rem)] right-[max(0.75rem,var(--safe-right))] w-40 space-y-0.5 rounded-2xl p-2 text-xs md:top-[calc(max(1.5rem,var(--safe-top))+3.8rem)] md:right-[max(1.5rem,var(--safe-right))] md:w-48 md:text-sm"
-			aria-label="Leaderboard"
-		>
+		<ol className="gobble-board hud-panel" aria-label="Leaderboard">
 			{rows.map((b) => (
-				<li key={b.i} className={`flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 ${b.player ? "bg-roxy/20 font-semibold" : ""}`}>
-					<span className="w-4 tabular-nums text-page-muted">{b.rank}</span>
+				<li key={b.i} data-player={b.player || undefined} className="flex items-center gap-1.5 rounded-lg px-1.5 py-0.5">
+					<span className="w-4 tabular-nums">{b.rank}</span>
 					<span className="size-2.5 shrink-0 rounded-full" style={{ background: b.colour }} aria-hidden />
 					<span className="min-w-0 flex-1 truncate">{b.player ? "You" : b.name}</span>
 					<span className="tabular-nums">{b.score}</span>

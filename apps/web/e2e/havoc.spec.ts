@@ -20,12 +20,16 @@ test("Havoc Lab launches from Games, remembers a personal best and respects the 
 	await expect(page.getByRole("heading", { name: /Havoc Lab/ })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Grab", exact: true })).toBeVisible({ timeout: 15000 });
 	await expect(page.locator('img[src="/tiles/havoc-logo.webp"]').first()).toBeInViewport();
+	const goal = page.getByRole("progressbar", { name: "Daily chaos goal" });
+	await expect(goal).toHaveAttribute("aria-valuemax", "10000");
+	await expect(page.getByText("Start a chain reaction")).toBeVisible();
 	await page.waitForTimeout(650);
 	await page.screenshot({ path: `../../artifacts/lab/${info.project.name}-jade.png` });
 	const afterRender = () =>
 		page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 	const tools = page.getByRole("button", { name: "Tools", exact: true });
 	await tools.click();
+	await expect(page.getByText("Start a chain reaction")).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Windigo" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Copy", exact: true })).toBeVisible();
 	await page.locator("#snap").click();

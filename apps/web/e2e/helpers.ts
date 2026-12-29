@@ -81,3 +81,23 @@ export async function negativeTouchIds(page: Page) {
 		});
 	});
 }
+
+/** Earn stars the real way: a few words spelled right first time (3 stars each). */
+export async function earnStars(page: Page, h: Record<string, string>, childId: string, words: string[]) {
+	const id = `e2e-${crypto.randomUUID()}`;
+	await page.request.post("/api/sessions", { headers: h, data: { id, childId, listId: null, mode: "bee", startedAt: Date.now() } });
+	const attempts = words.map((word) => ({
+		clientId: crypto.randomUUID(),
+		word,
+		typed: word,
+		correct: true,
+		tries: 1,
+		hintsUsed: 0,
+		replays: 0,
+		ms: 2000,
+	}));
+	await page.request.post(`/api/sessions/${id}/attempts`, {
+		headers: h,
+		data: { attempts, at: Date.now(), day: new Date().toISOString().slice(0, 10) },
+	});
+}

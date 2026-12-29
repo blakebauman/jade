@@ -50,7 +50,9 @@ async function open(page: Page, childId: string, go = true) {
 	if (go) await page.goto(`/play/${childId}/games/woods`);
 	await expect(page.getByRole("heading", { name: "Campfire Woods" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Start" })).toBeEnabled(SLOW);
-	await page.getByRole("button", { name: "Start" }).click();
+	const intro = page.getByRole("region", { name: "How to start" });
+	await expect(intro.getByRole("meter", { name: "Campfire" })).toBeAttached();
+	await intro.getByRole("button", { name: "Start" }).click();
 	await page.waitForFunction(() => {
 		const d = (window as unknown as { __THREE_GAME_DIAGNOSTICS__?: Diagnostics }).__THREE_GAME_DIAGNOSTICS__;
 		return !!d && d.renderer.calls > 0 && d.columns > 20;

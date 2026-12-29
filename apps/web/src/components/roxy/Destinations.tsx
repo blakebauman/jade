@@ -1,6 +1,7 @@
+import "./travel.css";
 import { PLACE_INFO, PLACES, type PlaceId } from "@jade/core/roxy";
 import { Link } from "@tanstack/react-router";
-import { MapPinned } from "lucide-react";
+import { House, Images, MapPinned, Shirt } from "lucide-react";
 import { useRef } from "react";
 import { useCharacterName } from "#/lib/roxy.ts";
 import * as sound from "./sound.ts";
@@ -21,10 +22,10 @@ export function Destinations({ childId, here }: { childId: string; here: Here })
 		if (to !== here) sound.travel();
 		close();
 	};
-	const row = "key w-full !justify-between";
+	const row = "travel-link";
 	const mark = (id: Here) =>
 		id === here ? (
-			<span className="font-body text-sm font-normal text-page-muted" aria-hidden>
+			<span className="travel-here" aria-hidden>
 				· here
 			</span>
 		) : null;
@@ -44,53 +45,70 @@ export function Destinations({ childId, here }: { childId: string; here: Here })
 			<dialog
 				ref={dialog}
 				aria-labelledby="destinations-title"
-				className="glass m-auto w-[min(22rem,calc(100vw-2rem))] rounded-[1.4rem] p-6 text-page-ink backdrop:bg-black/35 backdrop:backdrop-blur-sm"
+				className="travel-menu"
 				onClick={(e) => {
 					// A tap on the backdrop (outside the card) closes it.
 					if (e.target === e.currentTarget) close();
 				}}
 			>
-				<h2 id="destinations-title" className="mb-4 font-display text-xl font-semibold">
-					Where to?
-				</h2>
-				<nav aria-label={`Places in ${name}’s world`} className="grid gap-2">
-					<Link
-						to="/play/$childId/games/roxy"
-						params={{ childId }}
-						activeOptions={{ exact: true }}
-						className={row}
-						aria-current={here === "studio" ? "page" : undefined}
-						onClick={go("studio")}
-					>
-						Studio {mark("studio")}
-					</Link>
-					<Link
-						to="/play/$childId/games/roxy/home"
-						params={{ childId }}
-						activeOptions={{ exact: true }}
-						className={row}
-						aria-current={here === "home" ? "page" : undefined}
-						onClick={go("home")}
-					>
-						{name}’s home {mark("home")}
-					</Link>
-					{PLACES.map((p) => (
+				<div className="travel-inner">
+					<h2 id="destinations-title" className="mb-4 font-display text-xl font-semibold">
+						Where to?
+					</h2>
+					<nav aria-label={`Places in ${name}’s world`} className="travel-grid">
 						<Link
-							key={p}
-							to="/play/$childId/games/roxy/place/$placeId"
-							params={{ childId, placeId: p }}
+							to="/play/$childId/games/roxy"
+							params={{ childId }}
 							activeOptions={{ exact: true }}
 							className={row}
-							aria-current={here === p ? "page" : undefined}
-							onClick={go(p)}
+							aria-current={here === "studio" ? "page" : undefined}
+							onClick={go("studio")}
 						>
-							{PLACE_INFO[p].label} {mark(p)}
+							<Shirt aria-hidden />
+							<span>Studio</span> {mark("studio")}
 						</Link>
-					))}
-				</nav>
-				<button type="button" className="mt-3 min-h-11 w-full text-center text-sm font-medium text-page-ink" onClick={close}>
-					Cancel
-				</button>
+						<Link
+							to="/play/$childId/games/roxy/home"
+							params={{ childId }}
+							activeOptions={{ exact: true }}
+							className={row}
+							aria-current={here === "home" ? "page" : undefined}
+							onClick={go("home")}
+						>
+							<House aria-hidden />
+							<span>{name}’s home</span> {mark("home")}
+						</Link>
+						<Link
+							to="/play/$childId/games/roxy/looks"
+							params={{ childId }}
+							className={row}
+							onClick={() => {
+								sound.travel();
+								close();
+							}}
+						>
+							<Images aria-hidden />
+							<span>My looks</span>
+						</Link>
+						{PLACES.map((p) => (
+							<Link
+								key={p}
+								to="/play/$childId/games/roxy/place/$placeId"
+								params={{ childId, placeId: p }}
+								activeOptions={{ exact: true }}
+								className={row}
+								aria-current={here === p ? "page" : undefined}
+								onClick={go(p)}
+							>
+								<img src={`/tiles/place-${p}-512.webp`} alt="" loading="lazy" draggable={false} />
+								<span>{PLACE_INFO[p].label}</span> {mark(p)}
+							</Link>
+						))}
+					</nav>
+					<button type="button" className="travel-cancel" onClick={close}>
+						Cancel
+					</button>
+				</div>
 			</dialog>
 		</>
 	);

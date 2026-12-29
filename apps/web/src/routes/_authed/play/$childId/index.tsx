@@ -1,4 +1,4 @@
-import { type Quest, questCollectable, questDone, questHave, type SPELLING_MODES, TIME_BLOCK } from "@jade/core";
+import { type Quest, questCollectable, questDone, questHave, type SPELLING_MODES } from "@jade/core";
 import { SKILL_LABEL, turtleName } from "@jade/core/code";
 import { TOPIC_LABEL } from "@jade/core/math";
 import { characterName, FINDS, withName } from "@jade/core/roxy";
@@ -255,7 +255,8 @@ function Home() {
 		wall.find((t) => t.id === questGame(q))?.go();
 	};
 	// Practice opens the games where the kid left off: a round to finish, else Spelling.
-	const practice = subjects.find((t) => t.progress !== undefined) ?? subjects[0]!;
+	const practice =
+		subjects.find((t) => t.progress !== undefined) ?? subjects.find((t) => t.id === (newest || spellingDue ? "spelling" : "math"))!;
 
 	const learnRow = (
 		<LearnRow tiles={subjects}>
@@ -367,7 +368,7 @@ function Home() {
 				<div ref={shutLine} className="scroll-mt-6">
 					<ClosedLine
 						play={play}
-						childId={child.id}
+						onTime={() => time.current?.showModal()}
 						go={
 							<button type="button" className="key" data-variant="go" onClick={() => practice.go()}>
 								Go to {practice.name}
@@ -439,9 +440,7 @@ function Home() {
 				<Sheet sheetRef={quests} title="Today’s quests">
 					{locked && (
 						<p className="mb-5 text-page-muted">
-							{play.shut
-								? "Games open after practice, then these are waiting."
-								: "Out of play time for today. These are waiting for next time."}
+							{play.shut ? "Games open after practice, then these are waiting." : "Out of play time. These are waiting for next time."}
 						</p>
 					)}
 					<QuestBoard
@@ -460,15 +459,17 @@ function Home() {
 			)}
 			{timeCosts && play && (
 				<Sheet sheetRef={time} title="More play time">
-					<p className="mb-5 text-pretty">
-						{minutesLeft > 0
-							? `You have ${minutesLeft} ${minutesLeft === 1 ? "minute" : "minutes"} of play left today.`
-							: "Your play time for today is used up."}{" "}
-						<span className="text-page-muted">
-							Every {TIME_BLOCK.stars} stars from Spelling, Math and Code buy {TIME_BLOCK.minutes} more minutes.
-						</span>
-					</p>
-					<MoreTime childId={child.id} status={play} />
+					<MoreTime
+						childId={child.id}
+						status={play}
+						practice={practice.name}
+						onPractice={() => {
+							time.current?.close();
+							practice.go();
+						}}
+					>
+						<TileArt id={wall[0]?.id ?? "woods"} look={look} sizes="36rem" />
+					</MoreTime>
 				</Sheet>
 			)}
 		</main>

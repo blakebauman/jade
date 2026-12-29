@@ -6,7 +6,7 @@ import { type Finished, played } from "./records.ts";
 /** Chaos points scored today on this device, across builds; a new day starts over. */
 const storeKey = (childId: string) => `jade.havoc.today.${childId}`;
 
-function pointsToday(childId: string, day: string) {
+export function pointsToday(childId: string, day = dayKey()) {
 	try {
 		const saved = JSON.parse(localStorage.getItem(storeKey(childId)) ?? "null") as { day: string; points: number } | null;
 		return saved?.day === day ? Number(saved.points) || 0 : 0;
