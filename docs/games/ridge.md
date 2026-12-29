@@ -2,6 +2,8 @@
 
 Launch from Games and choose **Drop in**. Follow the trail between lime flags, dodge or hop logs and marked rocks, and use wooden ramps for extra airtime. A late spin or a fall costs two seconds and the rider remounts automatically.
 
+On the start screen, the trace uses the selected course’s bends and gate distances, with lateral turns exaggerated for readability. During a ride, marks along the distance bar show the gates. The diamond tracks the ghost.
+
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Turn | A / D or left / right | Hold either arrow |

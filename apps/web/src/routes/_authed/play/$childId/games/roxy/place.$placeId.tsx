@@ -2,16 +2,17 @@ import { FIND_TICKETS } from "@jade/core";
 import { characterName, FIND_BY_ID, FINDS, PLACE_INFO, PLACES, type PlaceId } from "@jade/core/roxy";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BookOpen, Calculator, Gift, PawPrint, Search } from "lucide-react";
+import { ArrowLeft, BookOpen, Calculator, PawPrint, Search } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { Destinations } from "#/components/roxy/Destinations.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, Hint } from "#/components/roxy/GameScreen.tsx";
 import { SoundOrb } from "#/components/roxy/SoundOrb.tsx";
 import * as sound from "#/components/roxy/sound.ts";
 import { TouchControls } from "#/components/roxy/TouchControls.tsx";
+import { FindMark, TownFinds } from "#/components/roxy/TownFinds.tsx";
 import { nearest, type Target } from "#/components/roxy/world/near.ts";
 import type { Hotspot } from "#/components/roxy/world/PlaceScene.tsx";
 import { useDrive } from "#/components/roxy/world/useDrive.ts";
@@ -228,11 +229,7 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 					<Destinations childId={childId} here={place} />
 				</>
 			}
-			status={
-				<GameStatus>
-					{finds.length - hidden.length} of {finds.length} found
-				</GameStatus>
-			}
+			status={<TownFinds finds={finds} found={found} />}
 			hints={
 				<>
 					<Hint keys={["W", "A", "S", "D"]}>walk</Hint>
@@ -259,14 +256,14 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 							You’re offline. What you find is kept on this device and saved when you’re back online.
 						</p>
 					)}
-					<p role="status" className={message ? "glass glass-pill text-sm" : "sr-only"}>
+					<p role="status" className={message ? "town-notice" : "sr-only"}>
 						{message ?? "Walk round and look: some things are hidden. Tap one to pick it up."}
 					</p>
 				</div>
 			}
 			actions={
 				hidden.length > 0 && (
-					<button type="button" className="key" onClick={() => void walkToFind(hidden[0]!.id)}>
+					<button type="button" className="key town-action" onClick={() => void walkToFind(hidden[0]!.id)}>
 						<Search className="size-5" aria-hidden /> Help me look
 					</button>
 				)
@@ -307,13 +304,10 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 						</h2>
 						<ul className="flex flex-wrap gap-2">
 							{finds.map((f) => (
-								<li
-									key={f.id}
-									className={found.has(f.id) ? "foil gap-1.5 px-3 py-1.5 text-sm" : "slot px-3 py-1.5 text-sm text-page-muted"}
-								>
+								<li key={f.id} className={found.has(f.id) ? "town-prize" : "slot px-3 py-1.5 text-sm text-page-muted"}>
 									{found.has(f.id) ? (
 										<>
-											<Gift className="size-4" aria-hidden /> {f.label}
+											<FindMark find={f} /> {f.label}
 										</>
 									) : (
 										<>Still hidden</>

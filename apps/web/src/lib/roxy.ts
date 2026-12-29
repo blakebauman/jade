@@ -365,10 +365,10 @@ export function useSendFinds(childId: string) {
 }
 
 /** Bring a prompt that just opened into view: the item grids may have been scrolled far below it. */
-export function useRevealed<T extends HTMLElement>() {
+export function useRevealed<T extends HTMLElement>(block: ScrollLogicalPosition = "nearest") {
 	const ref = useRef<T>(null);
 	useEffect(() => {
-		ref.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-	}, []);
+		ref.current?.scrollIntoView({ block, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+	}, [block]);
 	return ref;
 }

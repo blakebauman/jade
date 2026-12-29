@@ -32,9 +32,12 @@ test("play Jelly Blocks: choose a speed, move, turn and drop, pause, and see the
 
 	await page.getByRole("button", { name: "Medium" }).click();
 	await expect(page.getByRole("button", { name: "Medium" })).toHaveAttribute("aria-pressed", "true");
-	await page.getByRole("button", { name: "Start" }).click();
+	await page.getByRole("region", { name: "How to start" }).getByRole("button", { name: "Start" }).click();
 	const jar = page.getByRole("img", { name: /^Jelly Blocks\./ });
 	await expect(jar).toHaveAccessibleName(/level 4/);
+	const progress = page.getByRole("progressbar", { name: "Rows toward next level" });
+	await expect(progress).toHaveAttribute("aria-valuenow", "0");
+	await expect(progress).toHaveAttribute("aria-valuemax", "10");
 
 	// Move, turn and drop: keys on a laptop, the touch keys on a touch screen.
 	if (info.project.name === "laptop") {

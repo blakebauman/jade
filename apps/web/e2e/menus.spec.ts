@@ -153,15 +153,19 @@ test("Havoc Lab pays a day's goal once, and nothing for chaos made while games a
 	await nearly(9_999);
 	await detonate();
 	await expect.poll(tickets, SLOW).toBe(5);
+	const goal = page.getByRole("progressbar", { name: "Daily chaos goal" });
+	await expect(goal).toHaveAttribute("aria-valuemax", "50000");
 
 	await free(true);
 	await page.reload();
 	await expect(page.getByRole("button", { name: "Detonate" })).toBeVisible(SLOW);
+	await expect(goal).toHaveCount(0);
 	await nearly(49_999);
 	await detonate();
 	await free(false);
 	await page.reload();
 	await expect(page.getByRole("button", { name: "Detonate" })).toBeVisible(SLOW);
+	await expect(goal).toHaveAttribute("aria-valuemax", "150000");
 	await detonate();
 	await page.waitForTimeout(1500);
 	expect(await tickets()).toBe(5);

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { homeTile, openLanding } from "./helpers.ts";
+import { earnStars, homeTile, openLanding } from "./helpers.ts";
 
 async function family(page: Page, names: string[]) {
 	await openLanding(page);
@@ -98,8 +98,8 @@ test("games shut by a limit say what opens them, and Learn comes first", async (
 	await expect(page).toHaveURL(new RegExp(`/play/${ids[0]}$`));
 	const y = async (name: string) => (await homeTile(page, name).boundingBox())!.y;
 	expect(await y("Spelling")).toBeLessThan(await y("Havoc Lab"));
-	await page.getByRole("button", { name: "Go to Spelling" }).click();
-	await expect(page).toHaveURL(/\/spelling$/);
+	await page.getByRole("button", { name: "Go to Math" }).click();
+	await expect(page).toHaveURL(/\/math$/);
 });
 
 test("limits are put away in the parent's settings until one is on", async ({ page }) => {
@@ -117,4 +117,26 @@ test("limits are put away in the parent's settings until one is on", async ({ pa
 	});
 	await page.reload();
 	await expect(limits).toHaveAttribute("aria-expanded", "true");
+});
+
+test("the time sheet spends practice stars once and offers more practice", async ({ page }) => {
+	const { headers, ids } = await family(page, ["Ivy"]);
+	const id = ids[0]!;
+	await page.request.put(`/api/children/${id}/play`, {
+		headers,
+		data: { free: false, stars: false, practiceFirst: false, goal: "round", timeCosts: true },
+	});
+	await earnStars(page, headers, id, ["oak", "pine"]);
+	await page.goto(`/play/${id}`);
+	await page.getByRole("button", { name: "More play time", exact: true }).click();
+	const sheet = page.getByRole("dialog", { name: "More play time" });
+	await expect(sheet.getByText("6 stars to spend")).toBeVisible();
+	await sheet.getByRole("button", { name: "Spend 5 stars for 10 minutes" }).click();
+	await expect(sheet.getByText("10 min left")).toBeVisible();
+	await expect(sheet.getByText("1 star to spend")).toBeVisible();
+	await expect(sheet.getByText(/Earn 4 more stars/)).toBeVisible();
+	await sheet.getByRole("button", { name: "Go to Math" }).click();
+	await expect(page).toHaveURL(/\/math$/);
+	await page.getByRole("link", { name: "Home", exact: true }).click();
+	await expect(page.getByRole("button", { name: /10 min of play time left/ })).toBeVisible();
 });

@@ -4,6 +4,7 @@ The kid DJs a sunset rooftop party. Notes fall in four lanes and are hit on the 
 
 It opens at `/play/$childId/games/phoenix`. See [README.md](README.md) for what every game shares.
 
+- The launch panel pairs note density with Start the party. Each record in the crate has a grooved disc with a centre label matching the requested mood colour. The score, song number and hype meter sit outside the lanes.
 - **Rules** (`components/phoenix/sim.ts`, pure and seeded, `sim.test.ts` plays whole sets):
   - **A set** is 3 songs of 24 bars. Before each one a guest asks for a mood (chill, funky, bouncy, big, jungle) and the kid pulls a record from the crate (`crate`: four a song, seeded, one answering the request and three of other moods); the one asked for adds hype (`requestsMet`). The next request is never the mood just played.
   - **The chart** (`chart`): one-bar patterns from pools that thicken through a song, a 2-bar count-in, a one-note breather every 8 bars, and lanes walked rather than jumped. Chill, Party or Wild (`jade.phoenix.speed`); Wild adds two-lane chords.

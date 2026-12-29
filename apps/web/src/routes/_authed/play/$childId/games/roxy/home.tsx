@@ -1,3 +1,4 @@
+import "#/components/roxy/room.css";
 import {
 	characterName,
 	FLOORS,
@@ -265,11 +266,13 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 			orbs={
 				<>
 					<SoundOrb scene="home" />
-					<CornerWallet wallet={data.wallet} />
-					<fieldset aria-label="What to do" className="glass flex gap-1 rounded-full p-1">
+					<div className="room-wallet">
+						<CornerWallet wallet={data.wallet} />
+					</div>
+					<fieldset aria-label="What to do" className="room-mode">
 						<button
 							type="button"
-							className="orb !size-11"
+							className="orb"
 							aria-pressed={mode === "play"}
 							aria-label="Play"
 							title="Play"
@@ -279,10 +282,11 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 							}}
 						>
 							<Footprints aria-hidden />
+							<span>Play</span>
 						</button>
 						<button
 							type="button"
-							className="orb !size-11"
+							className="orb"
 							aria-pressed={mode === "decorate"}
 							aria-label="Decorate"
 							title="Decorate"
@@ -292,6 +296,7 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 							}}
 						>
 							<Paintbrush aria-hidden />
+							<span>Decorate</span>
 						</button>
 					</fieldset>
 					<Destinations childId={childId} here="home" />
@@ -309,13 +314,15 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 			}
 			touch={mode === "play" && <TouchControls drive={drive} />}
 			prompt={
-				<div className="glass max-w-md rounded-[1.25rem] px-4 py-2 text-center">
+				<div className="room-tip">
 					<p role="status" className="text-sm">
 						{message ??
 							(mode === "play"
 								? `Tap the floor and ${name} walks there.`
 								: picked
-									? "Tap the floor (or a wall) to move it there, or use the keys."
+									? pickedItem?.kind === "wall"
+										? "Tap a wall to move it."
+										: "Tap the floor or use the arrows to move it."
 									: "Pick something to add, or tap a piece in the room to move it.")}
 					</p>
 					{draft.saving && !online && <p className="text-sm text-page-muted">Saved on this device. It’ll sync when you’re back online.</p>}
@@ -323,7 +330,33 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 			}
 			{...(mode === "decorate" && {
 				panel: (
-					<div className="space-y-8">
+					<div className="room-panel">
+						<div className="room-jump">
+							<select
+								aria-label="Jump to a section"
+								value=""
+								onChange={(e) => {
+									const heading = document.getElementById(`${id}-${e.currentTarget.value}`);
+									heading?.focus({ preventScroll: true });
+									heading?.scrollIntoView({ block: "start" });
+								}}
+							>
+								<option value="" disabled>
+									Jump to…
+								</option>
+								{pickedItem && <option value="picked">{pickedItem.label}</option>}
+								<option value="walls">Walls and floor</option>
+								{rooms.map((room) => (
+									<option key={room} value={room}>
+										{ROOM_LABEL[room]}
+									</option>
+								))}
+								{home.items.length > 0 && <option value="in-room">In the room</option>}
+							</select>
+							<div className="room-balance">
+								<CornerWallet wallet={data.wallet} />
+							</div>
+						</div>
 						{unlocking && (
 							<Revealed key={unlocking.id}>
 								<BuyChoice
@@ -341,17 +374,11 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 						{/* Keyed by piece, so picking another (or adding one) brings its keys into view. */}
 						{picked && pickedItem && (
 							<Revealed key={picked.uid}>
-								<section aria-labelledby={`${id}-picked`} className="patch space-y-3 p-4">
-									<h2 id={`${id}-picked`} className="font-display text-xl font-semibold">
-										{pickedItem.label}
-									</h2>
-									<div className="flex flex-wrap gap-2">
-										{pickedItem.kind !== "wall" && (
-											<button type="button" className="key" onClick={() => shift({ rot: (picked.rot + 1) % 4 })}>
-												<RotateCw className="size-5" aria-hidden /> Turn
-											</button>
-										)}
-										<MoveKeys picked={picked} kind={pickedItem.kind} onMove={shift} />
+								<section aria-labelledby={`${id}-picked`} className="room-picked">
+									<div className="room-picked-title">
+										<h2 tabIndex={-1} id={`${id}-picked`} className="font-display text-xl font-semibold">
+											{pickedItem.label}
+										</h2>
 										<button
 											type="button"
 											className="key"
@@ -363,6 +390,14 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 										>
 											<Trash2 className="size-5" aria-hidden /> Put away
 										</button>
+									</div>
+									<div className="room-moves">
+										{pickedItem.kind !== "wall" && (
+											<button type="button" className="key" onClick={() => shift({ rot: (picked.rot + 1) % 4 })}>
+												<RotateCw className="size-5" aria-hidden /> <span className="short:sr-only">Turn</span>
+											</button>
+										)}
+										<MoveKeys picked={picked} kind={pickedItem.kind} onMove={shift} />
 									</div>
 									{pickedItem.colour && (
 										<Swatches
@@ -379,7 +414,7 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 						)}
 
 						<section aria-labelledby={`${id}-walls`} className="space-y-3">
-							<h2 id={`${id}-walls`} className="font-display text-xl font-semibold">
+							<h2 tabIndex={-1} id={`${id}-walls`} className="font-display text-xl font-semibold">
 								Walls and floor
 							</h2>
 							<fieldset aria-label="Wallpaper" className="flex flex-wrap gap-2">
@@ -440,10 +475,10 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 
 						{rooms.map((room) => (
 							<section key={room} aria-labelledby={`${id}-${room}`} className="space-y-3">
-								<h2 id={`${id}-${room}`} className="font-display text-xl font-semibold">
+								<h2 tabIndex={-1} id={`${id}-${room}`} className="font-display text-xl font-semibold">
 									{ROOM_LABEL[room]}
 								</h2>
-								<ul className="flex flex-wrap gap-2">
+								<ul className="room-palette">
 									{palette
 										.filter((f) => f.room === room)
 										.map((f) => (
@@ -469,7 +504,7 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 
 						{home.items.length > 0 && (
 							<section aria-labelledby={`${id}-in-room`} className="space-y-3">
-								<h2 id={`${id}-in-room`} className="font-display text-xl font-semibold">
+								<h2 tabIndex={-1} id={`${id}-in-room`} className="font-display text-xl font-semibold">
 									In the room
 								</h2>
 								<ul className="flex flex-wrap gap-2">
@@ -498,9 +533,9 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 
 /** Scrolls into view when it opens (each `key` is a new opening): on a phone the furniture lists may be far below. */
 function Revealed({ children }: { children: ReactNode }) {
-	const ref = useRevealed<HTMLDivElement>();
+	const ref = useRevealed<HTMLDivElement>("start");
 	return (
-		<div ref={ref} className="scroll-mt-6">
+		<div ref={ref} className="scroll-mt-20">
 			{children}
 		</div>
 	);
@@ -559,7 +594,7 @@ function Swatches({ value, label, onPick }: { value: string | undefined; label: 
 					aria-pressed={value === k}
 					aria-label={`${label} ${i + 1}`}
 					onClick={() => onPick(k)}
-					className="size-10 rounded-full shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)] transition-transform active:translate-y-px aria-pressed:ring-4 aria-pressed:ring-page-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-page"
+					className="room-swatch size-10 rounded-full shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)] transition-transform active:translate-y-px aria-pressed:ring-4 aria-pressed:ring-page-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-page"
 					style={{ background: colours[k] }}
 				/>
 			))}

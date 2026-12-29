@@ -1,5 +1,20 @@
 import "@fontsource-variable/fredoka";
-import { ArrowRight, Check, createElement, Hand, Pointer, RotateCcw, Undo2, Volume2, VolumeX } from "lucide";
+import {
+	ArrowRight,
+	Ban,
+	Bubbles,
+	Check,
+	createElement,
+	Hand,
+	Heart,
+	Pointer,
+	RotateCcw,
+	Sparkles,
+	Star,
+	Undo2,
+	Volume2,
+	VolumeX,
+} from "lucide";
 import { createAudio } from "./audio";
 import { petRoom } from "./pet";
 import petCss from "./pet.css?inline";
@@ -138,16 +153,23 @@ export function mountStudio(
 		get("ol").innerHTML = steps
 			.map(
 				(s, i) =>
-					`<li class="${i < step ? "done" : i === step ? "current" : ""}"><img alt="" src="${image(`i${i}`)}">${s}${i < step ? icon(Check) : ""}</li>`,
+					`<li ${i === step ? 'aria-current="step"' : ""} class="${i < step ? "done" : i === step ? "current" : ""}"><img alt="" src="${image(`i${i}`)}">${s}${i < step ? icon(Check) : ""}</li>`,
 			)
 			.join("");
 		const options = choices[step - 3];
-		dock.innerHTML = `<div class="title"><small>${step === 7 ? "STRETCH & SQUISH" : `STEP ${step + 1} OF 7`}</small><strong>${titles[step]}</strong></div>${options ? '<div id="choices"></div>' : ""}<button class="action" id="do">${icon(step < 2 ? Pointer : step === 2 || step === 6 ? Hand : step === 7 ? RotateCcw : ArrowRight)}${actions[step]}</button>`;
+		const gesture = step < 3 || step === 6;
+		const actionIcon = step < 2 ? Pointer : gesture ? Hand : ArrowRight;
+		dock.innerHTML = `<div class="title">
+ <small>STEP ${step + 1} OF ${steps.length}</small>
+ <strong>${titles[step]}</strong>
+ ${gesture ? `<progress aria-label="${titles[step]}" max="1" value="${state.progress}"></progress>` : ""}
+ </div>${options ? '<div id="choices"></div>' : ""}<button class="action" id="do">${icon(actionIcon)}${actions[step]}</button>`;
 		options?.forEach((name, i) => {
 			const b = document.createElement("button");
 			b.ariaLabel = name;
 			b.title = name;
-			b.innerHTML = step === 3 ? "" : step === 4 ? ["∅", "✦", "✦", "✦"][i]! : ["∅", "⭐", "💗", "🫧"][i]!;
+			if (step === 4) b.innerHTML = icon(i === 0 ? Ban : Sparkles);
+			if (step === 5) b.innerHTML = icon([Ban, Star, Heart, Bubbles][i]!);
 			if (step === 3) b.style.background = colours[i]!;
 			b.ariaPressed = String(i === (step === 3 ? colours.indexOf(state.colour) : step === 4 ? state.glitter : state.topping));
 			b.onclick = () => {
@@ -167,8 +189,7 @@ export function mountStudio(
 				history.remember();
 				go(step + 1);
 			};
-		if (restoring) get("#do").style.setProperty("--fill", `${state.progress * 100}%`);
-		else if (step) {
+		if (!restoring && step) {
 			play("pop");
 			burst();
 		}
@@ -204,7 +225,8 @@ export function mountStudio(
 	}
 	function advance(n: number) {
 		state.progress += n;
-		get("#do").style.setProperty("--fill", `${state.progress * 100}%`);
+		const progress = dock.querySelector("progress");
+		if (progress) progress.value = state.progress;
 		if (state.progress >= 1) go(state.step + 1);
 	}
 	function begin(id: number, x: number, y: number) {

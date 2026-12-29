@@ -106,7 +106,7 @@ li {
 	padding: 0 1em 0 0.7em;
 	gap: 0.65em;
 	font-weight: 600;
-	color: #8978ae;
+	color: #594078;
 	position: relative;
 	font-size: clamp(16px, 1.4vw, 24px);
 }
@@ -117,13 +117,13 @@ li img {
 	filter: drop-shadow(0 3px 2px #62459933);
 }
 .current {
-	background: linear-gradient(150deg, #ff94d4, #ff59ad);
+	background: linear-gradient(155deg, #8e45db, #6725ad);
 	color: white;
 	border-radius: 24px;
 	box-shadow:
 		inset 0 3px #ffffff52,
-		0 4px #e34c9d,
-		0 6px 13px #fa84ba88;
+		0 4px #562291,
+		0 6px 13px #742dae55;
 	text-shadow: 0 2px #c8347e6b;
 }
 .done svg {
@@ -251,7 +251,7 @@ section {
 }
 small {
 	font-weight: 600;
-	color: #9965e9;
+	color: #eac6ff;
 	letter-spacing: 0.12em;
 	font-size: 14px;
 }
@@ -274,16 +274,36 @@ strong {
 	position: relative;
 	overflow: hidden;
 }
-.action:before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: #8022db55;
-	width: var(--fill, 0%);
-	z-index: -1;
+#choices svg {
+	width: 1em;
+	height: 1em;
 }
-.action {
-	isolation: isolate;
+#choices button:nth-child(4) svg {
+	stroke: #ad1c69;
+}
+.studio[data-step="4"] #choices button:nth-child(4) svg {
+	stroke: #b335a4;
+}
+.title progress {
+	appearance: none;
+	border: 0;
+	width: 0;
+	min-width: 100%;
+	height: 7px;
+	background: #251743;
+	border-radius: 10px;
+	overflow: hidden;
+}
+.title progress::-webkit-progress-bar {
+	background: #24153b;
+}
+.title progress::-webkit-progress-value {
+	background: linear-gradient(90deg, #ff78c8, #ffe3f7);
+	border-radius: 10px;
+}
+.title progress::-moz-progress-bar {
+	background: #ff92da;
+	border-radius: 10px;
 }
 #choices {
 	gap: 10px;
@@ -295,13 +315,14 @@ strong {
 	border: 2px solid white;
 }
 #choices [aria-pressed="true"] {
-	outline: 3px solid #8051eb;
+	outline: 3px solid #ffaee4;
+	outline-offset: 2px;
 }
 #choices button:nth-child(2) {
-	color: #aca3cf;
+	color: #655483;
 }
 #choices button:nth-child(3) {
-	color: #ffbc29;
+	color: #98531a;
 }
 #choices button:nth-child(4) {
 	color: #ff68af;
@@ -614,6 +635,23 @@ section {
 	}
 }
 
+.studio:not([data-step="7"]) section {
+	background: linear-gradient(155deg, #542785f7, #301757fa);
+	border: 2px solid #ffedffb3;
+	color: white;
+	box-shadow:
+		inset 0 2px #ffffff30,
+		0 5px 0 #28114999,
+		0 12px 22px #42166438;
+}
+.studio:not([data-step="7"]) .action {
+	color: #451142;
+	background: linear-gradient(#ffdaef, #ff8dcd);
+	text-shadow: none;
+	box-shadow:
+		inset 0 3px #ffffffaf,
+		0 5px #d44798;
+}
 button:disabled {
 	opacity: 0.55;
 	cursor: default;

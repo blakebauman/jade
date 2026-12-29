@@ -18,7 +18,9 @@ test("play Gobble Town: start, steer, pause, and see the results", async ({ page
 	await page.goto(`/play/${id}/games/gobble`);
 	await expect(page.getByRole("heading", { name: "Gobble Town" })).toBeVisible();
 	await expect(page.getByText("You’re a hungry hole!")).toBeVisible();
-	await page.getByRole("button", { name: "Start" }).click();
+	const intro = page.getByRole("region", { name: "How to start" });
+	await expect(intro.getByText("2:00 round")).toBeVisible();
+	await intro.getByRole("button", { name: "Start" }).click();
 
 	// The countdown, then the clock and the leaderboard with the player in it.
 	await expect(page.getByRole("timer")).toBeVisible({ timeout: 15_000 });

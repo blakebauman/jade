@@ -45,7 +45,7 @@ test("DJ a set: pick the record asked for, hit notes on the beat, pause, and see
 	await expect(page.getByText("You’re the DJ!")).toBeVisible();
 	await page.getByRole("button", { name: "Party", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Party", exact: true })).toHaveAttribute("aria-pressed", "true");
-	await page.getByRole("button", { name: "Start the party" }).click();
+	await page.getByRole("region", { name: "How to start" }).getByRole("button", { name: "Start the party" }).click();
 
 	// The crate: a guest asks for a mood; put on the record that answers it.
 	const ask = page.getByText(/asks: “/);

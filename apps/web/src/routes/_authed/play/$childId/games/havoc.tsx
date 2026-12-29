@@ -1,3 +1,4 @@
+import "#/components/play/game-hud.css";
 import { HAVOC_GOALS } from "@jade/core";
 import type { LabControls } from "@jade/lab";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -9,7 +10,7 @@ import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen } from "#/components/roxy/GameScreen.tsx";
 import { useMuted } from "#/lib/gameSound.ts";
-import { scoredChaos } from "#/lib/havoc.ts";
+import { pointsToday, scoredChaos } from "#/lib/havoc.ts";
 import { useGamesFree, usePlayClockValue } from "#/lib/play.ts";
 import { newsOf } from "#/lib/records.ts";
 import { orReload } from "#/lib/recover.ts";
@@ -29,6 +30,15 @@ function Havoc() {
 	const [failed, setFailed] = useState(false);
 	const [menu, setMenu] = useState(false);
 	const [{ score, combo }, setScore] = useState({ score: 0, combo: 0 });
+	const [firstBuild, setFirstBuild] = useState(() => {
+		try {
+			return !localStorage.getItem(`jade.havoc.build.${childId}`) && !localStorage.getItem(`jade.havoc.best.${childId}`);
+		} catch {
+			return true;
+		}
+	});
+	const [today, setToday] = useState(() => pointsToday(childId));
+	const next = free.current ? undefined : HAVOC_GOALS.find((goal) => goal.points > today);
 	const [message, setMessage] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -45,6 +55,7 @@ function Havoc() {
 		const count = () => {
 			if (points === 0) return;
 			const { tickets, ...finished } = scoredChaos(childId, points, chain, free.current);
+			setToday(pointsToday(childId));
 			points = chain = 0;
 			const news = [newsOf(finished), ...(tickets > 0 ? [`${tickets} tickets for today’s chaos!`] : [])];
 			if (news.some(Boolean)) setMessage(news.filter(Boolean).join(" "));
@@ -115,6 +126,11 @@ function Havoc() {
 						how={
 							<>
 								<ul>
+									{next && (
+										<li>
+											Today’s chaos: {today.toLocaleString()} of {next.points.toLocaleString()} for {next.tickets} tickets.
+										</li>
+									)}
 									<li>Pick a part and tap the chamber to build. Grab a part to drag or fling it.</li>
 									<li>Launches, crashes and blasts score chaos. Keep them coming for a bigger chain.</li>
 									<li>Detonate sets off every barrel and bomb. Undo takes you back before the blast.</li>
@@ -153,13 +169,32 @@ function Havoc() {
 			orbs={
 				<>
 					<div
-						className="glass glass-pill tabular-nums max-[1050px]:short:fixed max-[1050px]:short:top-[4.8rem] max-[1050px]:short:right-[max(1rem,var(--safe-right))]"
-						title="Chaos score"
+						className="lab-score hud-panel"
+						title={
+							next
+								? `Today’s chaos: ${today.toLocaleString()} of ${next.points.toLocaleString()} for ${next.tickets} tickets`
+								: "Chaos score"
+						}
 					>
-						<Zap className="size-5 max-sm:hidden" aria-hidden />
-						<span className="sr-only">Chaos score</span>
-						<strong className="font-display text-lg">{score.toLocaleString()}</strong>
-						{combo > 1 && <span className="font-display text-sm text-roxy">×{combo}</span>}
+						<Zap className="size-4 fill-current" aria-hidden />
+						<span className="lab-score-title">
+							Chaos<span className="sr-only"> score</span>
+						</span>
+						<strong className="font-display">{score.toLocaleString()}</strong>
+						{combo > 1 && <span className="lab-chain">×{combo}</span>}
+						{next && (
+							<span
+								role="progressbar"
+								aria-label="Daily chaos goal"
+								aria-valuemin={0}
+								aria-valuemax={next.points}
+								aria-valuenow={today}
+								aria-valuetext={`${today} of ${next.points} chaos for ${next.tickets} tickets`}
+								className="clock-track"
+							>
+								<span style={{ transform: `scaleX(${today / next.points})` }} />
+							</span>
+						)}
 					</div>
 					<SoundOrb disabled={!controls} />
 					{/* Not a pause key: the lab has its own, for building with everything still. */}
@@ -170,7 +205,23 @@ function Havoc() {
 			}
 			scene={
 				<>
-					<div className="absolute inset-0" ref={host} />
+					<div
+						className="absolute inset-0"
+						ref={host}
+						onPointerDownCapture={() => setFirstBuild(false)}
+						onKeyDownCapture={() => setFirstBuild(false)}
+					/>
+					{controls && firstBuild && score === 0 && !menu && (
+						<div className="lab-brief hud-panel">
+							<strong>Start a chain reaction</strong>
+							<p>Tap Detonate to blast the barrels. Tap Undo to try again.</p>
+							{next && (
+								<span>
+									{(next.points - today).toLocaleString()} more chaos for {next.tickets} tickets
+								</span>
+							)}
+						</div>
+					)}
 					<div className="pointer-events-none absolute inset-x-0 top-[calc(max(0.75rem,var(--safe-top))+8rem)] flex justify-center px-3">
 						<p role="status" className={message ? "glass glass-pill text-center text-sm font-medium" : "sr-only"}>
 							{message ?? ""}

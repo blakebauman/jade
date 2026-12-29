@@ -2,7 +2,7 @@ import { MAX_TICKETS_PER_GO } from "@jade/core";
 import { starterLook } from "@jade/core/roxy";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Disc3, Flame, Pause, Play, Trophy } from "lucide-react";
+import { ArrowLeft, Flame, Pause } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { GUEST_NAMES, MOOD_COLOUR } from "#/components/phoenix/crowd.tsx";
@@ -32,11 +32,12 @@ import {
 } from "#/components/phoenix/sim.ts";
 import * as sound from "#/components/phoenix/sound.ts";
 import { type Mood, TRACK, TRACKS, type Track } from "#/components/phoenix/tracks.ts";
+import { GameIntro, GamePace } from "#/components/play/GameIntro.tsx";
 import { GameResults, ResultsActions } from "#/components/play/GameResults.tsx";
 import { PauseMenu } from "#/components/play/PauseMenu.tsx";
 import { SoundOrb } from "#/components/play/SoundOrb.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, Hint } from "#/components/roxy/GameScreen.tsx";
 import { useChild } from "#/lib/child.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { earnTickets, useGamesFree } from "#/lib/play.ts";
@@ -501,7 +502,7 @@ function PhoenixScreen() {
 					</NoWebGL>
 					{(phase === "song" || phase === "crate") && (
 						<>
-							<HypeMeter hype={hud.hype} rise={hud.rise} />
+							{phase === "song" && <HypeMeter hype={hud.hype} rise={hud.rise} />}
 							<div className="absolute inset-x-0 bottom-[max(0.75rem,var(--safe-bottom))] flex justify-center px-3 md:bottom-[max(1.25rem,var(--safe-bottom))]">
 								<div className="h-[min(26rem,46vh)] w-[min(26rem,94vw)] short:h-[78vh] short:w-[min(20rem,46vw)]">
 									<Highway game={gameRef} time={sound.songTime} flashes={flashes} held={held} onPress={onPress} />
@@ -509,14 +510,7 @@ function PhoenixScreen() {
 							</div>
 						</>
 					)}
-					<p
-						role="status"
-						className={
-							message && inSet
-								? "glass glass-pill pointer-events-none absolute top-[calc(max(0.75rem,var(--safe-top))+9.6rem)] left-1/2 -translate-x-1/2 text-center text-sm font-medium whitespace-nowrap md:top-[calc(max(1.5rem,var(--safe-top))+5.6rem)]"
-								: "sr-only"
-						}
-					>
+					<p role="status" className={message && inSet ? "party-feedback hud-panel" : "sr-only"}>
 						{message ?? ""}
 					</p>
 				</div>
@@ -547,16 +541,16 @@ function PhoenixScreen() {
 				</>
 			}
 			status={
-				inSet && (
-					<GameStatus>
+				phase === "song" && (
+					<p className="party-score hud-panel">
 						<span className="tabular-nums">{hud.score.toLocaleString()}</span>
-						{phase !== "crate" && hud.mult > 1 && <span className="font-semibold text-roxy"> ×{hud.mult}</span>} · song{" "}
+						{hud.mult > 1 && <span className="font-semibold text-[#ffacf3]"> ×{hud.mult}</span>} · song{" "}
 						{Math.min(hud.song + 1, SONGS_PER_SET)} of {SONGS_PER_SET}
-					</GameStatus>
+					</p>
 				)
 			}
 			hints={
-				phase !== "over" && (
+				phase === "song" && (
 					<>
 						<Hint keys={[...LANE_KEYS]}>hit the beat</Hint>
 						<Hint keys={["P"]}>pause</Hint>
@@ -566,41 +560,22 @@ function PhoenixScreen() {
 			prompt={
 				<div aria-live="polite" className="flex flex-col items-center gap-2">
 					{phase === "ready" && (
-						<div className="glass max-w-sm rounded-[1.4rem] p-5 text-center">
-							<p className="font-display text-2xl font-semibold">You’re the DJ!</p>
-							<p className="mt-2 text-sm text-page-muted">
-								Pick a record the party asks for, then tap the pads as the notes land. Hit the beat to fill the floor, and when everyone’s
-								dancing the Phoenix rises!
-							</p>
-							<fieldset className="mt-4">
-								<legend className="sr-only">How busy the notes are</legend>
-								<div className="flex justify-center gap-1.5">
-									{LEVELS.map((l) => (
-										<button
-											key={l}
-											type="button"
-											className="key"
-											data-variant="felt"
-											data-pressed={level === l}
-											aria-pressed={level === l}
-											onClick={() => chooseLevel(l)}
-										>
-											{LEVEL_LABEL[l]}
-										</button>
-									))}
-								</div>
-							</fieldset>
-							{best > 0 && (
-								<p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium">
-									<Trophy className="size-4" aria-hidden /> Your best: <span className="tabular-nums">{best.toLocaleString()}</span>
-								</p>
-							)}
-						</div>
+						<GameIntro game="phoenix" title="You’re the DJ!" start={start}>
+							<p>Match the crowd’s request. {coarse ? "Tap the pads" : "Press D F J K"} as the notes land to raise the Phoenix!</p>
+							<GamePace
+								label="How busy the notes are"
+								options={LEVELS}
+								names={LEVEL_LABEL}
+								value={level}
+								choose={chooseLevel}
+								best={best}
+							/>
+						</GameIntro>
 					)}
 					{phase === "crate" && (
-						<div className="glass w-[min(34rem,94vw)] rounded-[1.4rem] p-4 text-center max-md:p-3">
-							<p className="text-sm text-page-muted">
-								Song {g.song + 1} of {SONGS_PER_SET}
+						<div className="party-crate text-center">
+							<p className="text-sm text-[#ffcaf1]">
+								Song {g.song + 1} of {SONGS_PER_SET} · Score {hud.score.toLocaleString()}
 							</p>
 							<p className="font-display text-xl font-semibold">
 								<span
@@ -622,7 +597,7 @@ function PhoenixScreen() {
 											disabled={loading}
 											aria-busy={loading || undefined}
 										>
-											<Disc3 className="size-7" aria-hidden />
+											<span className="party-vinyl" aria-hidden />
 											<span className="font-display text-base leading-tight font-semibold">{t.name}</span>
 											<span className="text-xs opacity-85">
 												{MOOD_LABEL[t.mood]} · {t.bpm} BPM
@@ -636,15 +611,7 @@ function PhoenixScreen() {
 					{phase === "over" && <Results childId={child.id} g={g} earned={earned} finished={finished} best={best} newBest={newBest} />}
 				</div>
 			}
-			actions={
-				phase === "ready" ? (
-					<button type="button" className="key" data-variant="go" onClick={start}>
-						<Play className="size-5" aria-hidden /> Start the party
-					</button>
-				) : phase === "over" ? (
-					<ResultsActions childId={child.id} onAgain={start} />
-				) : null
-			}
+			actions={phase === "over" && <ResultsActions childId={child.id} onAgain={start} />}
 		/>
 	);
 }
@@ -652,10 +619,10 @@ function PhoenixScreen() {
 /** The Phoenix meter, top centre: hype filling toward the rise; a Fire Drop when it's up. */
 function HypeMeter({ hype, rise }: { hype: number; rise: boolean }) {
 	return (
-		<div className="glass pointer-events-none absolute top-[calc(max(0.75rem,var(--safe-top))+6.6rem)] left-1/2 flex w-[min(18rem,70vw)] -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1.5 md:top-[max(1.5rem,var(--safe-top))] short:top-[calc(max(0.75rem,var(--safe-top))+3.6rem)]">
+		<div className="party-hype hud-panel absolute top-[calc(max(0.75rem,var(--safe-top))+6.6rem)] left-1/2 flex w-[min(18rem,70vw)] -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1.5 md:top-[max(1.5rem,var(--safe-top))] short:top-[calc(max(0.75rem,var(--safe-top))+3.6rem)]">
 			<meter className="sr-only" aria-label={rise ? "Fire Drop" : "Party hype"} min={0} max={HYPE_MAX} value={rise ? HYPE_MAX : hype} />
-			<Flame className={`size-5 shrink-0 ${rise ? "text-[#ff7a1a]" : "text-roxy"}`} aria-hidden />
-			<span className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-page-pit">
+			<Flame className={`size-5 fill-current shrink-0 ${rise ? "text-[#ff7a1a]" : "text-[#ffacf3]"}`} aria-hidden />
+			<span className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-black/60">
 				<span
 					className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-150"
 					style={{
