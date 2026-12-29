@@ -363,9 +363,12 @@ export class Ride {
 			const crest = this.crest;
 			if (crest !== undefined && prev >= crest && this.pumpWindow > 0 && this.pumpedAt !== crest && !brake) {
 				this.pumpedAt = crest;
-				this.pump = 1;
-				this.speed += 2.8;
-				this.say("Pump · Speed up");
+				// Reward loading right at the crest. A buffered or late tap still helps.
+				const error = 0.45 - this.pumpWindow + (prev - crest) / this.speed;
+				const timing = 1 - smooth((error - 0.08) / 0.34);
+				this.pump = 0.65 + 0.35 * timing;
+				this.speed += 1.8 + 1.4 * timing;
+				this.say(timing > 0.95 ? "Perfect pump" : "Pump · Speed up");
 			}
 			const drive = 3.25 - grade * 11 + Number(k.has("pedal") && !balancing) * 4 + (this.d >= 630 ? 2 : 0);
 			const drag =
@@ -379,7 +382,9 @@ export class Ride {
 		}
 		this.d += step * this.speed;
 		if (balancing && this.manual >= 0.75) this.manualDistance += this.d - prev;
-		const leanTarget = clamp(corner * 0.027 + this.steering * 0.46 + berm * 0.14, -0.77, 0.77);
+		// Look into the bend before the wheels reach it, then settle under load.
+		const entry = this.air ? corner : t.curve(prev + this.speed * 0.18) * this.speed ** 2;
+		const leanTarget = clamp((corner * 0.58 + entry * 0.42) * 0.027 + this.steering * 0.46 + berm * 0.14, -0.77, 0.77);
 		this.lean += (leanTarget - this.lean) * step * (this.air ? 3 : 8);
 		// On a bank the surface redirects the rider. Overloaded tires drift out.
 		const steeringForce = this.steering * (this.air ? 9 : (1 - 0.26 * this.manual) * steeringForceMax * (1 - this.slip * 0.38));

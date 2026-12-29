@@ -67,6 +67,7 @@ test("races a saved trail and keeps the time comparison in reduced motion", asyn
 	await expect(button("Alpine")).toHaveAttribute("aria-pressed", "true");
 	await button("Drop in").click();
 	await expect(page.locator(".ridge-gap")).toContainText("behind");
+	await expect(page.locator(".ridge-rival")).toBeVisible();
 	await button("Pause").click();
 	await button("Ghost on").click();
 	await expect(button("Ghost off")).toHaveAttribute("aria-pressed", "false");
@@ -74,6 +75,7 @@ test("races a saved trail and keeps the time comparison in reduced motion", asyn
 	await expect(button("Ghost off")).toBeHidden();
 	await button("Resume").click();
 	await expect(page.locator(".ridge-gap")).toBeVisible();
+	await expect(page.locator(".ridge-rival")).toBeHidden();
 });
 
 test("matches display density through widescreen resizes and device rotation", async ({ page }, info) => {
@@ -158,4 +160,28 @@ test("previews a trail number, cancels safely and opens the same course by touch
 	await expect(page.getByRole("heading", { name: "Wolf Falls" })).toBeVisible();
 	await button("Drop in").click();
 	await expect(page.getByText("Canyon flow", { exact: true })).toBeVisible();
+});
+
+test.describe("Daily challenge", () => {
+	test.use({ timezoneId: "UTC" });
+	test("loads today's shared course and keeps it through a retry", async ({ page }, info) => {
+		const date = new Date("2026-12-28T12:00:00Z");
+
+		await page.clock.setFixedTime(date);
+		await page.goto("/");
+		const button = (name: string) => page.getByRole("button", { name, exact: true });
+		const daily = button("Daily challenge");
+		await expect(daily).toBeInViewport({ ratio: 1 });
+		await daily.click();
+		await expect(daily).toHaveAttribute("aria-pressed", "true");
+		await expect(page.getByRole("heading", { name: "Eagle Crest" })).toBeVisible();
+		await expect(page.getByText(/Finish in 40 s/)).toBeVisible();
+		await expect(button("Sedona")).toBeInViewport({ ratio: 1 });
+		await page.screenshot({ path: `../../artifacts/ridge/standalone/${info.project.name}-daily.png`, scale: "css" });
+		await button("Drop in").click();
+		await button("Pause").click();
+		await button("Retry").click();
+		await button("Pause").click();
+		await expect(page.getByText(/Finish in 40 s/)).toBeVisible();
+	});
 });
