@@ -2,8 +2,9 @@ import { splitSyllables, type WordInfo } from "@jade/core";
 import { type Db, schema } from "@jade/db";
 import { eq } from "drizzle-orm";
 import type { ApiBindings } from "../env.ts";
+import { AI_OPTIONS } from "./gateway.ts";
 
-const TEXT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 type Partial = Omit<WordInfo, "word" | "syllables"> & { source: string };
 const EMPTY: Partial = { definition: null, partOfSpeech: null, sentence: null, origin: null, phonetic: null, source: "none" };
@@ -155,6 +156,7 @@ async function fromWorkersAi(ai: Ai, word: string): Promise<Partial | null> {
 				response_format: { type: "json_schema", json_schema: AI_SCHEMA },
 				max_tokens: 160,
 			} as never,
+			AI_OPTIONS,
 		)) as { response?: string | Record<string, unknown> };
 		const body = typeof out.response === "string" ? parseJsonObject(out.response) : out.response;
 		if (!body) continue;
@@ -169,7 +171,7 @@ async function fromWorkersAi(ai: Ai, word: string): Promise<Partial | null> {
 			source: "workers-ai",
 		};
 		if (best.sentence) break;
-		console.warn("workers-ai sentence rejected", { word, sentence: str("sentence") });
+		console.warn("workers-ai sentence rejected");
 	}
 	return best;
 }

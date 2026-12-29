@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Paperbloom folded blossom</title>
+  <defs>
+    <g id="petal">
+      <path fill="#fe4a97" stroke="#4e1249" stroke-width="5" stroke-linejoin="round" d="M32 34 19 17 32 3 45 17Z"/>
+      <path fill="#ff94bb" d="M32 31 22 17 32 6Z"/>
+      <path fill="#c71563" d="M32 31 32 6 42 17Z"/>
+      <path fill="#ff6da5" d="M32 6 42 17 32 14Z"/>
+    </g>
+  </defs>
+  <use href="#petal"/>
+  <use href="#petal" transform="rotate(72 32 32)"/>
+  <use href="#petal" transform="rotate(144 32 32)"/>
+  <use href="#petal" transform="rotate(216 32 32)"/>
+  <use href="#petal" transform="rotate(288 32 32)"/>
+  <path fill="#ffca54" stroke="#762050" stroke-width="3" d="M32 21 43 29 39 42H25L21 29Z"/>
+  <path fill="#fff4ba" d="M32 23 40 29 31 33 24 29Z"/>
+</svg>

@@ -59,14 +59,14 @@ test("bests and trophies follow the kid to another device", async ({ page, brows
 	await p.goto(`${headers.Origin}/play/${id}/profile`);
 	await expect(p.getByText("Favorite game: Gobble Town")).toBeVisible();
 	await expect(game(p, "Gobble Town").getByText("Best: 2,898")).toBeVisible();
-	await expect(p.getByText("3 of 36 trophies")).toBeVisible();
+	await expect(p.getByText("3 of 40 trophies")).toBeVisible();
 	const filter = p.getByRole("checkbox", { name: "Earned only" });
 	await filter.check();
 	await expect(p.locator(".profile-game-head")).toHaveCount(1);
 	await expect(p.locator(".trophy")).toHaveCount(3);
 	await expect(game(p, "Gobble Town").locator(".trophy.foil")).toHaveCount(1);
 	await filter.uncheck();
-	await expect(p.locator(".profile-game-head")).toHaveCount(9);
+	await expect(p.locator(".profile-game-head")).toHaveCount(10);
 	// The game itself knows the best too.
 	await p.goto(`${headers.Origin}/play/${id}/games/gobble`);
 	await expect(p.getByText(/Your best:/)).toContainText(/2,?898/, SLOW);
@@ -80,7 +80,7 @@ test("with games shut by a parent's limit the page still opens, but starts no ga
 		data: { free: false, stars: false, practiceFirst: true, goal: "round", timeCosts: false },
 	});
 	await page.goto(`/play/${id}/profile`);
-	await expect(page.getByText("0 of 36 trophies")).toBeVisible();
+	await expect(page.getByText("0 of 40 trophies")).toBeVisible();
 	await expect(page.getByText("Havoc Lab")).toBeVisible();
 	await expect(page.getByRole("link", { name: /Havoc Lab|look/ })).toHaveCount(0);
 });

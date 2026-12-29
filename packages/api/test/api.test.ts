@@ -312,6 +312,7 @@ describe("tts", () => {
 		expect(second.headers.get("X-Audio-Cache")).toBe("hit");
 		await second.arrayBuffer();
 		expect(calls).toHaveLength(1);
+		expect(calls[0]?.options).toEqual({ gateway: { id: "jadesworld", collectLog: false, skipCache: true } });
 		expect(calls[0]?.input).toMatchObject({ text: "necessary", speaker: "luna", encoding: "mp3" });
 
 		const etag = second.headers.get("ETag")!;
@@ -385,21 +386,38 @@ describe("words", () => {
 	it("falls back to Workers AI for a sentence when the dictionary has none", async () => {
 		const cookie = await signUp();
 		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("not found", { status: 404 }));
-		const { ai } = fakeAi({
-			"@cf/meta/llama-3.1-8b-instruct-fast": () => ({
+		const { ai, calls } = fakeAi({
+			"@cf/meta/llama-3.3-70b-instruct-fp8-fast": () => ({
 				response: '{"definition":"a pattern of beats in music","partOfSpeech":"noun","sentence":"We clapped to the rhythm of the drum."}',
 			}),
 		});
 		const info = (await (await call("/api/words/rhythm", { cookie }, ai)).json()) as { sentence: string; definition: string };
+		expect(calls[0]?.options).toEqual({ gateway: { id: "jadesworld", collectLog: false, skipCache: true } });
 		expect(info.sentence).toBe("We clapped to the rhythm of the drum.");
 		expect(info.definition).toBe("a pattern of beats in music");
 	});
 });
 
 describe("ocr import", () => {
+	it("keeps provider details out of errors and logs", async () => {
+		const cookie = await signUp();
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		const { ai } = fakeAi({
+			"@cf/meta/llama-4-scout-17b-16e-instruct": () => {
+				throw Error("private photo data");
+			},
+		});
+		const form = new FormData();
+		form.set("image", new File([new Uint8Array([0xff, 0xd8, 0xff])], "list.jpg", { type: "image/jpeg" }));
+		const res = await call("/api/import/ocr", { method: "POST", cookie, body: form }, ai);
+		expect(res.status).toBe(502);
+		expect(await res.text()).not.toContain("private photo data");
+		expect(log).not.toHaveBeenCalled();
+		log.mockRestore();
+	});
 	it("extracts candidate words from a photo without saving anything", async () => {
 		const cookie = await signUp();
-		const { ai } = fakeAi({
+		const { ai, calls } = fakeAi({
 			"@cf/meta/llama-4-scout-17b-16e-instruct": () => ({
 				response: 'Here you go: {"title":"Week 5","words":["1. Receive","believe","Believe"]}',
 			}),
@@ -407,6 +425,7 @@ describe("ocr import", () => {
 		const form = new FormData();
 		form.set("image", new File([new Uint8Array([0xff, 0xd8, 0xff])], "list.jpg", { type: "image/jpeg" }));
 		const res = await call("/api/import/ocr", { method: "POST", cookie, body: form }, ai);
+		expect(calls[0]?.options).toEqual({ gateway: { id: "jadesworld", collectLog: false, skipCache: true } });
 		expect(await res.json()).toEqual({ title: "Week 5", words: ["receive", "believe"] });
 	});
 });

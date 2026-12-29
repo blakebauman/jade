@@ -102,6 +102,12 @@ function Home() {
 			line: "Make, dress and care for your own squishy!",
 			go: () => navigate({ to: GAMES.squishy.to, params }),
 		},
+		bloom: {
+			name: GAMES.bloom.name,
+			line: "Color a picture and watch it pop off the page!",
+			stat: bestLine("bloom", records),
+			go: () => navigate({ to: GAMES.bloom.to, params }),
+		},
 		ridge: {
 			name: GAMES.ridge.name,
 			line: "Race downhill, jump logs and land a 360!",

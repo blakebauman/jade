@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../env.ts";
 import { parseJsonObject } from "../lib/dictionary.ts";
+import { AI_OPTIONS } from "../lib/gateway.ts";
 import { rateLimit } from "../middleware.ts";
 
 const VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
@@ -30,21 +31,28 @@ export const importRoutes = new Hono<AppEnv>().post("/ocr", rateLimit("ocr"), as
 	for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
 	const dataUrl = `data:${file.type};base64,${btoa(binary)}`;
 
-	const out = (await c.env.AI.run(
-		VISION_MODEL as keyof AiModels,
-		{
-			messages: [
-				{
-					role: "user",
-					content: [
-						{ type: "text", text: PROMPT },
-						{ type: "image_url", image_url: { url: dataUrl } },
-					],
-				},
-			],
-			max_tokens: 800,
-		} as never,
-	)) as { response?: string | Record<string, unknown> };
+	let out: { response?: string | Record<string, unknown> };
+	try {
+		out = (await c.env.AI.run(
+			VISION_MODEL as keyof AiModels,
+			{
+				messages: [
+					{
+						role: "user",
+						content: [
+							{ type: "text", text: PROMPT },
+							{ type: "image_url", image_url: { url: dataUrl } },
+						],
+					},
+				],
+				max_tokens: 800,
+			} as never,
+			AI_OPTIONS,
+		)) as typeof out;
+	} catch {
+		// Avoid passing provider errors that may include the image to the request logger.
+		throw new HTTPException(502, { message: "Photo recognition unavailable" });
+	}
 
 	const body = typeof out.response === "string" ? parseJsonObject(out.response) : (out.response ?? null);
 	const rawWords = Array.isArray(body?.words) ? (body.words as unknown[]).filter((w): w is string => typeof w === "string") : [];

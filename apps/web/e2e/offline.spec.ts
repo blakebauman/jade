@@ -35,6 +35,22 @@ test("cold start with no connection; offline sign-out is refused", async ({ page
 	await context.setOffline(true);
 	await offlinePage.goto("/");
 	await expect(homeTile(offlinePage, "Havoc Lab")).toBeVisible({ timeout: 10_000 });
+	// Paperbloom has never been opened online. Its studio, drafts and photo tracing must work without inference.
+	await homeTile(offlinePage, "Paperbloom").click();
+	await expect(offlinePage.locator(".curtain")).toHaveCount(0, { timeout: 25000 });
+	await offlinePage.locator("#game-canvas").click({ timeout: 15000 });
+	await expect(offlinePage.getByText("1 / 15", { exact: true })).toBeVisible();
+	await offlinePage.reload();
+	await expect(offlinePage.getByText("1 / 15", { exact: true })).toBeVisible({ timeout: 15000 });
+	await offlinePage.getByTitle("Pages", { exact: true }).click();
+	await offlinePage.getByText("AI Creator", { exact: true }).click();
+	await offlinePage.getByLabel("Describe a page").fill("a turtle");
+	await expect(offlinePage.getByRole("button", { name: "Generate", exact: true })).toBeDisabled();
+	await expect(offlinePage.getByRole("button", { name: "Try demo" })).toBeEnabled();
+	await offlinePage.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+	await offlinePage.getByText("Use outline", { exact: true }).click();
+	await expect(offlinePage.getByText("My design 1", { exact: true })).toBeVisible();
+	await offlinePage.getByRole("link", { name: "Back to Games" }).click();
 	await homeTile(offlinePage, "Havoc Lab").click();
 	await expect(offlinePage.getByRole("button", { name: "Detonate" })).toBeVisible({ timeout: 15000 });
 	await offlinePage.getByRole("button", { name: "Detonate" }).click();

@@ -1,0 +1,50 @@
+# Paperbloom
+
+Run `pnpm --filter @jade/bloom dev` at the repo root and open [the standalone studio](http://localhost:18473). In Jade's World, choose Paperbloom on the Games wall. [Host integration](../../docs/games/bloom.md) covers the authenticated route and play limits.
+
+Pick a swatch and tap a shape. Switch to a brush to draw. Lock Lines keeps each stroke inside its first region. Finish with about 85% coverage or choose **Pop it**. Pinch or scroll to zoom around the pointer. Drag with the hand or use two fingers to pan. Use Ctrl or Command with Z to undo, Shift and Z to redo. Escape closes an open sheet. In Reveal, drag to orbit and move the sun slider to relight. Use Share for a PNG or a recorded timelapse. Browsers with native file sharing also offer Share PNG. Saving to the gallery opens the next page. Use Pages for the daily pick, pixel art, blank paper and AI Creator. Use Studio settings to reset a sheet or adjust motion and sound.
+
+## Replay a picture
+
+In **Reveal → Share**, choose 0.5×, 1× or 2× for playback and video export. **Watch timelapse** lets you pause and resume. Stop or press Escape to return to the original view. Recording runs continuously and Stop cancels the download. If the browser cannot record, the Share sheet still offers a PNG.
+
+## Choose a collection
+
+**Pages** has nine illustrated sheets across two collections. Paper garden starts with Butterfly gardens. Ocean friends starts with Reef explorer, then opens Jellyfish ballet and Whale song. Each collection tracks its own saved pictures. Saving a new color version of the same sheet counts once toward that collection.
+
+The daily pick rotates through all nine illustrations using the local calendar. Begin coloring a daily page to keep it available after the date changes. The original page IDs and saves are unchanged. Pixel art, Blank canvas and AI Creator have separate shortcuts.
+
+## Build with blocks
+
+Open **Pages → Pixel art**, select **Fill** and drag across the grid. Each swipe paints the cells it crosses, even if you move quickly. One undo rolls back the whole swipe. Choose **Height** to set Low, Medium or High for the next blocks. Auto uses the original varying height of each cell. Repaint a square with the same color and a new height to raise or lower it. Choose **Reveal** and turn the paper to see the result without the empty grid.
+
+Drag the eraser to remove blocks. For fine corrections, turn off **Erase whole blocks** in Studio settings while Pixel art is open. The brush eraser then supports size, symmetry and Lock Lines. Heights and eraser preference are stored locally.
+
+## Draw with symmetry
+
+Choose **Pages → Blank canvas** and tap the flower beside the brush size slider. Pick a horizontal or vertical mirror, a 4-, 6- or 8-petal rotation, or 12-way Kaleidoscope. Try a curved stroke a little to one side of the center line. Change colors and draw a shorter curve inside it. Each brush or eraser gesture is one undo step. The flower menu can hide the guides or switch symmetry off.
+
+Symmetry is saved separately per sheet. On pages with outlines, Lock Lines limits every copy to the region where the stroke started. Switch Lock Lines off to repeat marks across different parts of a design. Fills stay single. Guides follow zoom and pan but never appear in the saved picture.
+
+## Remix a picture
+
+Open a finished page or a picture in Gallery and tap **Remix**. Tap the palette name to choose from the six studio palettes or a mix you saved. The arrows step through palettes. The shuffle button rotates colors within the current palette. Tap **Show original** to compare. **Cancel** restores the original colors and keeps the undo and redo history. **Save copy** puts the new colors in the gallery and leaves the source and draft alone. Repeating a saved mix updates its view without duplicating it.
+
+Use the pencil below a gallery picture to name it. Tap its heart to include it under **Favorites**. Names and hearts stay with the saved version when you reopen the game.
+
+## How it works
+
+- The standalone entry renders a loading screen in HTML while the game downloads. The `src/wordmark.webp` symlink points to the Games wall logo in `apps/web/public/tiles`. Vite bundles that one asset and the header reuses its URL. The standalone tab uses `src/blossom.svg`. The Jade host keeps its existing loading screen and app icon.
+
+- `pages.ts` defines original SVG outlines and layer heights. Rasterizing each path on load gives one ID per texel, per-region totals and gradient bounds. Validation rejects invalid or invisible parts. The same outlines drive extruded meshes.
+- `paint.ts` paints pressure-sensitive segments into a 1024² WebGL render target. The shader checks a nearest-filtered ID texture. Brush release checks alpha coverage across the starting region’s bounding box when locked and the entire page when unlocked. A manually raised region stays up until all its paint has been erased. Undo uses the command log with up to three in-memory GPU snapshots taken every 12 strokes. Reload replays version 1 logs. In-progress points are saved separately each animation frame. Drafts stay in localStorage. Storage is local to this browser and subject to its quota.
+- `gallery.ts` stores thumbnails and commands in separate IndexedDB tables using Dexie. Only thumbnails load at startup. Opening a gallery item restores the saved light and angle without replacing the active draft. Earlier localStorage galleries migrate in a transaction. Re-saving the same commands updates the view without awarding another completion.
+- `blocks.ts` samples between the grid lines crossed by each pointer segment, resolving the visited cells against the page ID map. The stroke records each visited cell once in order. The same cell list drives GPU paint, erasing, replay and undo. Earlier single-cell fills still use the page heights.
+- `engine.ts` draws on input and while the paper springs up. The shader works in display RGB, with paper grain and no tone mapping. `sound.ts` mixes local assets after a gesture. `export.ts` uses the same paint commands for playback and MediaRecorder.
+- In **Pages → AI Creator**, choose a photo and compare **Simple** (up to 20 pieces) with **Detailed** (up to 38). **Use outline** saves the paths on this device. Choose a clear subject with a contrasting background. Busy photographs can lose fine details or merge objects. The local tracer in `trace.ts` groups neighboring pixels at 112 pixels on the longest side, follows the outer edges, then simplifies them into layered polygons. The page is validated before use. The photo stays in memory while Creator is open.
+- `creator.ts` exposes a local demo provider that picks from the built-in pages and a Worker provider. Only the Jade host supplies the endpoint. **Generate** sends the prompt and any selected photo as a resized JPEG. Selecting a photo and tracing it locally never triggers the endpoint. Closing Creator clears the selected image and cancels the pending browser request. A request already received by the Worker can still incur charges. Generation needs a signed-in session and a working Workers AI binding. Inference can incur charges. Use the demo for local trials.
+- The studio requires WebGL 2. No account is needed for the standalone app. Saves do not sync between hosts or devices.
+
+## Verification
+
+Use `pnpm --filter @jade/bloom test:e2e` to build and run Chromium desktop and mobile tests on a dedicated preview at port 18474. The included inspector reads the scaffold's diagnostics and test hooks. For instance, from this directory with the preview running, use `pnpm inspect:canvas --url http://localhost:18474 --state mid-pop --mobile --seed 42`. Other capture states are `active-play` and `complete`. The tests also exercise real input without staging the picture. Local reports go into `artifacts/`.

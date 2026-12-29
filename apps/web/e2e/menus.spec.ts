@@ -30,6 +30,7 @@ for (const { path, opens, restart } of [
 	{ path: "gobble", opens: "Start", restart: true },
 	{ path: "jelly", opens: "Start", restart: true },
 	{ path: "phoenix", opens: "Start the party", restart: true },
+	{ path: "bloom", opens: null, restart: false },
 	{ path: "woods", opens: "Start", restart: false },
 	{ path: "squishy", opens: null, restart: true },
 	{ path: "havoc", opens: null, restart: true },

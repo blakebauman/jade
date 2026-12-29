@@ -1,0 +1,37 @@
+{
+	"name": "@jade/bloom",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/App.tsx"
+	},
+	"scripts": {
+		"dev": "vite --port 18473 --strictPort",
+		"build": "vite build",
+		"preview": "vite preview --port 18474 --strictPort",
+		"typecheck": "tsc --noEmit",
+		"test:browser": "vite build && playwright test",
+		"test:e2e": "pnpm test:browser",
+		"inspect:canvas": "node scripts/inspect-threejs-canvas.mjs",
+		"verify:visual": "playwright test"
+	},
+	"dependencies": {
+		"dexie": "catalog:",
+		"@fontsource-variable/lexend": "catalog:",
+		"lucide-react": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"three": "catalog:"
+	},
+	"devDependencies": {
+		"@jade/tsconfig": "workspace:*",
+		"@playwright/test": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@types/three": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"pngjs": "7.0.0"
+	}
+}
