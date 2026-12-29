@@ -57,6 +57,7 @@ function Studio() {
 				paused &&
 				!up && (
 					<PauseMenu
+						game="bloom"
 						childId={childId}
 						onResume={() => setPaused(false)}
 						how={

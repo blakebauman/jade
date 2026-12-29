@@ -36,6 +36,7 @@ export const Route = createFileRoute("/")({
 const games = [
 	["havoc", "Havoc Lab", "Build a wild machine, launch a robot and set off a chain reaction."],
 	["ridge", "Ridgeline", "Race down a mountain trail, hop over logs and land a 360."],
+	["bloom", "Paperbloom", "Color a picture and watch each piece lift off the page. Turn it around to see your pop-up world."],
 	["squishy", "Squishy Studio", "Make a squishy, dress it up and take care of it."],
 	["woods", "Campfire Woods", "Build an island with family and friends. Keep the fire going and bring lost animals home."],
 	["gobble", "Gobble Town", "Start as a tiny hole. Gobble up flowers, cars and eventually whole houses."],
