@@ -14,14 +14,21 @@ const SCALE = 2;
 export function figureTexture(
 	look: Look,
 	view: { x: number; y: number; w: number; h: number },
-	opts: { omit?: Slot[]; only?: Slot[]; after?: (ctx: CanvasRenderingContext2D) => void } = {},
+	opts: { omit?: Slot[]; only?: Slot[]; after?: (ctx: CanvasRenderingContext2D) => void; fill?: string } = {},
 ) {
-	const { after, ...slots } = opts;
+	const { after, fill, ...slots } = opts;
 	const width = Math.round(view.w * SCALE);
 	const height = Math.round(view.h * SCALE);
 	const canvas = document.createElement("canvas");
 	canvas.width = width;
 	canvas.height = height;
+	// A solid colour behind it, from the start: the art is drawn on when it's loaded.
+	const prime = (ctx: CanvasRenderingContext2D | null) => {
+		if (!ctx || !fill) return;
+		ctx.fillStyle = fill;
+		ctx.fillRect(0, 0, width, height);
+	};
+	if (fill) prime(canvas.getContext("2d"));
 	const texture = new CanvasTexture(canvas);
 	texture.colorSpace = SRGBColorSpace;
 	texture.minFilter = LinearFilter;
@@ -44,6 +51,11 @@ export function figureTexture(
 				ctx.translate(-view.x, -view.y);
 				after(ctx);
 				ctx.restore();
+			}
+			if (ctx && fill) {
+				ctx.globalCompositeOperation = "destination-over";
+				prime(ctx);
+				ctx.globalCompositeOperation = "source-over";
 			}
 			texture.needsUpdate = true;
 			resolve();

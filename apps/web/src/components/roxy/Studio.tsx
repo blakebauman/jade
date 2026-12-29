@@ -1,5 +1,6 @@
 import { seeded } from "@jade/core/math";
 import {
+	canTakeOff,
 	characterName,
 	DEFAULT_NAME,
 	HOLIDAY_LABEL,
@@ -15,7 +16,6 @@ import {
 	PET_NAME_MAX,
 	POSE_LABEL,
 	POSES,
-	REQUIRED_SLOTS,
 	randomLook,
 	SKIN,
 	type SkinId,
@@ -105,8 +105,6 @@ const TAB_ICON: Record<TabId, typeof Shirt> = {
 	pets: PawPrint,
 	stage: Mountain,
 };
-
-const OPTIONAL = (slot: Slot) => !(REQUIRED_SLOTS as readonly Slot[]).includes(slot);
 
 /** Everything in a slot this family can see: the everyday items, then holiday ones (unless a parent turned that holiday off). */
 function itemsFor(slot: Slot, off: ReadonlySet<string>) {
@@ -782,7 +780,7 @@ function SlotPicker({
 			)}
 			{slot === "gem" && <p className="text-sm text-page-muted">Each gem gives your character animal ears and a tail.</p>}
 			<ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2.5">
-				{OPTIONAL(slot) && slot !== "background" && (
+				{canTakeOff(slot) && (
 					<li>
 						<ItemButton label="None" state={!worn ? "worn" : undefined} onClick={() => onPick(null)}>
 							<span className="grid size-full place-items-center text-sm text-page-muted">None</span>

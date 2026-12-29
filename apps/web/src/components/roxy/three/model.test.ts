@@ -2,8 +2,9 @@ import { ITEMS, type Slot } from "@jade/core/roxy";
 import { describe, expect, it } from "vitest";
 import { BAGS_3D, EARRINGS_3D, GLASSES_3D, HATS_3D, NECKLACES_3D } from "./accessories.tsx";
 import { PETS_3D, PETWEAR_3D } from "./animals.tsx";
-import { CLOTHES_3D, SHOES_3D, SOCKS_3D } from "./clothes.tsx";
+import { CLOTHES_3D, SOCKS_3D } from "./clothes.tsx";
 import { HAIR_3D } from "./hair.tsx";
+import { SHOES_3D } from "./shoes.tsx";
 
 /** Slots whose items are each built in 3D. Faces and makeup are drawn on the head; gems, forms and stages are by kind. */
 const BUILT: Partial<Record<Slot, ReadonlySet<string>>> = {

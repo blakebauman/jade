@@ -64,7 +64,7 @@ export function StudioStage({ look, label }: { look: Look; label: string }) {
 				<Aim />
 				{import.meta.env.DEV && <Diagnostics />}
 				<hemisphereLight args={["#fffaf0", "#d8b8c4", 1.75]} />
-				<directionalLight position={[3, 6, 5]} intensity={1.5} />
+				<directionalLight position={[3, 6, 5]} intensity={2} />
 				{/* A cool light from behind and above, catching her outline so she stands off the backdrop. */}
 				<directionalLight position={[-2.5, 4, -5]} intensity={0.9} color="#e6f0ff" />
 				<Backdrop look={look} />

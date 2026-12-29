@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pick, type Rng, seeded } from "../math/rng.ts";
-import { EXCLUSIVE, ITEM, ITEMS, type Item, NEEDS, REQUIRED_SLOTS, SLOTS, type Slot } from "./catalog.ts";
+import { ALWAYS_WORN, EXCLUSIVE, ITEM, ITEMS, type Item, NEEDS, REQUIRED_SLOTS, SLOTS, type Slot } from "./catalog.ts";
 import { PALETTES, SKIN, type SkinId } from "./palettes.ts";
 
 const PET_NAME_MAX_ = 16;
@@ -105,7 +105,22 @@ export function lockedItemsIn(look: Look, unlocked: ReadonlySet<string>): Item[]
 		.filter((item): item is Item => !!item && !isOwned(item, unlocked));
 }
 
-/** Put an item on (or take a slot off with `null`), keeping dresses and separates apart. */
+/** Whether a slot can be left empty. Clothes can't (`ALWAYS_WORN`), nor can the parts every look has. */
+export const canTakeOff = (slot: Slot) => !(REQUIRED_SLOTS as readonly Slot[]).includes(slot) && !(slot in ALWAYS_WORN);
+
+/** The look with whatever clothes it's missing put on: a top and bottom unless there's a dress, and shoes. */
+export function dressed(look: Look): Look {
+	const missing = (look.slots.dress ? (["shoes"] as const) : (["top", "bottom", "shoes"] as const)).filter((s) => !look.slots[s]);
+	if (missing.length === 0) return look;
+	const slots = { ...look.slots };
+	for (const slot of missing) slots[slot] = { ...ALWAYS_WORN[slot] };
+	return { ...look, slots };
+}
+
+/**
+ * Put an item on (or take a slot off with `null`), keeping dresses and separates apart. She always ends up dressed:
+ * a top put on over a dress brings a bottom with it, and clothes taken off give way to plain ones.
+ */
 export function wear(look: Look, slot: Slot, worn: Worn | null): Look {
 	const slots = { ...look.slots };
 	if (worn) {
@@ -116,10 +131,10 @@ export function wear(look: Look, slot: Slot, worn: Worn | null): Look {
 		for (const [other, needs] of Object.entries(NEEDS) as [Slot, Slot][]) if (needs === slot) delete slots[other];
 		if (slot === "pet") {
 			const { petName: _, ...rest } = look;
-			return { ...rest, slots };
+			return dressed({ ...rest, slots });
 		}
 	}
-	return { ...look, slots };
+	return dressed({ ...look, slots });
 }
 
 /** The same look always gives the same string, whatever order its keys were written in. */
