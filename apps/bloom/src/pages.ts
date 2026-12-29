@@ -19,7 +19,23 @@ export const butterfly = [
 	part("M500 359 C423 344 482 687 500 711 C518 687 577 344 500 359Z", 5),
 ];
 export const N = 1024;
+const minRegionPixels = 10;
 export function maps(parts: Part[]) {
+	const data = rasterize(parts);
+	if (data.totals.slice(1).some((n) => n < minRegionPixels)) throw Error("Hidden region");
+	return data;
+}
+
+// Only prune fresh generations. Existing logs refer to the original region IDs.
+// Removing occluded paths cannot reduce any remaining path's visible area.
+export function generatedParts(parts: Part[]) {
+	const { totals } = rasterize(parts);
+	const visible = parts.filter((_, i) => totals[i + 1]! >= minRegionPixels);
+	if (visible.length < 3) throw Error("Too few visible pieces");
+	return visible;
+}
+
+function rasterize(parts: Part[]) {
 	if (!parts.length || parts.length > 200) throw Error("Missing regions");
 	const make = () => {
 		const c = document.createElement("canvas");
@@ -100,7 +116,6 @@ export function maps(parts: Part[]) {
 		range.min = Math.min(range.min, value);
 		range.max = Math.max(range.max, value);
 	}
-	if (totals.slice(1).some((n) => n < 10)) throw Error("Hidden region");
 	const ink = lines.getImageData(0, 0, N, N);
 	for (let i = 0; i < ink.data.length; i += 4) ink.data[i + 3] = ink.data[i + 3]! * (1 - ink.data[i]! / 255);
 	lines.putImageData(ink, 0, 0);

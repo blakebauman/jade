@@ -7,10 +7,14 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	page.on("pageerror", (error) => errors.push(error.message));
 	const calls: boolean[] = [];
 	await page.route("**/api/bloom", (route) => {
-		calls.push(Boolean(route.request().postDataJSON().image));
+		const photo = Boolean(route.request().postDataJSON().image);
+		calls.push(photo);
+		if (photo) return route.fulfill({ json: { parts: Array(3).fill({ d: "M50 50 L500 50 L500 500Z", layer: 1, height: 40 }) } });
 		return route.fulfill({
 			json: {
 				parts: [
+					// The first piece is fully covered. It must never become an unreachable goal.
+					{ d: "M180 260 L220 260 L200 300Z", layer: 1, height: 20 },
 					{ d: "M80 200 L320 200 L200 650Z", layer: 1, height: 40 },
 					{ d: "M380 200 L620 200 L500 650Z", layer: 2, height: 70 },
 					{ d: "M680 200 L920 200 L800 650Z", layer: 3, height: 90 },
@@ -47,15 +51,19 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	await page.getByTitle("Pages", { exact: true }).click();
 	await page.getByText("AI Creator", { exact: true }).click();
 	await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+	await expect(page.getByText("Use outline", { exact: true })).toBeVisible();
+	expect(calls).toEqual([]);
+	await page.getByText("Generate", { exact: true }).click();
+	await expect(page.getByRole("alert")).toContainText("Use outline");
 	await page.getByText("Use outline", { exact: true }).click();
 	await expect(page.getByText("My design 1", { exact: true })).toBeVisible();
-	expect(calls).toEqual([]);
+	expect(calls).toEqual([true]);
 	await page.getByTitle("Pages", { exact: true }).click();
 	await page.getByText("AI Creator", { exact: true }).click();
 	await page.getByLabel("Describe a page").fill("Three flags");
 	await page.getByText("Generate", { exact: true }).click();
 	await expect(page.getByText("0 / 3", { exact: true })).toBeVisible();
-	expect(calls).toEqual([false]);
+	expect(calls).toEqual([true, false]);
 	await page.getByRole("link", { name: "Back to Games" }).click();
 	await expect(tile).toBeVisible();
 	await expect(canvas).toHaveCount(0);

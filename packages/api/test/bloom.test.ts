@@ -12,6 +12,10 @@ const parts = [
 function completion(value: unknown) {
 	return { choices: [{ message: { content: JSON.stringify(value) }, finish_reason: "stop" }] };
 }
+const options = {
+	gateway: { id: "jadesworld", collectLog: false, skipCache: true, requestTimeoutMs: 25000 },
+	signal: expect.any(AbortSignal),
+};
 const request = { method: "POST", json: { prompt: "A paper kite" } };
 
 // JPEG frame header is sufficient for the fake vision binding.
@@ -44,7 +48,7 @@ describe("Paperbloom Creator", () => {
 		const res = await call("/api/bloom", { ...request, cookie: await signUp() }, ai);
 		expect(await res.json()).toEqual({ parts });
 		expect(calls).toHaveLength(1);
-		expect(calls[0]?.options).toEqual({ gateway: { id: "jadesworld", collectLog: false, skipCache: true } });
+		expect(calls[0]?.options).toEqual(options);
 		expect(calls[0]?.input).toMatchObject({
 			response_format: { type: "json_schema", json_schema: { strict: true, schema: { required: ["parts"] } } },
 			messages: [{ role: "system" }, { role: "user", content: request.json.prompt }],
@@ -55,7 +59,7 @@ describe("Paperbloom Creator", () => {
 		const image = photo(768);
 		const res = await call("/api/bloom", { ...request, cookie: await signUp(), json: { prompt: "", image } }, ai);
 		expect(await res.json()).toEqual({ parts });
-		expect(calls[0]?.options).toEqual({ gateway: { id: "jadesworld", collectLog: false, skipCache: true } });
+		expect(calls[0]?.options).toEqual(options);
 		expect(calls[0]?.input).toMatchObject({
 			messages: [{ role: "system" }, { role: "user", content: [{ type: "text" }, { type: "image_url", image_url: { url: image } }] }],
 		});
@@ -70,9 +74,23 @@ describe("Paperbloom Creator", () => {
 		]) {
 			const { ai, calls } = fakeAi({ [textModel]: primary, [model]: () => ({ response: { parts } }) });
 			expect(await (await call("/api/bloom", { ...request, cookie }, ai)).json()).toEqual({ parts });
-			expect(calls[1]?.options).toEqual({ gateway: { id: "jadesworld", collectLog: false, skipCache: true } });
+			expect(calls[1]?.options).toEqual(options);
 			expect(calls.map((c) => c.model)).toEqual([textModel, model]);
 		}
+	});
+	it("uses a separate deadline for Scout after a vision timeout", async () => {
+		const { ai, calls } = fakeAi({
+			[photoModel]: () => {
+				throw new DOMException("Timed out", "TimeoutError");
+			},
+			[model]: () => ({ response: { parts } }),
+		});
+		const res = await call("/api/bloom", { ...request, cookie: await signUp(), json: { prompt: "", image: photo(500) } }, ai);
+		expect(await res.json()).toEqual({ parts });
+		expect(calls.map((call) => call.model)).toEqual([photoModel, model]);
+		const signals = calls.map((call) => (call.options as { signal: AbortSignal }).signal);
+		expect(signals[0]).not.toBe(signals[1]);
+		expect(signals[1]?.aborted).toBe(false);
 	});
 	it("stops on filtered responses", async () => {
 		const { ai, calls } = fakeAi({ [photoModel]: () => ({ choices: [{ message: { content: null }, finish_reason: "content_filter" }] }) });

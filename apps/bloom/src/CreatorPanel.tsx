@@ -70,7 +70,12 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 			if (job.signal.aborted) return;
 			onCreate(parts);
 		} catch {
-			if (!job.signal.aborted) message("Couldn't make a page. Try a simpler idea.");
+			if (!job.signal.aborted)
+				message(
+					outline
+						? "Couldn't generate a page. Choose Use outline to color the tracing instead."
+						: "Couldn't make a page. Try a simpler idea.",
+				);
 		} finally {
 			if (creation.current === job) work(false);
 		}
