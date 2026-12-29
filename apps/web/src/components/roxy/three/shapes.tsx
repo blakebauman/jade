@@ -1,26 +1,28 @@
 import { hex, ITEM, type Look, type Slot } from "@jade/core/roxy";
-import { type ReactNode, use } from "react";
+import { createContext, type ReactNode, use } from "react";
 import {
+	type BufferGeometry,
 	CanvasTexture,
 	Color,
 	DoubleSide,
 	LatheGeometry,
-	NearestFilter,
+	LinearMipmapLinearFilter,
 	RepeatWrapping,
 	Shape,
 	SRGBColorSpace,
 	type Texture,
 	Vector2,
 } from "three";
-import { Gloss, ToyMat } from "#/components/three/toy.tsx";
+import { StuffMat } from "./part.tsx";
+import { forgetPrint, type SurfaceName } from "./surface.ts";
 
 /**
- * Building blocks for 3D Roxy: one material, fabric patterns drawn in code, and a few soft shapes (lathed
- * shells for clothes, capsules for limbs). Everything is made here, so there are no model files to load.
+ * Building blocks for 3D Roxy: a note of what each shape is made of (`Mat`), fabric patterns drawn in code, and a few
+ * soft shapes. The modelled pieces (`G`) come from `sculpt.ts`. Everything is made here, so there are no model files.
  */
 
-/** Clothes and fur: a soft sheen, so shoes and jewellery are what shines. */
-const CLOTH = 0.22;
+/** What everything inside is made of, unless it says: `<Of value="metal">` round a crown. */
+export const Of = createContext<SurfaceName | undefined>(undefined);
 
 export type V3 = [number, number, number];
 
@@ -35,35 +37,18 @@ export function colours(look: Look, slot: Slot): { c1: string; c2: string } {
 export const darker = (c: string, amount = 0.25) => `#${new Color(c).multiplyScalar(1 - amount).getHexString()}`;
 export const lighter = (c: string, amount = 0.35) => `#${new Color(c).lerp(new Color("#ffffff"), amount).getHexString()}`;
 
-/** The one material, optionally with a pattern. `gloss` and `band` are its finish (`@jade/gloss`): cloth unless told, or inside a `Gloss`. */
-export function Mat({
-	c,
-	map,
-	side,
-	opacity,
-	emissive,
-	gloss,
-	band = 0,
-}: {
-	c: string;
-	map?: Texture | null;
-	side?: "double";
-	opacity?: number;
-	emissive?: number;
-	gloss?: number;
-	band?: number;
-}) {
-	const around = use(Gloss);
+/** What a shape is: its colour, what it's made of (`SURFACES`) and any print. Only inside a `Part`, which bakes it. */
+export function Mat({ c, of, map, side }: { c: string; of?: SurfaceName; map?: Texture | null; side?: "double" }) {
+	const around = use(Of);
+	return <StuffMat color={c} of={of ?? around ?? "cotton"} {...(map && { map })} {...(side && { side: DoubleSide })} />;
+}
+
+/** A modelled piece from `sculpt.ts`. */
+export function G({ g, p, r, s, ...mat }: { g: BufferGeometry; p?: V3; r?: V3; s?: V3 | number } & Parameters<typeof Mat>[0]) {
 	return (
-		<ToyMat
-			color={map ? "#ffffff" : c}
-			gloss={gloss ?? around ?? CLOTH}
-			band={band}
-			{...(map && { map })}
-			{...(side && { side: DoubleSide })}
-			{...(opacity !== undefined && { transparent: true, opacity })}
-			{...(emissive && { emissive: new Color(c), emissiveIntensity: emissive })}
-		/>
+		<mesh geometry={g} {...(p && { position: p })} {...(r && { rotation: r })} {...(s !== undefined && { scale: s })}>
+			<Mat {...mat} />
+		</mesh>
 	);
 }
 
@@ -86,12 +71,18 @@ export type Pattern =
 	| "ribs";
 
 const patterns = new Map<string, CanvasTexture>();
+/** Prints kept at once: more than a full town place wears. The one used longest ago makes room for the next. */
+const MOST = 24;
 /** A small repeating fabric texture in the item's colours. Cached, since many figures share them. */
 export function fabric(pattern: Pattern, c1: string, c2: string, repeat: [number, number] = [6, 3]): CanvasTexture | null {
 	if (pattern === "plain") return null;
 	const key = `${pattern}|${c1}|${c2}|${repeat}`;
 	const hit = patterns.get(key);
-	if (hit) return hit;
+	if (hit) {
+		patterns.delete(key);
+		patterns.set(key, hit);
+		return hit;
+	}
 	const canvas = document.createElement("canvas");
 	canvas.width = 64;
 	canvas.height = 64;
@@ -204,9 +195,17 @@ export function fabric(pattern: Pattern, c1: string, c2: string, repeat: [number
 	t.colorSpace = SRGBColorSpace;
 	t.wrapS = RepeatWrapping;
 	t.wrapT = RepeatWrapping;
-	t.magFilter = NearestFilter;
+	t.minFilter = LinearMipmapLinearFilter;
+	t.anisotropy = 4;
 	t.repeat.set(...repeat);
 	patterns.set(key, t);
+	if (patterns.size > MOST) {
+		const [oldest, gone] = patterns.entries().next().value!;
+		patterns.delete(oldest);
+		// If it's still worn somewhere it's simply sent to the graphics chip again.
+		gone.dispose();
+		forgetPrint(gone);
+	}
 	return t;
 }
 
@@ -230,7 +229,7 @@ export function lathe(profile: [number, number][], opts: { open?: number; back?:
 	return g;
 }
 
-/** A mesh with the toon material. */
+/** A mesh made of something. */
 export function M({
 	children,
 	p,
@@ -239,8 +238,7 @@ export function M({
 	c,
 	map,
 	side,
-	gloss,
-	band,
+	of,
 	onClick,
 }: {
 	children: ReactNode;
@@ -250,20 +248,13 @@ export function M({
 	c: string;
 	map?: Texture | null;
 	side?: "double";
-	gloss?: number;
-	band?: number;
+	of?: SurfaceName;
 	onClick?: () => void;
 }) {
 	return (
 		<mesh position={p} rotation={r} scale={s} onClick={onClick}>
 			{children}
-			<Mat
-				c={c}
-				{...(map !== undefined && { map })}
-				{...(side && { side })}
-				{...(gloss !== undefined && { gloss })}
-				{...(band && { band })}
-			/>
+			<Mat c={c} {...(map !== undefined && { map })} {...(side && { side })} {...(of && { of })} />
 		</mesh>
 	);
 }
@@ -276,7 +267,7 @@ export function Hang({
 	p,
 	rot,
 	map,
-	gloss,
+	of,
 }: {
 	r: number;
 	len: number;
@@ -284,39 +275,23 @@ export function Hang({
 	p?: V3;
 	rot?: V3;
 	map?: Texture | null;
-	gloss?: number;
+	of?: SurfaceName;
 }) {
 	return (
 		<group position={p} rotation={rot}>
-			<M p={[0, -len / 2, 0]} c={c} {...(map !== undefined && { map })} {...(gloss !== undefined && { gloss })}>
+			<M p={[0, -len / 2, 0]} c={c} {...(map !== undefined && { map })} {...(of && { of })}>
 				<capsuleGeometry args={[r, Math.max(0.001, len - 2 * r), r < 0.05 ? 3 : 6, r < 0.05 ? 8 : 14]} />
 			</M>
 		</group>
 	);
 }
 
-export function Ball({
-	r,
-	p,
-	c,
-	s,
-	emissive,
-	gloss,
-	band,
-}: {
-	r: number;
-	p?: V3;
-	c: string;
-	s?: V3;
-	emissive?: number;
-	gloss?: number;
-	band?: number;
-}) {
+export function Ball({ r, p, c, s, of }: { r: number; p?: V3; c: string; s?: V3; of?: SurfaceName }) {
 	return (
 		<mesh position={p} scale={s}>
 			{/* Small balls (curls, beads, buttons) need far fewer sides; the shading stays smooth. */}
 			<sphereGeometry args={r < 0.06 ? [r, 12, 8] : r < 0.15 ? [r, 16, 11] : [r, 22, 16]} />
-			<Mat c={c} {...(emissive && { emissive })} {...(gloss !== undefined && { gloss })} {...(band && { band })} />
+			<Mat c={c} {...(of && { of })} />
 		</mesh>
 	);
 }
@@ -326,6 +301,7 @@ export function Cone({
 	h,
 	p,
 	c,
+	of,
 	rot,
 	r2 = 0,
 	seg = 18,
@@ -334,6 +310,7 @@ export function Cone({
 	h: number;
 	p?: V3;
 	c: string;
+	of?: SurfaceName;
 	rot?: V3;
 	r2?: number;
 	seg?: number;
@@ -341,7 +318,7 @@ export function Cone({
 	return (
 		<mesh position={p} rotation={rot}>
 			<cylinderGeometry args={[r2, r, h, seg]} />
-			<Mat c={c} />
+			<Mat c={c} {...(of && { of })} />
 		</mesh>
 	);
 }
@@ -351,6 +328,7 @@ export function Ring({
 	tube,
 	p,
 	c,
+	of,
 	rot,
 	arc = Math.PI * 2,
 	seg = 28,
@@ -359,6 +337,7 @@ export function Ring({
 	tube: number;
 	p?: V3;
 	c: string;
+	of?: SurfaceName;
 	rot?: V3;
 	arc?: number;
 	seg?: number;
@@ -366,7 +345,7 @@ export function Ring({
 	return (
 		<mesh position={p} rotation={rot}>
 			<torusGeometry args={[r, tube, tube < 0.03 ? 6 : 10, seg, arc]} />
-			<Mat c={c} />
+			<Mat c={c} {...(of && { of })} />
 		</mesh>
 	);
 }
@@ -392,11 +371,25 @@ export function starShape(r: number, points = 5, inner = 0.45) {
 	sh.closePath();
 	return sh;
 }
-export function Flat({ shape, c, p, rot, depth = 0.02 }: { shape: Shape; c: string; p?: V3; rot?: V3; depth?: number }) {
+export function Flat({
+	shape,
+	c,
+	of,
+	p,
+	rot,
+	depth = 0.02,
+}: {
+	shape: Shape;
+	c: string;
+	of?: SurfaceName;
+	p?: V3;
+	rot?: V3;
+	depth?: number;
+}) {
 	return (
 		<mesh position={p} rotation={rot}>
-			<extrudeGeometry args={[shape, { depth, bevelEnabled: false }]} />
-			<Mat c={c} />
+			<extrudeGeometry args={[shape, { depth, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 10 }]} />
+			<Mat c={c} {...(of && { of })} />
 		</mesh>
 	);
 }

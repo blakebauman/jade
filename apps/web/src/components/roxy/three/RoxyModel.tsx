@@ -1,18 +1,47 @@
 import { hex, ITEM, type Look, type Pose } from "@jade/core/roxy";
-import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
-import { type MutableRefObject, memo, type ReactNode, useEffect, useMemo, useRef } from "react";
+import { type MutableRefObject, memo, useEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
-import { CX, NOSE_Y } from "../geometry.ts";
-import { Static } from "../world/batch.tsx";
 import { useWake } from "../world/pace.tsx";
-import { Bag, bagPlace, Earrings, Glasses, Hat, HIDES_HAIR_3D, Necklace } from "./accessories.tsx";
+import { Bag, bagPlace, Earrings, Glasses, HAIR_OUT, Hat, HIDES_HAIR_3D, HipBag, hatPress, Necklace } from "./accessories.tsx";
 import { AnimalHead, Ears, fur3, Pet3D, Tail } from "./animals.tsx";
-import { DIMS3, Face, HEAD_R, HEAD_SCALE, onFace, type Shape3, SKIN, Torso, Y } from "./body.tsx";
-import { Dress, Foot, Hips, LegWear, Outer, Sleeve, Sock, sleeveFor, Top, topFixed, topPattern } from "./clothes.tsx";
+import {
+	ARM_LEN,
+	armBend,
+	DIMS3,
+	Face,
+	Hand,
+	HEAD_DROP,
+	HEAD_R,
+	HEAD_SHADE,
+	HEAD_SIZE,
+	Head,
+	Hide,
+	Limb,
+	type Shape3,
+	Torso,
+	Y,
+} from "./body.tsx";
+import {
+	Dress,
+	Hips,
+	hidesWaist,
+	isCape,
+	LegWear,
+	Outer,
+	Sleeve,
+	Sock,
+	skirtReach,
+	sleeveFor,
+	Top,
+	topFixed,
+	tucksIn,
+} from "./clothes.tsx";
 import { Hair3D, hairSwing } from "./hair.tsx";
-import { Ball, colours, darker, fabric, lathe, M } from "./shapes.tsx";
+import { Part, type Shade } from "./part.tsx";
+import { colours } from "./shapes.tsx";
+import { Foot } from "./shoes.tsx";
 import { Sparkle } from "./sparkle.tsx";
 
 /**
@@ -20,8 +49,23 @@ import { Sparkle } from "./sparkle.tsx";
  * walk, breathe, wave and twirl. `walking` (0 standing, 1 walking) is set from outside, every frame, by the world.
  */
 
-const ARM_LEN = 0.52;
 const LEG_LEN = Y.hip - Y.ankle;
+
+/** Where the head's middle is, drawn at its size. */
+const HEAD_Y = Y.head - HEAD_DROP;
+
+/** What stands over each part and keeps the light off it, in the part's own coordinates. */
+const SHADE: { body: Shade[]; arm: (s: number) => Shade[]; leg: (s: number) => Shade[] } = {
+	body: [{ p: [0, Y.head, 0.02], r: HEAD_R * 0.86, k: 0.72 }],
+	arm: (s) => [
+		{ p: [-s * 0.42, Y.head - Y.shoulder, 0], r: HEAD_R * 0.8, k: 0.6 },
+		{ p: [-s * 0.38, -0.28, 0], r: 0.3, k: 0.55 },
+	],
+	leg: (s) => [
+		{ p: [-s * 0.13, 0.1, 0], r: 0.34, k: 0.75 },
+		{ p: [-s * 0.26, -0.45, 0], r: 0.13, k: 0.45 },
+	],
+};
 
 type Props = { look: Look; pose?: Pose; walking?: MutableRefObject<number> };
 
@@ -41,6 +85,9 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 	const gemC = colours(look, "gem").c1;
 	const top = look.slots.top?.item;
 	const dress = look.slots.dress?.item;
+	const bottom = look.slots.bottom?.item;
+	// Arms hang a little out from her sides, and further over a full skirt.
+	const rest = Math.max(0.14, Math.asin(Math.min(0.6, (skirtReach(d, dress, bottom) + 0.05 - d.shoulder - d.arm * 0.3) / 0.58)));
 	const outer = look.slots.outer?.item;
 	const sleeve = sleeveFor(top, dress, outer);
 	const sleeveC = sleeve
@@ -50,9 +97,10 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 				? colours(look, "dress")
 				: (topFixed(top) ?? colours(look, "top"))
 		: null;
-	const sleeveMap = sleeve?.c === "top" && sleeveC ? fabric(topPattern(top) ?? "plain", sleeveC.c1, sleeveC.c2, [2, 2]) : null;
 	const bag = look.slots.bag?.item;
 	const bagAt = bagPlace(bag);
+	// How far her clothes stand off her chest, for what's worn over them.
+	const out = outer ? 0.13 : top === "top-hoodie" || top === "top-sweater" ? 0.085 : 0.062;
 	const reduced = useMemo(() => prefersReducedMotion(), []);
 
 	const spin = useRef<Group>(null);
@@ -125,7 +173,7 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 			const g = a.current;
 			if (!g) return;
 			const s = i ? 1 : -1;
-			let z = s * 0.14;
+			let z = s * rest;
 			let x = 0;
 			if (!walk) {
 				if (p === "cheer") z = s * 2.6;
@@ -162,27 +210,28 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 	// Built once per look: a change of pose alone moves the arms in the frame loop, so it mustn't rebake her parts.
 	return useMemo(
 		() => (
-			<group>
+			<Hide value={fur ? "fur" : "skin"}>
 				<Sparkle burst={now} />
 				<group ref={spin}>
 					<group ref={body}>
-						<Part>
+						<Part shade={SHADE.body}>
 							<Torso d={d} skin={skin} />
-							{top && <Top item={top} d={d} w={colours(look, "top")} under={!!outer} />}
+							{top && <Top item={top} d={d} w={colours(look, "top")} under={!!outer && !isCape(outer)} tucked={tucksIn(top, bottom)} />}
 							{dress && <Dress item={dress} d={d} w={colours(look, "dress")} />}
-							{look.slots.bottom && <Hips item={look.slots.bottom.item} d={d} w={colours(look, "bottom")} />}
-							{outer && <Outer item={outer} d={d} w={colours(look, "outer")} />}
-							{look.slots.necklace && <Necklace item={look.slots.necklace.item} c1={colours(look, "necklace").c1} d={d} />}
-							{bag && bagAt === "back" && <Bag item={bag} c1={colours(look, "bag").c1} d={d} />}
+							{bottom && (
+								<Hips item={bottom} d={d} w={colours(look, "bottom")} covered={hidesWaist(top, bottom)} under={!!outer && !isCape(outer)} />
+							)}
+							{outer && <Outer item={outer} d={d} w={colours(look, "outer")} dress={dress} bottom={bottom} />}
+							{look.slots.necklace && <Necklace item={look.slots.necklace.item} c1={colours(look, "necklace").c1} d={d} out={out} />}
+							{bag && bagAt === "back" && <Bag item={bag} c1={colours(look, "bag").c1} d={d} out={out} />}
 							{bag && bagAt === "hip" && (
-								<>
-									<M c={colours(look, "bag").c1} p={[0, 1.3, 0]} r={[0, 0, 0.6]} s={[1, 1, d.depth + 0.06]}>
-										<torusGeometry args={[d.shoulder + 0.06, 0.015, 6, 28]} />
-									</M>
-									<group position={[d.hip + 0.1, Y.hip, 0.05]}>
-										<Bag item={bag} c1={colours(look, "bag").c1} d={d} />
-									</group>
-								</>
+								<HipBag
+									item={bag}
+									c1={colours(look, "bag").c1}
+									d={d}
+									out={out}
+									wide={Math.max(0, skirtReach(d, dress, bottom) - d.hip) * 0.35}
+								/>
 							)}
 							{gem?.animal && !animal && <Tail animal={gem.animal} fur={gemC} patch="#2b2b33" />}
 							{animal && <Tail animal={animal} fur={fur!} patch={patch} />}
@@ -191,22 +240,21 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 						{/* Arms hang from the shoulders: 0 is her right (the viewer's left), 1 her left. */}
 						{[-1, 1].map((s, i) => (
 							<group key={s} ref={arms[i]} position={[s * (d.shoulder + d.arm * 0.3), Y.shoulder - 0.03, 0]}>
-								<Part>
-									<Limb r={d.arm} len={ARM_LEN} c={skin} />
+								<Part shade={SHADE.arm(s)}>
+									<Limb r={d.arm} len={ARM_LEN} c={skin} arm />
 									<Hand r={d.arm} side={s} skin={skin} />
 									{sleeve && sleeveC && (
 										<Sleeve
 											len={sleeve.len}
-											armLen={ARM_LEN}
 											armR={d.arm}
 											c={sleeveC.c1}
-											map={sleeveMap}
-											{...(sleeve.puffy && { puffy: true })}
+											side={s}
+											worn={(sleeve.c === "outer" ? outer : sleeve.c === "dress" ? dress : top)!}
 										/>
 									)}
 									{bag && bagAt === "hand" && i === 1 && (
-										<group position={[0, -ARM_LEN - 0.05, 0]}>
-											<Bag item={bag} c1={colours(look, "bag").c1} d={d} />
+										<group position={[0, -ARM_LEN - 0.05, armBend(-ARM_LEN)]}>
+											<Bag item={bag} c1={colours(look, "bag").c1} d={d} out={out} />
 										</group>
 									)}
 								</Part>
@@ -216,106 +264,69 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 						{/* Legs hang from the hips, with whatever's on them. */}
 						{[-1, 1].map((s, i) => (
 							<group key={s} ref={legs[i]} position={[s * d.legX, Y.hip, 0]}>
-								<Part>
+								<Part shade={SHADE.leg(s)}>
 									<Limb r={d.leg} len={LEG_LEN} c={skin} />
 									{look.slots.socks && <Sock item={look.slots.socks.item} d={d} w={colours(look, "socks")} />}
 									<LegWear
 										{...(look.slots.bottom && { bottom: look.slots.bottom.item })}
 										{...(dress && { dress })}
 										d={d}
+										side={s}
 										w={colours(look, "bottom")}
 										dressW={colours(look, "dress")}
 									/>
-									<Foot {...(look.slots.shoes && { item: look.slots.shoes.item })} d={d} w={colours(look, "shoes")} skin={skin} />
+									<Foot
+										{...(look.slots.shoes && { item: look.slots.shoes.item })}
+										d={d}
+										w={colours(look, "shoes")}
+										skin={skin}
+										sock={look.slots.socks && colours(look, "socks").c1}
+									/>
 								</Part>
 							</group>
 						))}
 
-						<group ref={head} position={[0, Y.head, 0]}>
-							<Part>
+						<group ref={head} position={[0, HEAD_Y, 0]} scale={HEAD_SIZE}>
+							<Face look={look} />
+							<Part shade={HEAD_SHADE} press={hatPress(hat)}>
 								{animal ? (
 									<AnimalHead animal={animal} fur={fur!} patch={patch} />
 								) : (
-									<group scale={HEAD_SCALE[look.slots.face?.item ?? "face-oval"] ?? [1, 1, 1]}>
-										<Ball r={HEAD_R} c={skin} gloss={SKIN} />
-										{look.slots.nose?.item === "nose-button" && (
-											<Ball r={0.058} p={onFace(CX, NOSE_Y, 0.004)} c={darker(skin, 0.09)} s={[1.15, 0.9, 0.8]} gloss={FINISH.skin} />
-										)}
-										{[-1, 1].map((s) => (
-											<Ball key={s} r={0.1} p={[s * HEAD_R * 0.98, -0.05, 0]} c={skin} s={[0.5, 0.75, 0.45]} gloss={SKIN} />
-										))}
-									</group>
+									<Head face={look.slots.face?.item ?? "face-oval"} skin={skin} />
 								)}
-								<Face look={look} />
-								{hairItem && <Hair3D item={hairItem} c={hairC} />}
+								{hairItem && <Hair3D item={hairItem} c={hairC} face={look.slots.face?.item} />}
 								{!animal && gem?.animal && (
 									<Ears
 										animal={gem.animal}
 										fur={gem.animal === "panda" ? "#f4f1ea" : gemC}
 										patch={gem.animal === "panda" ? gemC : "#2b2b33"}
+										out={Math.max(1, HAIR_OUT[hairItem ?? ""] ?? 1)}
 									/>
 								)}
 								{!animal && look.slots.earrings && <Earrings item={look.slots.earrings.item} />}
 								{look.slots.glasses && <Glasses item={look.slots.glasses.item} c={colours(look, "glasses").c1} />}
-								{hat && <Hat item={hat} {...colours(look, "hat")} />}
+								{hat && <Hat item={hat} {...colours(look, "hat")} {...(hairItem && { hair: hairItem })} />}
 							</Part>
 							{swingHair.map((h, i) => (
 								<group
 									key={i}
+									userData={{ soft: true }}
 									position={h.at}
 									ref={(g) => {
 										swings.current[i] = g;
 									}}
 								>
-									<Part>{h.node}</Part>
+									<Part press={hatPress(hat, h.at)}>{h.node}</Part>
 								</group>
 							))}
 						</group>
 					</group>
 				</group>
-			</group>
+			</Hide>
 		),
 		[look.skin, worn],
 	);
 }
-
-/** An arm or a leg hanging from its joint: round at both ends, a little fuller above the elbow or knee and at the calf. */
-function Limb({ r, len, c }: { r: number; len: number; c: string }) {
-	const n = 14;
-	const profile: [number, number][] = Array.from({ length: n + 1 }, (_, i) => {
-		const t = i / n;
-		const y = -len * (1 - t);
-		// From the bottom up: round end, slim ankle, fuller calf, slim knee, full top.
-		const end = Math.min(1, Math.sqrt(Math.max(0, 1 - ((r - Math.min(r, len * t, len * (1 - t))) / r) ** 2)));
-		const shape = 0.9 + 0.1 * t - 0.07 * Math.cos(t * Math.PI * 4) * (1 - t * 0.6);
-		return [Math.max(0.001, r * end * Math.min(1, shape)), y];
-	});
-	return (
-		<M c={c} gloss={SKIN}>
-			<primitive object={lathe(profile, { seg: 16 })} attach="geometry" />
-		</M>
-	);
-}
-
-/** A mitten hand: a soft palm with the thumb forward and in, towards her. */
-function Hand({ r, side, skin }: { r: number; side: number; skin: string }) {
-	return (
-		<group position={[0, -ARM_LEN - 0.02, 0]}>
-			<Ball r={r * 1.22} c={skin} s={[0.9, 1.12, 0.78]} gloss={SKIN} />
-			<Ball r={r * 0.55} p={[-side * r * 0.62, r * 0.25, r * 0.55]} c={skin} s={[1, 1.25, 1]} gloss={SKIN} />
-		</group>
-	);
-}
-
-/**
- * One moving part of her (the body, an arm, a leg, the head), baked into a single mesh: she's dozens of small toon
- * shapes, and drawn one by one she'd cost as much as a whole town place. Patterned fabric and the face stay separate.
- */
-const Part = ({ children }: { children: ReactNode }) => (
-	<Static cast={false} twoSided>
-		{children}
-	</Static>
-);
 
 /** The pet from a look, on its own, so it can walk separately. */
 function PetModelBase({ look }: { look: Look }) {

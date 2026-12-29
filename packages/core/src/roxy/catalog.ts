@@ -40,6 +40,17 @@ export type Slot = (typeof SLOTS)[number];
 /** Every look has one of each of these. */
 export const REQUIRED_SLOTS = ["background", "body", "face", "eyes", "brows", "nose", "mouth"] as const satisfies readonly Slot[];
 
+/**
+ * Clothes she's never without: a top and a bottom (or a dress instead of both) and shoes. They can be swapped but not
+ * taken off, so the studio has no "None" for them. Each has what goes on when something has to: free, everyday things.
+ */
+export const ALWAYS_WORN = {
+	top: { item: "top-tee", c1: "f9" },
+	bottom: { item: "bottom-jeans", c1: "f9" },
+	dress: { item: "dress-simple", c1: "f7" },
+	shoes: { item: "shoes-sneakers", c1: "f1", c2: "f3" },
+} as const satisfies Partial<Record<Slot, { item: string; c1: string; c2?: string }>>;
+
 /** Pet accessories need a pet to wear them. */
 export const NEEDS: Partial<Record<Slot, Slot>> = { petwear: "pet" };
 

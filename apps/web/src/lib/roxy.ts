@@ -1,5 +1,6 @@
 import {
 	characterName,
+	dressed,
 	type HolidayId,
 	type Home,
 	ITEM,
@@ -95,7 +96,7 @@ function readDraft(childId: string): Draft | null {
 		if (!raw) return null;
 		const d = JSON.parse(raw) as Draft;
 		const look = normalizeLook(d.look);
-		return look ? { ...d, look } : null;
+		return look ? { ...d, look: dressed(look) } : null;
 	} catch {
 		return null;
 	}
@@ -111,7 +112,7 @@ function writeDraft(childId: string, d: Draft) {
 /** The look to show for a child: an unsaved change on this device if there is one, else the server's. */
 export function shownLook(childId: string, server: Studio): Look {
 	const local = readDraft(childId);
-	return local?.dirty ? local.look : server.current;
+	return local?.dirty ? local.look : dressed(server.current);
 }
 
 /** What this kid calls their character ("Roxy" until they pick a name), for titles and lines around the games. */
@@ -131,7 +132,7 @@ export function useRoxyDraft(childId: string, server: Studio) {
 	const qc = useQueryClient();
 	const [state, setState] = useState<Draft>(() => {
 		const local = readDraft(childId);
-		return local?.dirty ? local : { look: server.current, wornLookId: server.wornLookId, dirty: false };
+		return local?.dirty ? local : { look: dressed(server.current), wornLookId: server.wornLookId, dirty: false };
 	});
 	const [past, setPast] = useState<Look[]>([]);
 	const pastRef = useRef(past);

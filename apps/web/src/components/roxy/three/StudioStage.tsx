@@ -7,7 +7,7 @@ import { Reflector } from "three/addons/objects/Reflector.js";
 import { ToyMat } from "#/components/three/toy.tsx";
 import { Diagnostics } from "../world/diagnostics.tsx";
 import { Pace, useContextLoss, useWake } from "../world/pace.tsx";
-import { softwareGl } from "../world/stage.tsx";
+import { softwareGl } from "../world/software.ts";
 import { figureTexture } from "../world/texture.ts";
 import { PetModel, RoxyModel } from "./RoxyModel.tsx";
 
@@ -64,7 +64,7 @@ export function StudioStage({ look, label }: { look: Look; label: string }) {
 				<Aim />
 				{import.meta.env.DEV && <Diagnostics />}
 				<hemisphereLight args={["#fffaf0", "#d8b8c4", 1.75]} />
-				<directionalLight position={[3, 6, 5]} intensity={1.5} />
+				<directionalLight position={[3, 6, 5]} intensity={2} />
 				{/* A cool light from behind and above, catching her outline so she stands off the backdrop. */}
 				<directionalLight position={[-2.5, 4, -5]} intensity={0.9} color="#e6f0ff" />
 				<Backdrop look={look} />

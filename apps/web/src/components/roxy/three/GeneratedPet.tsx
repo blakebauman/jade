@@ -1,12 +1,23 @@
-import { FINISH, ToyMaterial } from "@jade/gloss";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { type ReactNode, Suspense, useEffect, useMemo, useRef } from "react";
-import { Box3, Color, type Group, type Mesh, type MeshStandardMaterial, type Object3D, Vector2, Vector3 } from "three";
+import {
+	Box3,
+	BufferAttribute,
+	type BufferGeometry,
+	Color,
+	type Group,
+	type Mesh,
+	type MeshStandardMaterial,
+	type Object3D,
+	Vector2,
+	Vector3,
+} from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { Fallback, MODELS, type ModelId, withMeshopt } from "../world/Model.tsx";
 import { useWake } from "../world/pace.tsx";
 import { Bowl } from "./bowl.tsx";
+import { RoxyMaterial, surfaceIndex } from "./surface.ts";
 
 /**
  * Generated pets. The model's coat comes out of Tripo white with grey markings, and the shader paints it from the
@@ -52,7 +63,7 @@ export const GENERATED_PETS: Partial<Record<string, GeneratedPetDef>> = {
 	"pet-cat": {
 		model: "pet-cat",
 		height: 0.7,
-		anchors: { neck: [0, 0.27, 0.21], neckR: 0.2, head: [0, 0.6, 0.12], bib: { z: 0.31, r: 0.2 } },
+		anchors: { neck: [0, 0.27, 0.21], neckR: 0.2, head: [0, 0.575, 0.25], bib: { z: 0.31, r: 0.2 } },
 	},
 	"pet-dog": {
 		model: "pet-dog",
@@ -121,8 +132,30 @@ const TINT = /* glsl */ `
 	float pink = step( 0.06, s.r - s.g ) * step( s.g - 0.01, s.b ) * smoothstep( 0.06, 0.12, sat );
 	float keep = max( max( smoothstep( uKeep.x, uKeep.y, sat ), pink ), 1.0 - smoothstep( uDark.x, uDark.y, l ) );
 	diffuseColor.rgb *= mix( fur, lin, keep );
+	// Near-black is an eye, wet and bright.
+	petEye = 1.0 - smoothstep( uDark.x * 0.8, uDark.y, l );
+	fine = mix( fine, vec4( 0.5 ), max( petEye, keep * 0.7 ) );
+	slope *= 1.0 - max( petEye, keep * 0.7 );
 #endif
 `;
+
+/** How many tiles of fur go across a unit of the model, which is about one unit tall. */
+const SURFACE_PER_UNIT = 2.6;
+
+/** The model's own shape with what `RoxyMaterial` reads beside it: which surface, and no shade of its own. */
+function dressed(g: BufferGeometry, wet: boolean) {
+	if (g.attributes.surf) return g;
+	const n = g.attributes.position!.count;
+	const surf = new Float32Array(n * 2);
+	for (let i = 0; i < n; i++) {
+		surf[i * 2] = surfaceIndex(wet ? "rubber" : "fur");
+		surf[i * 2 + 1] = 1;
+	}
+	g.setAttribute("surf", new BufferAttribute(surf, 2));
+	g.setAttribute("weave", new BufferAttribute(new Float32Array(n * 2), 2));
+	g.setAttribute("color", new BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+	return g;
+}
 
 function tinted(source: MeshStandardMaterial, def: GeneratedPetDef) {
 	const split = def.split ?? SPLIT;
@@ -134,9 +167,18 @@ function tinted(source: MeshStandardMaterial, def: GeneratedPetDef) {
 		uDark: { value: new Vector2(...(def.dark ?? DARK)) },
 		uMarksL: { value: def.marksL ?? split[0] - 0.08 },
 	};
-	const material = new ToyMaterial({ map: source.map, gloss: def.wet ? FINISH.vinyl : FINISH.satin }).patch("tinted-pet", (shader) => {
-		Object.assign(shader.uniforms, uniforms);
-		shader.fragmentShader = `uniform vec3 uCoat;\nuniform vec3 uMarks;\nuniform vec2 uSplit;\nuniform vec2 uKeep;\nuniform vec2 uDark;\nuniform float uMarksL;\n${shader.fragmentShader.replace("#include <map_fragment>", TINT)}`;
+	const material = new RoxyMaterial({
+		map: source.map,
+		allRound: SURFACE_PER_UNIT,
+		patch: {
+			key: "tinted-pet",
+			apply: (shader) => {
+				Object.assign(shader.uniforms, uniforms);
+				shader.fragmentShader = `uniform vec3 uCoat;\nuniform vec3 uMarks;\nuniform vec2 uSplit;\nuniform vec2 uKeep;\nuniform vec2 uDark;\nuniform float uMarksL;\nfloat petEye = 0.0;\n${shader.fragmentShader
+					.replace("#include <map_fragment>", TINT)
+					.replace("float metalnessFactor", "roughnessFactor = mix( roughnessFactor, 0.08, petEye );\nfloat metalnessFactor")}`;
+			},
+		},
 	});
 	return { material, uniforms };
 }
@@ -154,6 +196,8 @@ function Loaded({ def, c1, c2, wear }: { def: GeneratedPetDef; c1: string; c2: s
 			if (!mesh.isMesh) return;
 			tint ??= tinted(mesh.material as MeshStandardMaterial, def);
 			mesh.material = tint.material;
+			mesh.geometry = dressed(mesh.geometry, !!def.wet);
+			mesh.receiveShadow = true;
 		});
 		const box = new Box3().setFromObject(object);
 		const scale = def.height / (box.max.y - box.min.y);

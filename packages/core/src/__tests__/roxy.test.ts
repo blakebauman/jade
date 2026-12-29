@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "../math/rng.ts";
 import {
+	ALWAYS_WORN,
 	activeHolidays,
 	canonicalLook,
+	canTakeOff,
 	characterName,
+	dressed,
 	easter,
 	fingerprint,
 	HOLIDAYS,
@@ -184,6 +187,48 @@ describe("starter choices", () => {
 			expect(new Set(choices.map((l) => l.slots.hair?.item)).size).toBe(4);
 			for (const l of choices) expect(normalizeLook(l)).toEqual(l);
 		}
+	});
+});
+
+describe("clothes she's never without", () => {
+	const { dress: _, ...slots } = starterLook("clothes").slots;
+	const look = normalizeLook({
+		...starterLook("clothes"),
+		slots: { ...slots, top: ALWAYS_WORN.top, bottom: ALWAYS_WORN.bottom, shoes: ALWAYS_WORN.shoes },
+	})!;
+	const inDress = wear(look, "dress", { item: "dress-sun" });
+
+	it("can't be taken off, though the rest can", () => {
+		for (const slot of ["top", "bottom", "dress", "shoes"] as const) expect(canTakeOff(slot), slot).toBe(false);
+		for (const slot of REQUIRED_SLOTS) expect(canTakeOff(slot), slot).toBe(false);
+		for (const slot of ["hair", "hat", "outer", "socks", "pet", "gem", "form"] as const) expect(canTakeOff(slot), slot).toBe(true);
+	});
+
+	it("give way to plain ones when something has to go on", () => {
+		for (const slot of ["top", "bottom", "shoes"] as const) expect(wear(look, slot, null).slots[slot]).toEqual(ALWAYS_WORN[slot]);
+		expect(inDress.slots.top).toBeUndefined();
+		expect(inDress.slots.bottom).toBeUndefined();
+		// Separates over a dress: the other half comes with them.
+		const top = wear(inDress, "top", { item: "top-stripes" });
+		expect(top.slots.dress).toBeUndefined();
+		expect(top.slots.bottom).toEqual(ALWAYS_WORN.bottom);
+		expect(wear(inDress, "bottom", { item: "bottom-shorts" }).slots.top).toEqual(ALWAYS_WORN.top);
+	});
+
+	it("are put on a look saved without them, and leave a dressed one as it is", () => {
+		const { top: _t, bottom: _b, shoes: _s, ...rest } = look.slots;
+		const bare: Look = { ...look, slots: rest };
+		expect(dressed(bare).slots).toMatchObject({ top: ALWAYS_WORN.top, bottom: ALWAYS_WORN.bottom, shoes: ALWAYS_WORN.shoes });
+		expect(dressed(look)).toBe(look);
+		expect(dressed(inDress)).toBe(inDress);
+	});
+
+	it("are free, everyday things in colours they come in", () => {
+		for (const [slot, worn] of Object.entries(ALWAYS_WORN)) {
+			const item = ITEM.get(worn.item)!;
+			expect([item.slot, item.cost ?? 0, item.holiday]).toEqual([slot, 0, undefined]);
+		}
+		expect(normalizeLook(dressed(look))).toEqual(look);
 	});
 });
 
