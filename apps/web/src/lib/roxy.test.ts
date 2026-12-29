@@ -1,6 +1,6 @@
 import { type Look, starterHome, starterLook, wear } from "@jade/core/roxy";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushFinds, pendingFinds, recordFind, type Studio, useHomeDraft, useRoxyDraft } from "./roxy.ts";
@@ -54,7 +54,10 @@ beforeEach(() => {
 	online = true;
 	Object.defineProperty(navigator, "onLine", { configurable: true, get: () => online });
 });
-afterEach(() => {
+afterEach(async () => {
+	// Leaving sends what's unsaved, so let that go before the stand-in server does.
+	cleanup();
+	await new Promise((r) => setTimeout(r, 0));
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
@@ -110,6 +113,98 @@ describe("look autosave", () => {
 		});
 		expect(result.current.look.slots.hat?.item).toBe("hat-cap");
 		expect(result.current.look.slots.glasses?.item).toBe("glasses-round");
+	});
+});
+
+describe("saving a look to the gallery", () => {
+	const capped = wear(starter, "hat", { item: "hat-cap" });
+	const tick = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
+
+	/** A server that keeps what it's told, in the order it's told, and holds each answer until it's let go. */
+	function slowServer(saveStatus = 201) {
+		const at = { look: starter as Look, wornLookId: null as string | null };
+		const sent: string[] = [];
+		const held: (() => void)[] = [];
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+			const method = init?.method ?? "GET";
+			const body = JSON.parse(String(init?.body));
+			sent.push(method);
+			await new Promise<void>((r) => held.push(r));
+			if (method === "POST" && saveStatus !== 201) return json({ error: "taken", mine: true }, saveStatus);
+			at.look = body.look;
+			at.wornLookId = method === "POST" ? "look-1" : body.wornLookId;
+			return method === "POST" ? json({ id: "look-1", name: body.name, look: at.look }, 201) : json({ ok: true, ...at });
+		});
+		const letGo = (i: number) => {
+			held[i]?.();
+			return tick();
+		};
+		return { at, sent, letGo };
+	}
+	function studioWearing(look: Look) {
+		const { result } = renderHook(() => useRoxyDraft(CHILD, studio()), { wrapper: wrapper() });
+		act(() => result.current.set(look));
+		return result;
+	}
+
+	it("keeps it on the stage when an autosave comes due meanwhile", async () => {
+		const server = slowServer();
+		const draft = studioWearing(capped);
+		const saved = draft.current.save("Comet");
+		goOnline();
+		await tick();
+		expect(server.sent).toEqual(["POST"]);
+		await server.letGo(0);
+		await expect(saved).resolves.toMatchObject({ id: "look-1" });
+		expect(server.sent).toEqual(["POST"]);
+		expect(server.at.wornLookId).toBe("look-1");
+		expect(draft.current.wornLookId).toBe("look-1");
+	});
+
+	it("waits for an autosave that's already on its way", async () => {
+		const server = slowServer();
+		const draft = studioWearing(capped);
+		goOnline();
+		await tick();
+		const saved = draft.current.save("Comet");
+		await tick();
+		expect(server.sent).toEqual(["PUT"]);
+		await server.letGo(0);
+		await server.letGo(1);
+		await saved;
+		expect(server.sent).toEqual(["PUT", "POST"]);
+		expect(server.at.wornLookId).toBe("look-1");
+		expect(draft.current.wornLookId).toBe("look-1");
+	});
+
+	it("keeps a change made meanwhile, and sends it next", async () => {
+		const server = slowServer();
+		const draft = studioWearing(capped);
+		const saved = draft.current.save("Comet");
+		await tick();
+		const changed = wear(capped, "glasses", { item: "glasses-round" });
+		act(() => draft.current.set(changed));
+		goOnline();
+		await server.letGo(0);
+		await saved;
+		await server.letGo(1);
+		expect(server.sent).toEqual(["POST", "PUT"]);
+		expect(server.at).toEqual({ look: changed, wornLookId: null });
+		expect(draft.current.look).toEqual(changed);
+	});
+
+	it("still autosaves after a save the server refused", async () => {
+		const server = slowServer(409);
+		const draft = studioWearing(capped);
+		const saved = draft.current.save("Comet");
+		const refused = expect(saved).rejects.toMatchObject({ message: "taken", data: { mine: true } });
+		goOnline();
+		await tick();
+		await server.letGo(0);
+		await refused;
+		await server.letGo(1);
+		expect(server.sent).toEqual(["POST", "PUT"]);
+		expect(server.at.look).toEqual(capped);
 	});
 });
 

@@ -127,6 +127,9 @@ const AUTOSAVE_MS = 1200;
 /**
  * The look on the stage while the studio is open. Every change is kept on this device straight away and sent to the
  * server shortly after; with no connection it waits and goes when the device is back online.
+ *
+ * An autosave says no saved look is being worn, so one that reached the server after "Save look" would undo that part
+ * of it. They go one at a time, each sending the look as it is when its turn comes.
  */
 export function useRoxyDraft(childId: string, server: Studio) {
 	const qc = useQueryClient();
@@ -141,29 +144,53 @@ export function useRoxyDraft(childId: string, server: Studio) {
 	const latest = useRef(state);
 	latest.current = state;
 
-	const flush = useCallback(async () => {
+	const sending = useRef<Promise<unknown>>(Promise.resolve());
+	const inTurn = useCallback(<T>(send: () => Promise<T>): Promise<T> => {
+		const sent = sending.current.then(send);
+		sending.current = sent.catch(() => {});
+		return sent;
+	}, []);
+
+	/** The server has `sent`, and this is what it kept. A change made since then stays, and goes next. */
+	const settle = useCallback(
+		(sent: Draft, look: Look, wornLookId: string | null) => {
+			if (latest.current !== sent) return;
+			latest.current = { look, wornLookId, dirty: false };
+			setState(latest.current);
+			writeDraft(childId, latest.current);
+		},
+		[childId],
+	);
+
+	const autosave = useCallback(async () => {
 		const d = latest.current;
 		if (!d.dirty || !navigator.onLine) return;
 		try {
 			// The server may take things off (a holiday a parent turned off); the stage shows what it kept.
 			const saved = await roxyApi.current(childId, d.look, d.wornLookId);
 			qc.setQueryData(roxyQuery(childId).queryKey, (old) => old && { ...old, current: saved.look, wornLookId: saved.wornLookId });
-			if (latest.current === d) {
-				const clean = { look: saved.look, wornLookId: saved.wornLookId, dirty: false };
-				setState(clean);
-				writeDraft(childId, clean);
-			}
+			settle(d, saved.look, saved.wornLookId);
 		} catch (err) {
 			// Offline or a server hiccup: kept locally as dirty, and the next change or reconnect tries again.
 			if (!permanent(err)) return;
 			// Refused (say, something here is locked): sending it again never helps, so take the server's copy instead.
 			const server = await serverCopy(qc, childId);
-			if (latest.current !== d) return;
-			const clean = server ? { look: server.current, wornLookId: server.wornLookId, dirty: false } : { ...d, dirty: false };
-			setState(clean);
-			writeDraft(childId, clean);
+			settle(d, server?.current ?? d.look, server ? server.wornLookId : d.wornLookId);
 		}
-	}, [childId, qc]);
+	}, [childId, qc, settle]);
+	const flush = useCallback(() => inTurn(autosave), [inTurn, autosave]);
+
+	/** Save the look on the stage to the gallery, which also puts it on. Throws what the server said if it can't. */
+	const save = useCallback(
+		(name: string) =>
+			inTurn(async () => {
+				const d = latest.current;
+				const saved = await roxyApi.save(childId, name, d.look);
+				settle(d, saved.look, saved.id);
+				return saved;
+			}),
+		[childId, inTurn, settle],
+	);
 
 	useEffect(() => {
 		writeDraft(childId, state);
@@ -202,17 +229,7 @@ export function useRoxyDraft(childId: string, server: Studio) {
 		setState({ look: prev, wornLookId: null, dirty: true });
 	}, []);
 
-	/** After a save or "wear" the server already has this look. */
-	const settle = useCallback(
-		(look: Look, wornLookId: string | null) => {
-			const clean = { look, wornLookId, dirty: false };
-			setState(clean);
-			writeDraft(childId, clean);
-		},
-		[childId],
-	);
-
-	return { look: state.look, wornLookId: state.wornLookId, set, undo, canUndo: past.length > 0, settle };
+	return { look: state.look, wornLookId: state.wornLookId, set, undo, canUndo: past.length > 0, save };
 }
 
 /** Friendly names to pick from when saving, so naming a look never needs the keyboard. */
