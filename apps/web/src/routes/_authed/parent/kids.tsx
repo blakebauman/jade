@@ -323,7 +323,7 @@ function KidEditor({ child, onRemove }: { child: Child; onRemove: () => void }) 
 				<MathLevels child={child} />
 			</Group>
 
-			<div className="xl:col-span-2">
+			<div id={`play-${child.id}`} className="scroll-mt-5 xl:col-span-2">
 				<LearnAndPlay child={child} />
 			</div>
 

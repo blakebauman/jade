@@ -52,7 +52,7 @@ test("signing out and back in on the same tab asks for the PIN again", async ({ 
 	await page.goto("/parent/settings");
 	await enterPin(page);
 	await page.getByRole("button", { name: "Sign out" }).click();
-	await expect(page.getByRole("heading", { name: "A game center of their own." })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "A world to play in. Room to grow." })).toBeVisible();
 	await page.request.post("/api/auth/sign-in/email", { headers: h, data: { email, password: PASSWORD } });
 	await page.goto("/parent/settings");
 	await expect(gate(page)).toBeVisible();
@@ -123,7 +123,7 @@ test("the gate can sign out, so a family is never stuck on it", async ({ page })
 	await page.goto("/parent");
 	await expect(gate(page)).toBeVisible();
 	await page.getByRole("button", { name: "Sign out" }).click();
-	await expect(page.getByRole("heading", { name: "A game center of their own." })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "A world to play in. Room to grow." })).toBeVisible();
 });
 
 test("a new PIN has to be typed twice", async ({ page }) => {

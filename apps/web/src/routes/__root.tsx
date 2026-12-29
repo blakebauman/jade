@@ -25,6 +25,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	errorComponent: ({ error, reset }) =>
 		isLoadError(error) ? (
 			<NotLoaded error={error} />
+		) : error instanceof DOMException && error.name === "TimeoutError" ? (
+			<main className="grid min-h-dvh place-items-center p-safe-6 text-center">
+				<div className="max-w-md space-y-5">
+					<h1 className="text-3xl font-semibold">This is taking too long</h1>
+					<p className="text-page-muted">Check your connection and try again.</p>
+					<div className="flex flex-wrap justify-center gap-3">
+						<button type="button" className="key" data-variant="go" onClick={() => window.location.reload()}>
+							Try again
+						</button>
+						{import.meta.env.DEV && (
+							<a href="/?preview=true" className="key">
+								View homepage
+							</a>
+						)}
+					</div>
+				</div>
+			</main>
 		) : (
 			<main className="grid min-h-dvh place-items-center p-safe-6 text-center">
 				<div className="max-w-md space-y-5">

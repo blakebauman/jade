@@ -1,13 +1,13 @@
 import { PACKS } from "@jade/core/packs";
 import { KidTile } from "@jade/ui/components/kid-tile";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Archive, Check, ChevronDown, ChevronRight, Plus, RotateCcw } from "lucide-react";
+import { Archive, BookOpen, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Gamepad2, Plus, RotateCcw, UserPlus } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { Problem } from "#/components/Problem.tsx";
 import { WordRack } from "#/components/WordRack.tsx";
 import { api, type Child, failure, type ListSummary, newestFirst, type Pack, type WordList } from "#/lib/api.ts";
-import { childrenQuery, listsQuery, packsQuery } from "#/lib/queries.ts";
+import { childrenQuery, listsQuery, packsQuery, progressQuery } from "#/lib/queries.ts";
 import { warmList } from "#/lib/warm.ts";
 
 export const Route = createFileRoute("/_authed/parent/")({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authed/parent/")({
 			context.queryClient.ensureQueryData(packsQuery),
 			context.queryClient.ensureQueryData(childrenQuery),
 		]),
-	component: Lists,
+	component: FamilyOverview,
 });
 
 const gradeLabel = (g: number | null) => (g === null ? null : g === 0 ? "K" : `Grade ${g}`);
@@ -55,7 +55,7 @@ function byKidGrades(packs: Pack[], grades: number[]) {
 	return [...packs].sort((a, b) => distance(a) - distance(b) || a.grade - b.grade);
 }
 
-function Lists() {
+function FamilyOverview() {
 	const search = Route.useSearch();
 	const { data: lists } = useSuspenseQuery(listsQuery);
 	const { data: packs } = useSuspenseQuery(packsQuery);
@@ -105,7 +105,6 @@ function Lists() {
 		},
 	});
 
-	const firstRun = kids.length === 0 || lists.length === 0;
 	const kidGrades = kids.flatMap((k) => (k.grade === null ? [] : [k.grade]));
 	const savedLine =
 		justSaved &&
@@ -114,186 +113,214 @@ function Lists() {
 			: `${justSaved.name} is saved. Add a child on the Kids page to practice it.`);
 
 	return (
-		<div className="space-y-12">
-			<section className="space-y-5" aria-labelledby="this-week">
-				<div className="flex flex-wrap items-end justify-between gap-4">
-					<h1 id="this-week" className="text-4xl font-semibold">
-						This week
-					</h1>
-					<Link to="/parent/lists/$listId" params={{ listId: "new" }} className="key" data-variant="go">
-						<Plus className="size-5" aria-hidden /> New list
+		<div className="family-home">
+			<section className="family-banner">
+				<h1>Family overview</h1>
+				<p>
+					{kids.length === 0
+						? "Add a child to set up their own games, spelling and math practice."
+						: current.length === 0
+							? "Start a spelling list with a photo, paste in words or choose a grade pack."
+							: `${kids.length} ${kids.length === 1 ? "child" : "children"} · ${current.length} active spelling ${current.length === 1 ? "list" : "lists"}`}
+				</p>
+				<div className="flex flex-wrap gap-3">
+					{!kids.length && (
+						<Link to="/parent/kids">
+							<UserPlus size={20} aria-hidden />
+							Add a child
+						</Link>
+					)}
+					<Link to="/parent/lists/$listId" params={{ listId: "new" }}>
+						<Plus size={20} aria-hidden />
+						New list
 					</Link>
 				</div>
-
-				{firstRun && (
-					<ol className="patch grid gap-4 p-5 sm:grid-cols-2" aria-label="Getting started">
-						<FirstRunStep n={1} done={kids.length > 0} title="Add your kids">
-							{kids.length > 0 ? (
-								`${names(kids.map((k) => k.name))} ${kids.length === 1 ? "is" : "are"} ready.`
-							) : (
-								<Link to="/parent/kids" className="underline underline-offset-4 hover:text-page-ink">
-									Each child gets their own tile, voice, math topics and play settings.
-								</Link>
-							)}
-						</FirstRunStep>
-						<FirstRunStep n={2} done={lists.length > 0} title="Add this week’s list">
-							<Link to="/parent/lists/$listId" params={{ listId: "new" }} className="underline underline-offset-4 hover:text-page-ink">
-								Snap a photo of the school sheet or paste it
-							</Link>
-							, or start from a grade pack below.
-						</FirstRunStep>
-					</ol>
-				)}
-
-				{/* Always mounted, so each change of text is announced. */}
-				<div role="status" className="space-y-3 empty:mb-0">
-					{savedLine && <p className="text-lg">{savedLine}</p>}
-					{status && <p>{status}</p>}
-				</div>
-				{justSaved && replaced.length > 0 && !archive.isSuccess && (
-					<div className="patch flex flex-wrap items-center justify-between gap-4 p-4">
-						<p className="min-w-0 flex-1">
-							Done with {names(replaced.map((l) => `“${l.name}”`))}? Past lists leave the kids’ Spelling screen; missed words still come
-							back in Review.
-						</p>
-						<button
-							type="button"
-							className="key"
-							data-variant="felt"
-							disabled={archive.isPending}
-							onClick={() => archive.mutate({ ids: replaced.map((l) => l.id), archived: true })}
-						>
-							<Archive className="size-4" aria-hidden /> Move {replaced.length === 1 ? "it" : "them"} to past lists
-						</button>
-					</div>
-				)}
-				{archive.isError && <Problem>{failure(archive.error, "move that list")}</Problem>}
-
-				{current.length > 0 ? (
-					<ul className="grid gap-3 md:grid-cols-2">
-						{current.map((l) => (
-							<li key={l.id} className={`patch flex flex-col ${l.id === saved ? "ring-2 ring-page-ink/70" : ""}`}>
-								<Link
-									to="/parent/lists/$listId"
-									params={{ listId: l.id }}
-									className="group flex flex-1 items-center gap-4 rounded-[1.25rem] p-5 hover:brightness-110"
-									aria-label={`Edit ${l.name}, ${l.wordCount} words`}
-								>
-									<span className="min-w-0 flex-1 space-y-3">
-										<span className="flex flex-wrap items-baseline justify-between gap-x-3">
-											<span className="font-display text-xl font-medium break-words">{l.name}</span>
-											<span className="text-sm text-page-muted tabular-nums">
-												{l.wordCount} {l.wordCount === 1 ? "word" : "words"}
-												{gradeLabel(l.grade) ? ` · ${gradeLabel(l.grade)}` : ""}
-											</span>
-										</span>
-										<span className="flex flex-wrap gap-x-3 gap-y-2" aria-hidden>
-											{l.preview.map((w) => (
-												<WordRack key={w} word={w} max={20} min={12} />
-											))}
-											{l.wordCount > l.preview.length && <span className="self-end text-sm text-page-muted">…</span>}
-										</span>
-									</span>
-									<ChevronRight className="size-5 shrink-0 text-page-muted group-hover:text-page-ink" aria-hidden />
-								</Link>
-								<div className="flex flex-wrap items-end justify-between gap-3 border-t border-page-line/50 px-5 py-3">
-									{kids.length > 0 && kidsFor(l, kids).length === 0 ? (
-										<span className="text-sm text-page-muted">Not given to anyone yet: open it to choose who it’s for</span>
-									) : kids.length > 0 ? (
-										<ul className="min-w-0 space-y-1.5 text-sm" aria-label={`Who ${l.name} is for`}>
-											{kidsFor(l, kids).map((k) => (
-												<li key={k.id} className="flex items-center gap-2">
-													<KidTile name={k.name} avatar={k.avatar} size={40} />
-													<span>
-														<span className="font-medium">{k.name}</span> <span className="text-page-muted">{kidProgress(l, k)}</span>
-													</span>
-												</li>
-											))}
-										</ul>
-									) : (
-										<span className="text-sm text-page-muted">For the first kid you add</span>
-									)}
-									<button
-										type="button"
-										className="key !min-h-11 text-sm"
-										data-variant="felt"
-										disabled={archive.isPending}
-										onClick={() => archive.mutate({ ids: [l.id], archived: true })}
-										aria-label={`Move ${l.name} to past lists`}
-									>
-										<Archive className="size-4" aria-hidden /> Done with it
-									</button>
-								</div>
-							</li>
-						))}
-					</ul>
-				) : (
-					lists.length > 0 && (
-						<p className="max-w-prose text-page-muted">Nothing this week yet. Add a new list, or bring one back from past lists below.</p>
-					)
-				)}
 			</section>
-
-			{past.length > 0 && (
-				<section className="space-y-4">
-					<h2 className="text-2xl font-semibold">
-						<button
-							type="button"
-							className="key text-lg"
-							data-variant="felt"
-							aria-expanded={showPast}
-							aria-controls={ids.past}
-							onClick={() => setShowPast((v) => !v)}
-						>
-							Past lists ({past.length}) <ChevronDown className={`size-5 ${showPast ? "rotate-180" : ""}`} aria-hidden />
-						</button>
-					</h2>
-					{showPast && (
-						<ul id={ids.past} className="divide-y divide-page-line/60">
-							{past.map((l) => (
-								<li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-									<Link to="/parent/lists/$listId" params={{ listId: l.id }} className="min-w-0 underline-offset-4 hover:underline">
-										<span className="font-display text-lg font-medium">{l.name}</span>{" "}
-										<span className="text-sm text-page-muted tabular-nums">{l.wordCount} words</span>
-									</Link>
-									<button
-										type="button"
-										className="key !min-h-11 text-sm"
-										data-variant="felt"
-										disabled={archive.isPending}
-										onClick={() => archive.mutate({ ids: [l.id], archived: false })}
-										aria-label={`Bring ${l.name} back to This week`}
-									>
-										<RotateCcw className="size-4" aria-hidden /> Use again
-									</button>
-								</li>
+			<div className="family-columns">
+				<section aria-labelledby="family-title">
+					<h2 id="family-title">Your family</h2>
+					{kids.length ? (
+						<ul className="family-panel">
+							{kids.map((kid) => (
+								<ChildSummary key={kid.id} kid={kid} />
 							))}
 						</ul>
+					) : (
+						<div className="family-panel p-5">
+							<h3 className="font-display text-xl font-medium">Your first child profile</h3>
+							<p className="my-3 text-sm leading-relaxed text-page-muted">
+								Each child gets a profile sticker, their own practice history and play limits. They won’t need an email or password.
+							</p>
+							<Link to="/parent/kids" className="family-link">
+								Set up a profile <ChevronRight size={18} aria-hidden />
+							</Link>
+						</div>
 					)}
 				</section>
-			)}
+				<div className="min-w-0 space-y-5">
+					<section className="space-y-4" aria-labelledby="this-week">
+						<h2 id="this-week" className="scroll-mt-6">
+							This week
+						</h2>
+						{/* Always mounted, so each change of text is announced. */}
+						<div role="status" className="space-y-3 empty:mb-0">
+							{savedLine && <p className="text-lg">{savedLine}</p>}
+							{status && <p>{status}</p>}
+						</div>
+						{justSaved && replaced.length > 0 && !archive.isSuccess && (
+							<div className="patch flex flex-wrap items-center justify-between gap-4 p-4">
+								<p className="min-w-0 flex-1">
+									Done with {names(replaced.map((l) => `“${l.name}”`))}? Past lists leave the kids’ Spelling screen; missed words still come
+									back in Review.
+								</p>
+								<button
+									type="button"
+									className="key"
+									data-variant="felt"
+									disabled={archive.isPending}
+									onClick={() => archive.mutate({ ids: replaced.map((l) => l.id), archived: true })}
+								>
+									<Archive className="size-4" aria-hidden /> Move {replaced.length === 1 ? "it" : "them"} to past lists
+								</button>
+							</div>
+						)}
+						{archive.isError && <Problem>{failure(archive.error, "move that list")}</Problem>}
 
-			<section className="space-y-5">
+						{current.length > 0 ? (
+							<ul className="grid gap-4">
+								{current.map((l) => (
+									<li key={l.id} className={`family-panel flex flex-col ${l.id === saved ? "ring-2 ring-page-ink/70" : ""}`}>
+										<Link
+											to="/parent/lists/$listId"
+											params={{ listId: l.id }}
+											className="group flex flex-1 items-center gap-4 rounded-[1.25rem] p-5 hover:brightness-110"
+											aria-label={`Edit ${l.name}, ${l.wordCount} words`}
+										>
+											<span className="min-w-0 flex-1 space-y-3">
+												<span className="flex flex-wrap items-baseline justify-between gap-x-3">
+													<span className="font-display text-xl font-medium break-words">{l.name}</span>
+													<span className="text-sm text-page-muted tabular-nums">
+														{l.wordCount} {l.wordCount === 1 ? "word" : "words"}
+														{gradeLabel(l.grade) ? ` · ${gradeLabel(l.grade)}` : ""}
+													</span>
+												</span>
+												<span className="flex flex-wrap gap-x-3 gap-y-2" aria-hidden>
+													{l.preview.map((w) => (
+														<WordRack key={w} word={w} max={20} min={12} />
+													))}
+													{l.wordCount > l.preview.length && <span className="self-end text-sm text-page-muted">…</span>}
+												</span>
+											</span>
+											<ChevronRight className="size-5 shrink-0 text-page-muted group-hover:text-page-ink" aria-hidden />
+										</Link>
+										<div className="flex flex-wrap items-end justify-between gap-3 border-t border-page-line/50 px-5 py-3">
+											{kids.length > 0 && kidsFor(l, kids).length === 0 ? (
+												<span className="text-sm text-page-muted">Not given to anyone yet: open it to choose who it’s for</span>
+											) : kids.length > 0 ? (
+												<ul className="min-w-0 space-y-1.5 text-sm" aria-label={`Who ${l.name} is for`}>
+													{kidsFor(l, kids).map((k) => (
+														<li key={k.id} className="flex items-center gap-2">
+															<KidTile name={k.name} avatar={k.avatar} frame={k.frame} size={40} />
+															<span>
+																<span className="font-medium">{k.name}</span> <span className="text-page-muted">{kidProgress(l, k)}</span>
+															</span>
+														</li>
+													))}
+												</ul>
+											) : (
+												<span className="text-sm text-page-muted">For the first kid you add</span>
+											)}
+											<button
+												type="button"
+												className="key !min-h-11 text-sm"
+												data-variant="felt"
+												disabled={archive.isPending}
+												onClick={() => archive.mutate({ ids: [l.id], archived: true })}
+												aria-label={`Move ${l.name} to past lists`}
+											>
+												<Archive className="size-4" aria-hidden /> Done with it
+											</button>
+										</div>
+									</li>
+								))}
+							</ul>
+						) : (
+							<div className="family-panel flex items-start gap-4 p-5">
+								<BookOpen size={26} className="mt-1 shrink-0" aria-hidden />
+								<div>
+									<h3 className="font-display text-xl font-medium">No active spelling lists</h3>
+									<p className="mt-2 text-sm leading-relaxed text-page-muted">
+										Use a photo of the school sheet, paste words or choose a grade pack below.
+										{past.length > 0 && " You can also bring back a past list."}
+									</p>
+									<Link to="/parent/lists/$listId" params={{ listId: "new" }} className="family-link mt-2">
+										Create a spelling list <ChevronRight size={18} aria-hidden />
+									</Link>
+								</div>
+							</div>
+						)}
+					</section>
+
+					{past.length > 0 && (
+						<section className="space-y-4">
+							<h2 className="text-2xl font-semibold">
+								<button
+									type="button"
+									className="family-toggle"
+									data-variant="felt"
+									aria-expanded={showPast}
+									aria-controls={ids.past}
+									onClick={() => setShowPast((v) => !v)}
+								>
+									Past lists ({past.length}) <ChevronDown className={`size-5 ${showPast ? "rotate-180" : ""}`} aria-hidden />
+								</button>
+							</h2>
+							{showPast && (
+								<ul id={ids.past} className="divide-y divide-page-line/60">
+									{past.map((l) => (
+										<li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+											<Link to="/parent/lists/$listId" params={{ listId: l.id }} className="min-w-0 underline-offset-4 hover:underline">
+												<span className="font-display text-lg font-medium">{l.name}</span>{" "}
+												<span className="text-sm text-page-muted tabular-nums">{l.wordCount} words</span>
+											</Link>
+											<button
+												type="button"
+												className="key !min-h-11 text-sm"
+												data-variant="felt"
+												disabled={archive.isPending}
+												onClick={() => archive.mutate({ ids: [l.id], archived: false })}
+												aria-label={`Bring ${l.name} back to This week`}
+											>
+												<RotateCcw className="size-4" aria-hidden /> Use again
+											</button>
+										</li>
+									))}
+								</ul>
+							)}
+						</section>
+					)}
+				</div>
+			</div>
+			<section className="pack-library">
 				<h2 className="text-2xl font-semibold">
 					<button
 						type="button"
-						className="key text-lg"
+						className="family-toggle"
 						data-variant="felt"
 						aria-expanded={showPacks}
 						aria-controls={ids.packs}
 						onClick={() => setShowPacks((v) => !v)}
 					>
-						Start from a grade pack <ChevronDown className={`size-5 ${showPacks ? "rotate-180" : ""}`} aria-hidden />
+						Grade packs <ChevronDown className={`size-5 ${showPacks ? "rotate-180" : ""}`} aria-hidden />
 					</button>
 				</h2>
 				{showPacks && (
 					<div id={ids.packs} className="space-y-5">
 						<p className="max-w-prose text-page-muted">
-							Ready-made starters. Adding one copies it into your lists so you can trim or add words. K–3 are the Dolch sight words; 4th and
-							5th are commonly taught tricky words.
+							Copy a pack, then edit it to suit your child. Grades K–3 use Dolch sight words. Grades 4–5 cover tricky spellings.
 							{kidGrades.length > 0 && " Your kids’ grades come first."}
 						</p>
-						<ul className="grid gap-3 md:grid-cols-2">
+						<ul className="family-panel divide-y divide-page-line">
 							{byKidGrades(packs, kidGrades).map((p) => (
 								<PackCard
 									key={p.id}
@@ -313,7 +340,7 @@ function Lists() {
 	);
 }
 
-/** A grade pack: a few words as tiles, every word on request, and a way to add it (once). */
+/** A grade pack with a word preview, every word on request, and a way to add it (once). */
 function PackCard({
 	pack: p,
 	existing,
@@ -333,18 +360,23 @@ function PackCard({
 	const [open, setOpen] = useState(false);
 	const words = PACKS.find((x) => x.id === p.id)?.words ?? p.preview;
 	return (
-		<li className="patch flex flex-col gap-3 p-5">
-			<div className="flex items-baseline justify-between gap-3">
-				<h3 className="font-display text-lg font-medium">{p.name}</h3>
-				<span className="text-sm text-page-muted tabular-nums">{p.wordCount} words</span>
+		<li className="pack-row">
+			<div className="flex items-center gap-4">
+				<span className="grade-book" aria-hidden>
+					{p.grade || "K"}
+				</span>
+				<div>
+					<h3 className="font-display text-lg font-medium">{p.name}</h3>
+					<span className="text-sm text-page-muted tabular-nums">{p.wordCount} words</span>
+				</div>
 			</div>
-			<div className="flex flex-wrap gap-x-3 gap-y-2" aria-hidden={open}>
+			<div className="hidden flex-wrap gap-2 lg:flex" aria-hidden={open}>
 				{p.preview.slice(0, 4).map((w) => (
 					<WordRack key={w} word={w} max={22} min={12} />
 				))}
 			</div>
 			{open && (
-				<p id={id} className="text-sm leading-relaxed text-page-muted">
+				<p id={id} className="order-last col-span-full max-w-[80ch] text-sm leading-relaxed text-page-muted">
 					{words.join(", ")}
 				</p>
 			)}
@@ -358,14 +390,7 @@ function PackCard({
 						{adding ? "Adding…" : "Add to my lists"}
 					</button>
 				)}
-				<button
-					type="button"
-					className="key !min-h-11 text-sm"
-					data-variant="felt"
-					aria-expanded={open}
-					aria-controls={id}
-					onClick={() => setOpen((v) => !v)}
-				>
+				<button type="button" className="family-link px-2" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
 					{open ? "Hide words" : `See all ${p.wordCount}`}
 				</button>
 			</div>
@@ -374,22 +399,51 @@ function PackCard({
 	);
 }
 
-function FirstRunStep({ n, done, title, children }: { n: number; done: boolean; title: string; children: ReactNode }) {
+function ChildSummary({ kid }: { kid: Child }) {
+	const { data, isError } = useQuery(progressQuery(kid.id));
 	return (
-		<li className="flex gap-4">
-			<span
-				className="grid size-10 shrink-0 place-items-center rounded-[0.7rem] bg-page-deep font-display text-lg tabular-nums"
-				aria-hidden
-			>
-				{done ? <Check className="size-5" /> : n}
-			</span>
-			<span className="space-y-1">
-				<span className="block font-display text-lg font-medium">
-					{title}
-					{done && <span className="sr-only"> (done)</span>}
-				</span>
-				<span className="block text-sm text-page-muted">{children}</span>
-			</span>
+		<li className="child-summary">
+			<div className="flex items-center gap-4">
+				<KidTile name={kid.name} avatar={kid.avatar} frame={kid.frame} size={52} />
+				<div className="min-w-0">
+					<h3 className="break-words text-2xl font-semibold">{kid.name}</h3>
+					<p className="text-sm text-page-muted">{gradeLabel(kid.grade) ?? "Grade not set"}</p>
+				</div>
+			</div>
+			{data ? (
+				<dl className="child-totals">
+					<div>
+						<dt>Words mastered</dt>
+						<dd>{data.mastered}</dd>
+					</div>
+					<div>
+						<dt>Facts mastered</dt>
+						<dd>{data.math?.factsMastered ?? "—"}</dd>
+					</div>
+					<div>
+						<dt>Stars earned</dt>
+						<dd>{data.stats.totalStars}</dd>
+					</div>
+				</dl>
+			) : (
+				<p className="my-4 text-sm text-page-muted">{isError ? "Progress unavailable" : "Loading progress…"}</p>
+			)}
+			<div className="flex flex-wrap gap-x-5">
+				<Link className="family-link" aria-label={`${kid.name}’s progress`} to="/parent/progress/$childId" params={{ childId: kid.id }}>
+					<ChartNoAxesColumn size={18} aria-hidden />
+					Progress
+				</Link>
+				<Link
+					className="family-link"
+					aria-label={`${kid.name}’s play settings`}
+					to="/parent/kids"
+					search={{ edit: kid.id }}
+					hash={`play-${kid.id}`}
+				>
+					<Gamepad2 aria-hidden size={18} />
+					Play settings
+				</Link>
+			</div>
 		</li>
 	);
 }

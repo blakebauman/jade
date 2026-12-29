@@ -1,0 +1,129 @@
+.profiles {
+	min-height: 100dvh;
+	text-align: center;
+	--scene-height: clamp(15rem, 61svh, 66vw);
+}
+.profiles-landscape {
+	position: relative;
+	display: flex;
+	justify-content: center;
+	align-items: start;
+	height: var(--scene-height);
+	padding-top: max(var(--safe-top), 2svh);
+	background:
+		linear-gradient(transparent 68%, var(--color-page)),
+		url("/landing/valley.webp") center 49% / cover;
+}
+.profiles-landscape .brand-sticker {
+	max-width: min(53vw, 52svh);
+}
+.profiles-parents {
+	position: absolute;
+	top: max(var(--safe-top), 1.25rem);
+	right: max(var(--safe-right), 1.5rem);
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	background: white;
+	color: #102c35;
+	border-radius: 2rem;
+	padding: 0.65rem 1rem;
+	font: 550 1.125rem / 1.25 var(--font-display);
+	box-shadow:
+		0 3px 0 #102c35,
+		0 5px 12px #102c3540;
+}
+@media (hover: hover) {
+	.profiles-parents:hover {
+		background: #dcff51;
+	}
+}
+.profiles-parents:focus-visible {
+	outline: 3px solid #102c35;
+	outline-offset: 4px;
+}
+.profiles-picker {
+	position: relative;
+	margin-top: max(-3svh, -2rem);
+}
+.profiles-picker h1 {
+	font: 600 clamp(2rem, 5.4svh, 3.25rem) / 1.1 var(--font-display);
+	margin-bottom: clamp(1.5rem, 4svh, 3rem);
+}
+.profiles-list {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 2rem clamp(1rem, 4vw, 4rem);
+	max-width: 68rem;
+	margin: auto;
+}
+.profiles-list li {
+	width: min(calc(50% - 2vw - 0.5rem), 11rem);
+}
+.profiles-list .user-pick {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1rem;
+}
+.profiles-name {
+	font: 500 clamp(1.25rem, 3svh, 1.625rem) / 1.15 var(--font-display);
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+@media (max-width: 38rem), (max-height: 46rem) {
+	.profiles-list .kid-sticker {
+		zoom: 0.76;
+	}
+}
+@media (max-aspect-ratio: 4 / 5) {
+	.profiles-landscape {
+		height: 56svh;
+		padding-top: max(calc(var(--safe-top) + 3.5rem), 4.5rem);
+		background-image: linear-gradient(transparent 70%, var(--color-page)), url("/landing/valley-portrait.webp");
+		background-position: center 15%;
+	}
+	.profiles-landscape .brand-sticker {
+		max-width: min(88vw, 42svh);
+	}
+}
+@media (max-aspect-ratio: 4 / 5) and (max-height: 42rem) {
+	.profiles-landscape {
+		background-position: center 5%;
+	}
+}
+@media (aspect-ratio > 4 / 5) and (max-aspect-ratio: 6 / 5) {
+	.profiles-landscape .brand-sticker {
+		max-width: min(43vw, 100vw - 19rem);
+	}
+	.profiles-landscape {
+		background-position: center 32%;
+	}
+}
+@media (max-height: 32rem) {
+	.profiles-landscape {
+		height: 42svh;
+		background-position: center 46%;
+	}
+	.profiles-picker h1 {
+		font-size: 1.75rem;
+		margin-bottom: 1rem;
+	}
+	.profiles-list .kid-sticker {
+		zoom: 0.57;
+	}
+	.profiles-list .user-pick {
+		gap: 0.65rem;
+	}
+}
+@media (max-width: 35rem) and (aspect-ratio > 4 / 5) {
+	.profiles-landscape .brand-sticker {
+		max-width: 46vw;
+		margin-right: auto;
+	}
+	.profiles-parents {
+		right: max(var(--safe-right), 0.75rem);
+		top: max(var(--safe-top), 0.5rem);
+	}
+}

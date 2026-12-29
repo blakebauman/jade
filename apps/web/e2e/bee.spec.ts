@@ -10,8 +10,9 @@ test("parent sets up a list, speller plays a Bee round and sees missed words", a
 
 	// Parent signs up.
 	await page.goto("/");
-	await expect(page.getByRole("heading", { name: "A game center of their own." })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "A world to play in. Room to grow." })).toBeVisible();
 	await page.screenshot({ path: `test-results/${info.project.name}-landing.png` });
+	await page.getByRole("button", { name: "Join", exact: true }).click();
 	await page.getByLabel("Your name").fill("Test Parent");
 	await page.getByLabel("Email").fill(email);
 	await page.getByLabel("Password").fill("spelling-bee-1");

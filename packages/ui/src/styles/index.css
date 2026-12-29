@@ -1254,22 +1254,11 @@
 		line-height: 1;
 	}
 
-	/*
-	 * The wordmark: "jade's world" as a die-cut vinyl sticker, red letters inside a white cut line, stuck on a little
-	 * crooked. The cut line and its shadows are an SVG filter drawn by Brand.tsx. Red on the white line is 4.9:1, and the
-	 * sticker is the same in both lights.
-	 */
 	.brand-sticker {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		font-family: var(--font-display);
-		font-weight: 700;
-		line-height: 1;
-		letter-spacing: 0.005em;
-		white-space: nowrap;
-		color: var(--color-brand);
-		transform: rotate(-3deg);
+		display: block;
+		min-width: 0;
+		height: auto;
+		filter: drop-shadow(0 1px 1px rgb(10 16 40 / 30%));
 	}
 
 	/*

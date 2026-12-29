@@ -2,7 +2,15 @@ import type { Appearance } from "@jade/core";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { api, type Child, type ListSummary, type Pack, type Progress, type WordInfo, type WordList } from "./api.ts";
 
-export const childrenQuery = queryOptions({ queryKey: ["children"], queryFn: () => api<Child[]>("/api/children") });
+export const childrenQuery = queryOptions({
+	queryKey: ["children"],
+	queryFn: () => {
+		const signal = AbortSignal.timeout(6000);
+		// WebKit can report a fetch abort as a network error. Keep the timer's reason across browsers.
+		return api<Child[]>("/api/children", { signal }).finally(() => signal.throwIfAborted());
+	},
+	retry: (failures, error) => error.name !== "TimeoutError" && failures < 1,
+});
 export const listsQuery = queryOptions({ queryKey: ["lists"], queryFn: () => api<ListSummary[]>("/api/lists") });
 export const packsQuery = queryOptions({
 	queryKey: ["packs"],

@@ -1,11 +1,11 @@
 import type { SPELLING_MODES } from "@jade/core";
-import { KidTile } from "@jade/ui/components/kid-tile";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, Blocks, BookOpen, Ear, Flame, Play, RotateCcw, Star } from "lucide-react";
+import { BadgeCheck, Blocks, BookOpen, Ear, Flame, Play, RotateCcw, Star } from "lucide-react";
 import { type MouseEvent, useEffect, useId, useState } from "react";
 import { BadgeIcon, badgeSticker } from "#/components/BadgeIcon.tsx";
 import { Confirm } from "#/components/Confirm.tsx";
+import { PracticeHeader } from "#/components/play/PracticeHeader.tsx";
 import { WordRack } from "#/components/WordRack.tsx";
 import { type ListSummary, listIsFor, newestFirst, type Progress } from "#/lib/api.ts";
 import { useChild } from "#/lib/child.ts";
@@ -74,22 +74,11 @@ function SpellingHome() {
 	const start = unfinished ? "resume" : due.length > 0 ? "review" : first ? "list" : "none";
 
 	return (
-		<main className="mx-auto min-h-dvh max-w-5xl px-safe-5 py-safe-6 md:px-safe-10">
-			<header className="flex flex-wrap items-center justify-between gap-4">
-				<div className="flex items-center gap-3">
-					<Link to="/play/$childId" params={{ childId: child.id }} className="key" data-variant="felt">
-						<ArrowLeft className="size-5" aria-hidden /> Home
-					</Link>
-					<KidTile name={child.name} avatar={child.avatar} size={48} />
-					<span className="font-display text-2xl font-medium">{child.name}</span>
-				</div>
-				{progress && <ProgressPlaque progress={progress} />}
-			</header>
-
-			<h1 className="sr-only">Spelling</h1>
+		<main className="practice-home mx-auto min-h-dvh max-w-5xl px-safe-5 py-safe-5 md:px-safe-10">
+			<PracticeHeader subject="Spelling">{progress && <ProgressPlaque progress={progress} />}</PracticeHeader>
 
 			{start === "resume" && unfinished && (
-				<section className="patch mt-10 flex flex-wrap items-center justify-between gap-5 p-6" aria-labelledby={`${headingId}-start`}>
+				<section className="patch mt-6 flex flex-wrap items-center justify-between gap-5 p-6" aria-labelledby={`${headingId}-start`}>
 					<div>
 						<h2 id={`${headingId}-start`} className="text-3xl font-semibold">
 							Pick up where you left off
@@ -114,7 +103,7 @@ function SpellingHome() {
 
 			{due.length > 0 && (
 				<section
-					className={`patch flex flex-wrap items-center justify-between gap-5 p-6 ${start === "review" ? "mt-10" : "mt-4"}`}
+					className={`practice-review patch flex flex-wrap items-center justify-between gap-5 p-6 ${start === "review" ? "mt-6" : "mt-4"}`}
 					aria-labelledby={`${headingId}-review`}
 				>
 					<div className="flex items-center gap-5">
@@ -145,7 +134,7 @@ function SpellingHome() {
 				</section>
 			)}
 
-			<section className="mt-12 space-y-5" aria-labelledby={`${headingId}-lists`}>
+			<section className="mt-7 space-y-4" aria-labelledby={`${headingId}-lists`}>
 				<h2 id={`${headingId}-lists`} className="text-2xl font-semibold">
 					{lists.length > 0 ? "Your lists" : "Spelling lists"}
 				</h2>
@@ -161,7 +150,7 @@ function SpellingHome() {
 				) : (
 					<>
 						<ModeGuide idBase={headingId} />
-						<ul className="grid gap-4 md:grid-cols-2">
+						<ul className="grid gap-4 lg:grid-cols-2">
 							{lists.map((l) => (
 								<ListCard
 									key={l.id}
@@ -286,11 +275,7 @@ function ListCard({
 	const main = carryOn ?? suggested;
 	const M = MODES[main];
 	return (
-		<li
-			className="sticker flex flex-col gap-4 p-5"
-			style={{ "--tilt": upNext ? "-1deg" : "0deg" } as React.CSSProperties}
-			aria-labelledby={`${id}-name`}
-		>
+		<li className="practice-list flex flex-col gap-4 p-5" data-next={upNext || undefined} aria-labelledby={`${id}-name`}>
 			<div className="space-y-1">
 				<h3 id={`${id}-name`} className="font-display text-xl font-medium break-words">
 					{l.name}
@@ -305,7 +290,7 @@ function ListCard({
 					<WordRack key={w} word={w} max={24} min={12} />
 				))}
 			</div>
-			<div className="space-y-3">
+			<div className="mt-auto flex flex-wrap items-center gap-3">
 				<Link
 					to="/play/$childId/round/$listId/$mode"
 					params={{ childId, listId: l.id, mode: main }}

@@ -65,7 +65,12 @@ export function buildBank(word: string, seed: number): string[] {
 		const d = DECOYS[c];
 		if (d && d.length === 1 && decoys.size < 3) decoys.add(d);
 	}
-	while (decoys.size < 2) decoys.add("aeioustrn"[(seed * 7 + decoys.size * 3) % 9]!);
+	// Round seeds can be fractional. Advance even when the first choice is already in the set.
+	const extras = "aeioustrn";
+	const start = Math.floor(seed * 7) + decoys.size * 3;
+	for (let i = 0; i < extras.length && decoys.size < 2; i++) {
+		decoys.add(extras[(start + i) % extras.length]!);
+	}
 	const all = [...letters, ...decoys];
 	let r = Math.floor(seed * 233280);
 	for (let i = all.length - 1; i > 0; i--) {

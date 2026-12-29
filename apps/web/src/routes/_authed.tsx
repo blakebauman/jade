@@ -22,10 +22,14 @@ export const Route = createFileRoute("/_authed")({
 	beforeLoad: async ({ location }) => {
 		// `impersonating`: an admin is signed in as this family (admin plugin). Only known online.
 		if (knownUser() && !navigator.onLine) return { user: knownUser()!, impersonating: false };
+		const signal = AbortSignal.timeout(5000);
 		let res: Awaited<ReturnType<typeof authClient.getSession>>;
 		try {
-			res = await authClient.getSession();
+			res = await authClient.getSession({ fetchOptions: { signal } });
+			signal.throwIfAborted();
 		} catch (err) {
+			// A timed-out online check is inconclusive. Keep saved data and offer a retry.
+			if (signal.aborted) throw signal.reason;
 			if (knownUser()) return { user: knownUser()!, impersonating: false };
 			throw err;
 		}

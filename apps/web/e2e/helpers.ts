@@ -57,7 +57,7 @@ export async function stubWords(page: Page) {
  */
 export async function openLanding(page: Page) {
 	await page.goto("/");
-	await page.getByRole("heading", { name: "A game center of their own." }).waitFor();
+	await page.getByRole("heading", { name: "A world to play in. Room to grow." }).waitFor();
 }
 
 /** A tile on the kid's home, in the wall of games or the Learn row, by its name ("Roxy" doesn't match "Roxy’s town"). */

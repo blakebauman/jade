@@ -1,0 +1,28 @@
+.home .play-banner {
+	background:
+		linear-gradient(90deg, #001b20ee, #00232b33 46%, #001b20df),
+		#052426 url("/landing/valley.webp") center 46% / cover;
+	border-radius: 1.5rem;
+	padding: 0.85rem 1.25rem;
+	color: white;
+}
+.play-banner .home-kid,
+.play-banner .text-page-muted {
+	color: white;
+}
+@media (hover: hover) {
+	.play-banner .home-kid:hover {
+		background: #001b2080;
+	}
+}
+.play-banner .quest-key {
+	background: linear-gradient(#ecff80, #c3f318);
+	color: #102c35;
+	border-radius: 2rem;
+}
+@media (max-width: 48rem) {
+	.home .play-banner {
+		padding: 0.75rem 0.5rem;
+		gap: 0.35rem;
+	}
+}
