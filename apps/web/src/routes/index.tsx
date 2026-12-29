@@ -1,8 +1,10 @@
+import { DEFAULT_NAME } from "@jade/core/roxy";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown, Gamepad2, LogIn, X } from "lucide-react";
 import { type FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { Brand } from "#/components/Brand.tsx";
+import { TileLogo } from "#/components/home/GameLogo.tsx";
 import { authClient, signIn, signUp } from "#/lib/auth.ts";
 import { rememberedUser } from "#/lib/device.ts";
 import { flushPending } from "#/lib/offline.ts";
@@ -37,24 +39,47 @@ const games = [
 	["squishy", "Squishy Studio", "Make a squishy, dress it up and take care of it."],
 	["woods", "Campfire Woods", "Build an island with family and friends. Keep the fire going and bring lost animals home."],
 	["gobble", "Gobble Town", "Start as a tiny hole. Gobble up flowers, cars and eventually whole houses."],
-	["town", "Roxy’s town", "Dress Roxy, decorate a home and hunt for hidden treasures around town."],
+	["roxy", "Roxy’s studio", "Mix outfits, hairstyles and accessories to create a look for Roxy."],
+	["town", "Roxy’s town", "Decorate a home and hunt for hidden treasures around town."],
 	["phoenix", "Phoenix DJ Party", "Mix your own beats and light up the dance floor."],
 	["jelly", "Jelly Blocks", "Turn and drop wobbly blocks to fill a row and watch it pop."],
 ] as const;
 
 type Mode = "signin" | "signup";
 
+const StudioArt = lazy(() => import("#/components/home/StudioPreview.tsx").catch(() => ({ default: () => <></> })));
+
 function GameShelf({ join }: { join: () => void }) {
+	const [section, ready] = useNearViewport(0);
 	const [selected, setSelected] = useState<(typeof games)[number]>(games[0]);
 	return (
-		<section id="games" aria-labelledby="games-title" className="landing-content">
+		<section ref={section} id="games" aria-labelledby="games-title" className="landing-content">
 			<h2 id="games-title">Explore the games</h2>
 			<div className="game-selection">
 				{games.map((game) => {
 					const [id, name] = game;
 					return (
-						<button key={id} type="button" aria-pressed={selected === game} aria-label={name} onClick={() => setSelected(game)}>
-							<img src={`/tiles/${id}.webp`} loading="lazy" width="240" height="240" alt="" />
+						<button
+							key={id}
+							className="game-tile"
+							type="button"
+							aria-pressed={selected === game}
+							aria-label={name}
+							onClick={() => setSelected(game)}
+						>
+							<img
+								src={`/tiles/${id === "ridge" || id === "havoc" ? id : `${id}-512`}.webp`}
+								className="absolute inset-0 size-full object-cover"
+								loading="lazy"
+								decoding="async"
+								alt=""
+							/>
+							{ready && id === "roxy" && (
+								<Suspense fallback={null}>
+									<StudioArt />
+								</Suspense>
+							)}
+							<TileLogo id={id} name={DEFAULT_NAME} lazy />
 						</button>
 					);
 				})}
@@ -82,7 +107,7 @@ const Practice = lazy(async () => {
 	}
 });
 
-function LearnSection() {
+function useNearViewport(margin: number) {
 	const section = useRef<HTMLElement>(null);
 	const [ready, setReady] = useState(false);
 	useEffect(() => {
@@ -97,11 +122,16 @@ function LearnSection() {
 					observer.disconnect();
 				}
 			},
-			{ rootMargin: "200px" },
+			{ rootMargin: `${margin}px` },
 		);
 		observer.observe(section.current);
 		return () => observer.disconnect();
-	}, []);
+	}, [margin]);
+	return [section, ready] as const;
+}
+
+function LearnSection() {
+	const [section, ready] = useNearViewport(200);
 	return (
 		<section ref={section} id="learn" className="landing-content learn-preview" aria-label="Try a practice round">
 			<Suspense fallback={<p role="status">Loading practice…</p>}>{ready && <Practice />}</Suspense>

@@ -26,6 +26,32 @@ test("explore games and switch between joining and signing in", async ({ page })
 	await expect(page.getByText("Paste the list", { exact: false })).toBeVisible();
 });
 
+test("every game has its artwork and logo on the public homepage", async ({ page }) => {
+	await openLanding(page);
+	await page.getByRole("link", { name: "Games" }).click();
+	const gallery = page.getByRole("region", { name: "Explore the games" });
+	const tiles = gallery.locator("button[aria-pressed]");
+	await expect(tiles).toHaveCount(9);
+	const havoc = gallery.getByRole("button", { name: "Havoc Lab", pressed: true });
+	await expect(havoc.locator(".tile-logo")).toHaveAttribute("src", "/tiles/havoc-logo.webp");
+	await expect(tiles.filter({ has: page.locator(".tile-logo, .tile-lettering") })).toHaveCount(9);
+	await expect
+		.poll(() =>
+			tiles.evaluateAll(
+				(buttons) =>
+					buttons.filter((button) => {
+						const art = button.querySelector("img:not(.tile-logo)");
+						return art && Array.from(button.querySelectorAll("img")).every((img) => img.naturalWidth > 0);
+					}).length,
+			),
+		)
+		.toBe(9);
+	const studio = gallery.getByRole("button", { name: "Roxy’s studio" });
+	await expect(studio.locator("svg:not(.tile-lettering)")).toBeVisible();
+	await studio.click();
+	await expect(gallery.getByRole("heading", { name: "Roxy’s studio" })).toBeVisible();
+});
+
 test("a returning parent signs in from the homepage", async ({ page }) => {
 	await openLanding(page);
 	const email = `landing-${crypto.randomUUID()}@example.com`;

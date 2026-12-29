@@ -98,16 +98,15 @@
 }
 .game-selection {
 	display: grid;
-	grid-template-columns: repeat(8, minmax(0, 1fr));
+	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: clamp(0.85rem, 1.5vw, 1.5rem);
 	margin-block: 2rem;
 }
-.game-selection button {
-	border-radius: 18%;
-	transition: transform 0.18s var(--ease-out-expo);
+.game-selection button:first-child {
+	grid-area: 1 / 1 / span 2 / span 2;
 }
-.game-selection button img {
-	border-radius: inherit;
+.game-selection .game-tile {
+	border-radius: min(16%, 1.4rem);
 }
 .game-selection button[aria-pressed="true"] {
 	box-shadow:
@@ -115,8 +114,7 @@
 		0 0 0 8px var(--color-select);
 }
 .game-selection button:focus-visible {
-	outline-offset: 10px;
-	border-radius: 18%;
+	outline-offset: 6px;
 }
 .landing-content + .landing-content {
 	border-top: 1px solid var(--color-page-line);
@@ -163,8 +161,7 @@ html:has(.account-dialog[open]) {
 	.landing-menu a:hover {
 		text-decoration: underline;
 	}
-	.landing-action:hover,
-	.game-selection button:hover {
+	.landing-action:hover {
 		transform: translateY(-3px);
 	}
 }
@@ -173,8 +170,11 @@ html:has(.account-dialog[open]) {
 }
 @media (max-width: 40rem) {
 	.game-selection {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 1.25rem 1rem;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1rem;
+	}
+	.game-selection button:first-child {
+		grid-area: auto;
 	}
 	.landing-menu h1 {
 		font-size: clamp(1.35rem, 6.5vw, 2.1rem);
