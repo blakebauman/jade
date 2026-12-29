@@ -1,0 +1,111 @@
+import { expect, test } from "@playwright/test";
+
+test("standalone ride loads its own assets and supports retry and new trails", async ({ page }, info) => {
+	const failures: string[] = [];
+	page.on("pageerror", (error) => failures.push(error.message));
+	page.on("response", (r) => {
+		if (r.status() >= 400 || r.url().includes("/api/")) failures.push(r.url());
+	});
+	const button = (name: string) => page.getByRole("button", { name, exact: true });
+	const capture = (state: string) =>
+		page.screenshot({ path: `../../artifacts/ridge/standalone/${info.project.name}-${state}.png`, scale: "css" });
+	await page.goto("/");
+	await expect(page.getByRole("img", { name: "Ridgeline" })).toBeInViewport();
+	await expect(button("Drop in")).toBeInViewport();
+	await expect(page.locator("canvas")).toBeVisible();
+	await page.waitForLoadState("networkidle");
+	await capture("menu");
+	await button("Drop in").click();
+	await button("Sound off").click();
+	await button("Sound on").click();
+	if (info.project.name === "desktop") {
+		await page.keyboard.down("ArrowRight");
+		await expect(page.getByText(/Off trail/)).toBeVisible();
+		await page.keyboard.up("ArrowRight");
+	} else {
+		await button("Jump").tap();
+		await button("Right").tap();
+	}
+	await expect(page.locator(".ridge-hud")).not.toContainText("780 m");
+	await capture("ride");
+	await button("Pause").click();
+	await button("Retry").click();
+	await button("Pause").click();
+	await button("Sound off").click();
+	await button("New trail").click();
+	await expect(button("Snowline")).toHaveAttribute("aria-pressed", "true");
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await button("Sedona").click();
+	await expect(button("Sedona")).toHaveAttribute("aria-pressed", "true");
+	await page.waitForLoadState("networkidle");
+	await expect(button("Sound on")).toBeVisible();
+	await capture("sedona");
+	await button("Drop in").click();
+	await expect(page.locator("canvas")).toHaveCount(1);
+	await expect(button("Pause")).toBeInViewport();
+	expect(failures).toEqual([]);
+});
+
+test("races a saved trail and keeps the time comparison in reduced motion", async ({ page }) => {
+	const { Ride } = await import("../src/ride.ts");
+	const { sample } = await import("../src/pace.ts");
+	const r = new Ride(42, () => {});
+	const run = { seed: 42, poses: [] };
+	r.phase = "riding";
+	r.press("pedal");
+	sample(run, r);
+	for (let i = 0; i < 16000 && r.phase === "riding"; i++) {
+		r.tick();
+		sample(run, r);
+	}
+	await page.addInitScript((data) => localStorage.setItem("ridge.standalone.best.pace.v1", JSON.stringify([data])), run);
+	const button = (name: string) => page.getByRole("button", { name, exact: true });
+	await page.goto("/");
+	await expect(button("Ghost on")).toBeVisible();
+	await button("New trail").click();
+	await page.getByLabel("Race a saved trail").selectOption("42");
+	await expect(button("Alpine")).toHaveAttribute("aria-pressed", "true");
+	await button("Drop in").click();
+	await expect(page.locator(".ridge-gap")).toContainText("behind");
+	await button("Pause").click();
+	await button("Ghost on").click();
+	await expect(button("Ghost off")).toHaveAttribute("aria-pressed", "false");
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(button("Ghost off")).toBeHidden();
+	await button("Resume").click();
+	await expect(page.locator(".ridge-gap")).toBeVisible();
+});
+
+test("matches display density through widescreen resizes and device rotation", async ({ page }, info) => {
+	await page.goto("/");
+	await expect(page.getByRole("button", { name: "Drop in" })).toBeVisible();
+	const desktop = info.project.name === "desktop";
+	const viewport = page.viewportSize()!;
+	const sizes = desktop
+		? ([
+				[3440, 1440],
+				[1920, 1080],
+				[1366, 820],
+			] as const)
+		: ([
+				[viewport.height, viewport.width],
+				[viewport.width, viewport.height],
+			] as const);
+	const { dpr, software } = await page.locator(".ridge-viewport canvas").evaluate((canvas: HTMLCanvasElement) => {
+		const gl = canvas.getContext("webgl2")!;
+		const debug = gl.getExtension("WEBGL_debug_renderer_info");
+		return {
+			dpr: window.devicePixelRatio,
+			software: !!debug && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)),
+		};
+	});
+	for (const [width, height] of sizes) {
+		await page.setViewportSize({ width, height });
+		const scale = Math.min(dpr, Math.sqrt((software ? 360000 : desktop ? 4096 * 2304 : 3200000) / (width * height)));
+		await expect
+			.poll(() =>
+				page.locator(".ridge-viewport canvas").evaluate((c: HTMLCanvasElement) => [c.width, c.height, c.clientWidth, c.clientHeight]),
+			)
+			.toEqual([Math.round(width * scale), Math.round(height * scale), width, height]);
+	}
+});

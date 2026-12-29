@@ -8,6 +8,9 @@ import type { QuestEvent } from "./quests.ts";
  * `sum` numbers add up across devices, and `best` ones take the highest.
  */
 export const RECORDS = {
+	"ridge.goes": "sum",
+	"ridge.best": "best",
+	"ridge.time": "sum",
 	"gobble.goes": "sum",
 	"gobble.best": "best",
 	"gobble.holes": "sum",
@@ -49,7 +52,7 @@ export const RECORD_KEYS = Object.keys(RECORDS) as [RecordKey, ...RecordKey[]];
 export type ServerRecordKey = "town.finds" | "roxy.items";
 export type PlayRecords = Partial<Record<RecordKey | ServerRecordKey, number>>;
 
-export const PLAY_GAMES = ["havoc", "roxy", "gobble", "jelly", "town", "woods", "phoenix", "squishy"] as const;
+export const PLAY_GAMES = ["havoc", "roxy", "gobble", "jelly", "town", "woods", "phoenix", "squishy", "ridge"] as const;
 export type PlayGame = (typeof PLAY_GAMES)[number];
 
 /** Puts what `more` says on top of `into`: sums added, bests kept. */
@@ -133,6 +136,10 @@ export const TROPHIES: readonly Trophy[] = [
 	{ id: "phoenix-streak", game: "phoenix", label: "On the beat", hint: "Hit 50 notes in a row", key: "phoenix.streak", need: 50 },
 	{ id: "phoenix-legend", game: "phoenix", label: "Legendary party", hint: "Finish with all 5 flames", key: "phoenix.flames", need: 5 },
 
+	{ id: "ridge-first", game: "ridge", label: "First descent", hint: "Finish a downhill trail", key: "ridge.goes", need: 1 },
+	{ id: "ridge-score", game: "ridge", label: "Gate chaser", hint: "Score 1,500 points on one trail", key: "ridge.best", need: 1500 },
+	{ id: "ridge-five", game: "ridge", label: "Trail rider", hint: "Finish 5 downhill runs", key: "ridge.goes", need: 5 },
+	{ id: "ridge-peak", game: "ridge", label: "Peak form", hint: "Score 2,500 points on one trail", key: "ridge.best", need: 2500 },
 	{ id: "squishy-first", game: "squishy", label: "First squish", hint: "Make a squishy", key: "squishy.made", need: 1 },
 	{ id: "squishy-dress", game: "squishy", label: "Squishy stylist", hint: "Dress squishies up 25 times", key: "squishy.wears", need: 25 },
 	{ id: "squishy-care", game: "squishy", label: "Best buddy", hint: "Feed, wash or play ball 20 times", key: "squishy.care", need: 20 },

@@ -38,6 +38,7 @@ const BESTS = {
 	"gobble.best": "jade.gobble.best.",
 	"jelly.best": "jade.jelly.best.",
 	"phoenix.best": "jade.phoenix.best.",
+	"ridge.best": "jade.ridge.best.",
 	"havoc.best": "jade.havoc.best.",
 	"woods.nights": "jade.woods.nights.",
 } as const satisfies Partial<Record<RecordKey, string>>;

@@ -5,6 +5,7 @@ import { GAME_IDS, type GameId, isGame, tileOrder } from "./wall.ts";
 /** Every game's name and where it lives. Roxy's two say the name the kid gave their character (`gameName`). */
 export const GAMES = {
 	squishy: { name: "Squishy Studio", to: "/play/$childId/games/squishy" },
+	ridge: { name: "Ridgeline", to: "/play/$childId/games/ridge" },
 	havoc: { name: "Havoc Lab", to: "/play/$childId/games/havoc" },
 	roxy: { name: "Roxy", to: "/play/$childId/games/roxy" },
 	gobble: { name: "Gobble Town", to: "/play/$childId/games/gobble" },

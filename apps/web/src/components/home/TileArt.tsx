@@ -7,8 +7,10 @@ export function TileArt({ id, look, sizes = "20vw" }: { id: TileId; look?: Look;
 	return (
 		<>
 			<img
-				src={`/tiles/${id}-512.webp`}
-				srcSet={`/tiles/${id}-512.webp 512w, /tiles/${id}.webp ${id === "havoc" || id === "squishy" ? 720 : 1024}w`}
+				src={id === "ridge" ? "/tiles/ridge.webp" : `/tiles/${id}-512.webp`}
+				srcSet={
+					id === "ridge" ? undefined : `/tiles/${id}-512.webp 512w, /tiles/${id}.webp ${id === "havoc" || id === "squishy" ? 720 : 1024}w`
+				}
 				sizes={sizes}
 				alt=""
 				decoding="async"

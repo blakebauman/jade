@@ -25,6 +25,7 @@ Missed words come back in spaced review until they stick. Every round ends with 
 **Code** has kids write real Python to steer Tuck the turtle round a garden, building programs from a toolbox or typing them.
 
 **Play** is pure play, nothing about spelling, math or code:
+- **[Ridgeline](docs/games/ridge.md)** brings downhill bike racing to generated mountain trails. Ride through gates and land spins for points.
 - **Havoc Lab:** a physics sandbox. Build machines, fling a robot and set off chain reactions.
 - **Squishy Studio:** mix, knead, dress and look after a squishy.
 - **Roxy:** a dress-up studio with pets and holiday collections, her home to decorate, and a 3D town (park, pet shop, school) with hidden finds.

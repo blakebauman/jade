@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jade Game App"
+  short_description: "Build a standalone game and integrate it into Jade’s World"
+  default_prompt: "Use $jade-game-app to create a new game workspace with a shared engine and an integrated Games shelf route."
