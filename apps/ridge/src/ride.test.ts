@@ -162,7 +162,8 @@ it("does not snap up onto a ramp when crossing its side", () => {
 	}
 });
 
-it("keeps a neutral rider near the tread without completing every gate for them", () => {
+// The off-trail rate is measured across 32 full rides at 120 Hz. Allow for shared CI runners.
+it("keeps a neutral rider near the tread without completing every gate for them", { timeout: 20_000 }, () => {
 	let outside = 0,
 		grounded = 0,
 		missed = 0;
