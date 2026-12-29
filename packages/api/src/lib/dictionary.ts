@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import type { ApiBindings } from "../env.ts";
 import { AI_OPTIONS } from "./gateway.ts";
 
-const TEXT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 type Partial = Omit<WordInfo, "word" | "syllables"> & { source: string };
 const EMPTY: Partial = { definition: null, partOfSpeech: null, sentence: null, origin: null, phonetic: null, source: "none" };

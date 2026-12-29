@@ -387,7 +387,7 @@ describe("words", () => {
 		const cookie = await signUp();
 		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("not found", { status: 404 }));
 		const { ai, calls } = fakeAi({
-			"@cf/meta/llama-3.1-8b-instruct-fast": () => ({
+			"@cf/meta/llama-3.3-70b-instruct-fp8-fast": () => ({
 				response: '{"definition":"a pattern of beats in music","partOfSpeech":"noun","sentence":"We clapped to the rhythm of the drum."}',
 			}),
 		});

@@ -105,7 +105,7 @@ Secrets:
 
 **Word info** (`GET /api/words/:word`):
 1. Checks the global `word_info` cache.
-2. Tries Merriam-Webster (if `MW_KEY` is set), then dictionaryapi.dev (2.5s timeout), then Workers AI `llama-3.1-8b-instruct-fast` with JSON schema output.
+2. Tries Merriam-Webster (if `MW_KEY` is set), then dictionaryapi.dev (2.5s timeout), then Workers AI `llama-3.3-70b-instruct-fp8-fast` with JSON schema output.
 3. The AI sentence must contain the word or it is retried once.
 4. Definitions have the word masked.
 5. Rows missing a sentence or definition are retried after 24h.
