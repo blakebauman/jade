@@ -335,11 +335,11 @@ export function PlaceScene({ place, look, found, walkTo, onGround, onFind, onHot
 				<>
 					<mesh position={[area.w / 2, 1.5, -0.1]}>
 						<boxGeometry args={[area.w, 3, 0.2]} />
-						<Toon color={def.walls.colour} />
+						<Toon color={def.walls.colour} gloss={FINISH.matte} />
 					</mesh>
 					<mesh position={[-0.1, 1.5, area.d / 2]}>
 						<boxGeometry args={[0.2, 3, area.d]} />
-						<Toon color={lighter(def.walls.colour, 0.15)} />
+						<Toon color={lighter(def.walls.colour, 0.15)} gloss={FINISH.matte} />
 					</mesh>
 				</>
 			)}

@@ -1,3 +1,4 @@
+import { FINISH } from "@jade/gloss";
 import {
 	BoxGeometry,
 	type BufferGeometry,
@@ -16,6 +17,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { paintGloss } from "#/components/three/toy.tsx";
 import type { KindId } from "./kinds.ts";
 
 /**
@@ -25,7 +27,7 @@ import type { KindId } from "./kinds.ts";
  * +z); buildings, the kiosk and the signs face +z.
  *
  * `body` carries a `tint` attribute: 1 on parts painted the copy's colour (their vertex colour is white, and the
- * renderer multiplies in the instance colour), 0 elsewhere. `glow` holds what lights up at Night (lamp glass,
+ * renderer multiplies in the instance colour), 0 elsewhere; `finish` is each part's shine (`@jade/gloss`). `glow` holds what lights up at Night (lamp glass,
  * windows, clock faces, headlights), drawn with an emissive material in the same instance transforms.
  */
 
@@ -80,6 +82,9 @@ class Parts {
 	private glows: BufferGeometry[] = [];
 	private frame = new Matrix4();
 
+	/** `gloss` is the finish of paints that aren't wood, leaves, stone or glass. */
+	constructor(private gloss: number = FINISH.vinyl) {}
+
 	/** Builds `fn`'s parts moved to `at` and turned `ry` about the vertical. */
 	group(at: V3, ry: number, fn: () => void) {
 		const saved = this.frame.clone();
@@ -107,6 +112,10 @@ class Parts {
 		for (let i = 0; i < n; i++) colours.set([c.r, c.g, c.b], i * 3);
 		g.setAttribute("color", new Float32BufferAttribute(colours, 3));
 		g.setAttribute("tint", new Float32BufferAttribute(new Float32Array(n).fill(tinted ? 1 : 0), 1));
+		const gloss = paintGloss(colour) ?? this.gloss;
+		const finish = new Float32Array(n * 2);
+		for (let i = 0; i < n; i++) finish[i * 2] = gloss;
+		g.setAttribute("finish", new Float32BufferAttribute(finish, 2));
 		(pose.glow ? this.glows : this.body).push(g);
 	}
 
@@ -578,10 +587,13 @@ const BUILD: Record<KindId, (p: Parts) => void> = {
 const cache = new Map<KindId, PropGeometry>();
 
 /** Built once per kind and cached. */
+/** Plaster and roof tiles: they don't shine like a car or a bin. */
+const BUILDINGS = new Set<KindId>(["cottage", "petshop", "school", "tower"]);
+
 export function propGeometry(id: KindId): PropGeometry {
 	let g = cache.get(id);
 	if (!g) {
-		const parts = new Parts();
+		const parts = new Parts(BUILDINGS.has(id) ? FINISH.satin : FINISH.vinyl);
 		BUILD[id](parts);
 		g = parts.done();
 		cache.set(id, g);

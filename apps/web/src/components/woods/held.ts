@@ -1,5 +1,4 @@
 import { blockInfo } from "@jade/core/woods";
-import { FINISH, glossy } from "@jade/gloss";
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type Texture } from "three";
 import { tileUv } from "./mesher.ts";
 
@@ -37,15 +36,12 @@ export class Held {
 	private geometries = new Map<number, BoxGeometry>();
 
 	constructor(atlas: Texture) {
-		const mat = glossy(
-			new MeshLambertMaterial({ map: atlas, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false }),
-			FINISH.skin,
-		);
+		const mat = new MeshLambertMaterial({ map: atlas, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false });
 		this.block = new Mesh(new BoxGeometry(1, 1, 1), mat);
 		this.block.scale.setScalar(0.15);
 		this.hand = new Mesh(
 			new BoxGeometry(0.1, 0.1, 0.34),
-			glossy(new MeshLambertMaterial({ color: "#f0c7a0", transparent: true, depthTest: false, depthWrite: false }), FINISH.skin),
+			new MeshLambertMaterial({ color: "#f0c7a0", transparent: true, depthTest: false, depthWrite: false }),
 		);
 		for (const m of [this.block, this.hand]) {
 			m.renderOrder = 1000;

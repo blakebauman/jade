@@ -70,7 +70,7 @@ packages/core       Pure logic shared by client and server: gradeAttempt (letter
                     stars, streaks, badges, syllables, parseWordList, zod schemas, grade packs, math, code,
                     and the games' rules (play, quests, level, trophies, havoc, roxy, woods)
 packages/db         Drizzle sqlite schema for D1 + migrations (the db:migrate scripts pass this folder to `cf d1 migrations apply`)
-packages/gloss      The games' glossy finish: `ToyMaterial` and `glossy()` for three.js materials
+packages/gloss      The games' finishes, from matte to wet: `ToyMaterial` and `glossy()` for three.js materials
 packages/ui         Tile/Square/Pips/KidTile components + the design tokens (src/styles/index.css)
 packages/tsconfig   base / worker / library / spa presets (copied from memoturn)
 ```
@@ -160,7 +160,7 @@ Secrets:
 - Existing kids were migrated linked (`stars` on), so nothing they owned or saved for changed; new kids start unlinked.
 - **Daily quests** (`core/src/quests.ts`, `lib/quests.ts`, `components/play/QuestBoard.tsx`): three a day, in the home's Quests sheet, one from each of three games, seeded by kid and day (`questsFor`). They're play only: nothing about spelling or math. Games report `questEvent` (Havoc Lab as chaos is scored, Gobble and Jelly at the end of a go, a town place on arrival, the studio on each try-on, Campfire Woods as each thing is done, Phoenix DJ Party at the end of a set); progress lives on the device in `jade.quests.{childId}` and starts over each day. Collecting pays through `earnTickets` with key `quest:<day>-<id>`, so the server pays it once. A quest finished while Free is marked `unpaid` (just Done) and never pays, even after Free is turned off, as a go played on Free never does (#27).
 
-**Games:** each has its own notes. Before changing one, read [docs/games/README.md](docs/games/README.md) (game screens, menus, records, levels, the glossy finish) and the game's own file, and keep them up to date.
+**Games:** each has its own notes. Before changing one, read [docs/games/README.md](docs/games/README.md) (game screens, menus, records, levels, finishes) and the game's own file, and keep them up to date.
 
 | Game | Route under `/play/$childId/games/` | Notes |
 |---|---|---|

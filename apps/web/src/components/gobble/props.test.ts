@@ -31,7 +31,7 @@ const tris = (g: BufferGeometry) => (g.index ? g.index.count : g.getAttribute("p
 
 function attributesOk(g: BufferGeometry) {
 	const n = g.getAttribute("position").count;
-	expect(Object.keys(g.attributes).sort()).toEqual(["color", "normal", "position", "tint"]);
+	expect(Object.keys(g.attributes).sort()).toEqual(["color", "finish", "normal", "position", "tint"]);
 	expect(g.getAttribute("normal").count).toBe(n);
 	expect(g.getAttribute("color").count).toBe(n);
 	expect(g.getAttribute("color").itemSize).toBe(3);

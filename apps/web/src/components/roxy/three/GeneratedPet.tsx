@@ -1,4 +1,4 @@
-import { ToyMaterial } from "@jade/gloss";
+import { FINISH, ToyMaterial } from "@jade/gloss";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { type ReactNode, Suspense, useEffect, useMemo, useRef } from "react";
 import { Box3, Color, type Group, type Mesh, type MeshStandardMaterial, type Object3D, Vector2, Vector3 } from "three";
@@ -43,6 +43,8 @@ type GeneratedPetDef = {
 	dark?: [number, number];
 	marksL?: number;
 	swap?: true;
+	/** Skin, scales or shell, which shine. Fur doesn't. */
+	wet?: true;
 	at?: V3;
 	around?: ReactNode;
 };
@@ -73,6 +75,7 @@ export const GENERATED_PETS: Partial<Record<string, GeneratedPetDef>> = {
 	},
 	"pet-goldfish": {
 		model: "pet-goldfish",
+		wet: true,
 		height: 0.2,
 		turn: Math.PI / 2,
 		at: [0, 0.18, 0.02],
@@ -84,6 +87,7 @@ export const GENERATED_PETS: Partial<Record<string, GeneratedPetDef>> = {
 	},
 	"pet-turtle": {
 		model: "pet-turtle",
+		wet: true,
 		height: 0.34,
 		turn: Math.PI,
 		dark: [0.08, 0.12],
@@ -93,6 +97,7 @@ export const GENERATED_PETS: Partial<Record<string, GeneratedPetDef>> = {
 	},
 	"pet-frog": {
 		model: "pet-frog",
+		wet: true,
 		height: 0.45,
 		split: [0.7, 0.78],
 		swap: true,
@@ -129,7 +134,7 @@ function tinted(source: MeshStandardMaterial, def: GeneratedPetDef) {
 		uDark: { value: new Vector2(...(def.dark ?? DARK)) },
 		uMarksL: { value: def.marksL ?? split[0] - 0.08 },
 	};
-	const material = new ToyMaterial({ map: source.map, gloss: 0.6 }).patch("tinted-pet", (shader) => {
+	const material = new ToyMaterial({ map: source.map, gloss: def.wet ? FINISH.vinyl : FINISH.satin }).patch("tinted-pet", (shader) => {
 		Object.assign(shader.uniforms, uniforms);
 		shader.fragmentShader = `uniform vec3 uCoat;\nuniform vec3 uMarks;\nuniform vec2 uSplit;\nuniform vec2 uKeep;\nuniform vec2 uDark;\nuniform float uMarksL;\n${shader.fragmentShader.replace("#include <map_fragment>", TINT)}`;
 	});

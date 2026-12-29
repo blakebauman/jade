@@ -242,7 +242,7 @@ function Plant({ p, big = false }: { p: [number, number, number]; big?: boolean 
 					scale={[0.75, 0.12, 0.28]}
 				>
 					<sphereGeometry args={[1, 10, 6]} />
-					<ToyMat color={i % 2 ? "#4f9a4a" : "#6cb851"} />
+					<ToyMat color={i % 2 ? "#4f9a4a" : "#6cb851"} gloss={FINISH.matte} />
 				</mesh>
 			))}
 		</group>

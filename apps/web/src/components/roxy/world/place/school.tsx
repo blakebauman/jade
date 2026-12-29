@@ -1,5 +1,5 @@
 import { FINISH } from "@jade/gloss";
-import { ToyMat } from "#/components/three/toy.tsx";
+import { Gloss, ToyMat } from "#/components/three/toy.tsx";
 import { Static } from "../batch.tsx";
 import { Cyl, GOLD, LEAF, LEAF_LIGHT, lighter, POT, Toon, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
 import { Model } from "../Model.tsx";
@@ -221,7 +221,7 @@ const WHEEL = (
 
 /** The reading corner: a big round rug and two beanbags by the bookshelf. */
 const reading = (
-	<>
+	<Gloss value={FINISH.matte}>
 		<Cyl r={1.3} h={0.02} p={[1.9, 0.01, 7.1]} c="#8a5bd1" seg={36} />
 		<Cyl r={1.15} h={0.022} p={[1.9, 0.012, 7.1]} c="#f6e7c4" seg={36} />
 		<Cyl r={0.8} h={0.024} p={[1.9, 0.014, 7.1]} c="#c7b3f0" seg={36} />
@@ -239,7 +239,7 @@ const reading = (
 			<B s={[0.36, 0.05, 0.26]} p={[0, 0, 0]} c="#e85d75" />
 			<B s={[0.33, 0.03, 0.23]} p={[0.01, 0.035, 0]} c={WHITE} />
 		</group>
-	</>
+	</Gloss>
 );
 
 /** Carpet squares at the front, where the class sits for a story by the board. */

@@ -135,7 +135,7 @@ let bodyMat: ToyMaterial | undefined;
 /** Toon, coloured by its vertices; parts marked `tint` take each copy's paint colour. */
 function bodyMaterial() {
 	if (bodyMat) return bodyMat;
-	bodyMat = new ToyMaterial({ vertexColors: true }).patch("gobble-tint", (shader) => {
+	bodyMat = new ToyMaterial({ vertexColors: true }, true).patch("gobble-tint", (shader) => {
 		shader.vertexShader = shader.vertexShader
 			.replace("#include <common>", "#include <common>\nattribute float tint;")
 			.replace(

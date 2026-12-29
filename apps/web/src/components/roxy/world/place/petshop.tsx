@@ -1,3 +1,5 @@
+import { FINISH } from "@jade/gloss";
+import { Gloss } from "#/components/three/toy.tsx";
 import { Static } from "../batch.tsx";
 import { Cyl, GOLD, LEAF, LEAF_LIGHT, lighter, Toon, WHITE, WOOD, WOOD_DARK } from "../Furniture.tsx";
 import { Model } from "../Model.tsx";
@@ -246,8 +248,10 @@ const birdcage = (
 const pen = (
 	<group position={[3.4, 0, 1.75]}>
 		<B s={[1.5, 0.06, 1.05]} p={[0, 0.03, 0]} c="#c9a07a" />
-		<B s={[1.2, 0.14, 0.8]} p={[0, 0.1, 0]} c="#7cc8e8" />
-		<B s={[1.1, 0.06, 0.7]} p={[0, 0.18, 0]} c="#bfe3f0" />
+		<Gloss value={FINISH.matte}>
+			<B s={[1.2, 0.14, 0.8]} p={[0, 0.1, 0]} c="#7cc8e8" />
+			<B s={[1.1, 0.06, 0.7]} p={[0, 0.18, 0]} c="#c3e4f0" />
+		</Gloss>
 		{[-0.8, 0.8].flatMap((x) => [-0.55, 0.55].map((z) => <B key={`${x}${z}`} s={[0.09, 0.52, 0.09]} p={[x, 0.26, z]} c={WOOD} />))}
 		{[0.2, 0.42].map((y) => (
 			<group key={y}>
@@ -257,8 +261,10 @@ const pen = (
 				<B s={[0.05, 0.06, 1.18]} p={[0.8, y, 0]} c={WOOD} />
 			</group>
 		))}
-		{puppy(-0.22, 0, 0.3, "#d9a066", "#9c6b3f")}
-		{puppy(0.25, 0.08, 2.6, "#f7f4ee", "#6b4a33")}
+		<Gloss value={FINISH.matte}>
+			{puppy(-0.22, 0, 0.3, "#d9a066", "#9c6b3f")}
+			{puppy(0.25, 0.08, 2.6, "#f7f4ee", "#6b4a33")}
+		</Gloss>
 		<Cyl r={0.1} r2={0.08} h={0.06} p={[0.55, 0.06, 0.35]} c="#3d74c9" seg={12} />
 		<Cyl r={0.075} h={0.02} p={[0.55, 0.09, 0.35]} c="#9fd8f0" seg={12} />
 	</group>
@@ -266,22 +272,24 @@ const pen = (
 
 /** The cat's tree: a rope-wound post, a carpeted top with the shop cat asleep on it, and a pompom on a string. */
 const catTree = (
-	<group position={[3.2, 0, 6.8]}>
-		<B s={[0.8, 0.08, 0.8]} p={[0, 0.04, 0]} c="#c9a5d8" />
-		<Cyl r={0.1} h={1.2} p={[0, 0.66, 0]} c="#e8d9b0" seg={10} />
-		{[0.25, 0.45, 0.65, 0.85, 1.05].map((y) => (
-			<Cyl key={y} r={0.106} h={0.03} p={[0, y, 0]} c="#cbb68c" seg={10} />
-		))}
-		<Cyl r={0.36} h={0.07} p={[0, 1.28, 0]} c="#c9a5d8" seg={16} />
-		<Cyl r={0.25} h={0.05} p={[0.25, 0.65, 0]} c="#c9a5d8" seg={14} />
-		<Ball r={0.2} p={[0, 1.43, 0]} c="#f08a3c" s={[1.35, 0.65, 1.05]} />
-		<Ball r={0.12} p={[0.2, 1.47, 0.1]} c="#f08a3c" />
-		<Cyl r={0.001} r2={0.045} h={0.08} p={[0.16, 1.6, 0.1]} c="#f08a3c" seg={5} />
-		<Cyl r={0.001} r2={0.045} h={0.08} p={[0.26, 1.6, 0.08]} c="#f08a3c" seg={5} />
-		<Ball r={0.04} p={[-0.22, 1.36, 0.16]} c="#e07a2c" s={[2.2, 0.8, 1]} />
-		<Cyl r={0.006} h={0.4} p={[-0.3, 1.05, 0.12]} c="#6b5a4a" seg={4} />
-		<Ball r={0.05} p={[-0.3, 0.83, 0.12]} c="#e85d75" />
-	</group>
+	<Gloss value={FINISH.matte}>
+		<group position={[3.2, 0, 6.8]}>
+			<B s={[0.8, 0.08, 0.8]} p={[0, 0.04, 0]} c="#c9a5d8" />
+			<Cyl r={0.1} h={1.2} p={[0, 0.66, 0]} c="#e8d9b0" seg={10} />
+			{[0.25, 0.45, 0.65, 0.85, 1.05].map((y) => (
+				<Cyl key={y} r={0.106} h={0.03} p={[0, y, 0]} c="#cbb68c" seg={10} />
+			))}
+			<Cyl r={0.36} h={0.07} p={[0, 1.28, 0]} c="#c9a5d8" seg={16} />
+			<Cyl r={0.25} h={0.05} p={[0.25, 0.65, 0]} c="#c9a5d8" seg={14} />
+			<Ball r={0.2} p={[0, 1.43, 0]} c="#f08a3c" s={[1.35, 0.65, 1.05]} />
+			<Ball r={0.12} p={[0.2, 1.47, 0.1]} c="#f08a3c" />
+			<Cyl r={0.001} r2={0.045} h={0.08} p={[0.16, 1.6, 0.1]} c="#f08a3c" seg={5} />
+			<Cyl r={0.001} r2={0.045} h={0.08} p={[0.26, 1.6, 0.08]} c="#f08a3c" seg={5} />
+			<Ball r={0.04} p={[-0.22, 1.36, 0.16]} c="#e07a2c" s={[2.2, 0.8, 1]} />
+			<Cyl r={0.006} h={0.4} p={[-0.3, 1.05, 0.12]} c="#6b5a4a" seg={4} />
+			<Ball r={0.05} p={[-0.3, 0.83, 0.12]} c="#e85d75" />
+		</group>
+	</Gloss>
 );
 
 /** The parrot on her perch, with a seed cup. */
@@ -426,9 +434,11 @@ export const petshop: Place = {
 				{bagsAndBasket}
 				{pottedPlant(0.6, 7.3, 1.4)}
 				{/* A round rug in the middle, and paw prints in from the door. */}
-				<Cyl r={1.15} h={0.02} p={[5, 0.01, 4.3]} c="#f2c94c" seg={32} />
-				<Cyl r={0.95} h={0.024} p={[5, 0.012, 4.3]} c="#fbe6c6" seg={32} />
-				<Cyl r={0.55} h={0.028} p={[5, 0.014, 4.3]} c="#9fd9c4" seg={32} />
+				<Gloss value={FINISH.matte}>
+					<Cyl r={1.15} h={0.02} p={[5, 0.01, 4.3]} c="#f2c94c" seg={32} />
+					<Cyl r={0.95} h={0.024} p={[5, 0.012, 4.3]} c="#fbe6c6" seg={32} />
+					<Cyl r={0.55} h={0.028} p={[5, 0.014, 4.3]} c="#9fd9c4" seg={32} />
+				</Gloss>
 				{[
 					[1.1, 5.95],
 					[1.55, 5.7],
