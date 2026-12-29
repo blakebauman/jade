@@ -1,8 +1,10 @@
 import * as T from "three";
 import { axle, bar, bb, black, carbon, chrome, lime, Part, type Point, rubber, tau, violet, white } from "./parts.ts";
 
+import { halfWheelbase as dropout } from "./ride.ts";
+
 const gold = 0xf1a64a;
-const dropout = 0.605;
+
 const steerSlope = 0.423;
 const up = new T.Vector3(0, 1, 0);
 const headAxis = new T.Vector3(0, 1, steerSlope).normalize();

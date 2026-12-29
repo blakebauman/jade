@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { course, deckLength, finish } from "./ride.ts";
 import { across, profile } from "./surface.ts";
 import { terrainGeometry } from "./terrain.ts";
+import { verge } from "./verge.ts";
 
 it("routes a single worn line through gates, onto decks and clear of hazards", () => {
 	for (let seed = 42; seed < 74; seed++) {
@@ -43,4 +44,49 @@ it("matches surface geometry and shading across chunk boundaries", () => {
 	}
 	a.dispose();
 	b.dispose();
+});
+
+it("joins both rock shelves to the same trail and keeps their lips within steering range", () => {
+	for (let seed = 1; seed <= 32; seed++) {
+		const t = course(seed);
+		expect(t.drops[0]!.side).toBe(-t.drops[1]!.side);
+		for (const drop of t.drops) {
+			const bed = profile(t, drop.d);
+			expect(bed.split).toBe(1);
+			const landing = profile(t, drop.d + 19);
+			expect(landing.split).toBe(1);
+			expect(landing.half).toBeGreaterThan(bed.half);
+			expect(landing.lip).toBe(0);
+			expect(Math.abs(bed.alternate) + bed.half).toBeLessThan(across(4.45));
+			expect(bed.ground(bed.alternate)).toBeGreaterThan(bed.ground(bed.line) + 0.4);
+			for (const d of [drop.d - 17, drop.d + 31]) {
+				const join = profile(t, d);
+				expect(join.alternate).toBe(join.line);
+				expect(join.split).toBe(0);
+			}
+		}
+	}
+});
+
+it("keeps ledges and new foliage clear of both riding lines within the chunk budget", () => {
+	for (const seed of [42, 43, 44, 45]) {
+		const t = course(seed);
+		for (let start = 0; start < finish; start += 48) {
+			let clearance = Infinity,
+				count = 0;
+			verge(t, start, (a, b, c) => {
+				count++;
+				for (const [x, y, z] of [a, b, c]) {
+					const bed = profile(t, -z);
+					const off = x - t.x(-z);
+					const width = off < bed.line ? bed.left : bed.right;
+					clearance = Math.min(clearance, Math.abs(off - bed.line) - 0.7 * width);
+					if (bed.split > 0.45) clearance = Math.min(clearance, Math.abs(off - bed.alternate) - 0.7 * bed.half);
+					if (!Number.isFinite(y)) throw Error("Invalid verge height");
+				}
+			});
+			expect(clearance).toBeGreaterThan(0);
+			expect(count).toBeLessThanOrEqual(1000);
+		}
+	}
 });

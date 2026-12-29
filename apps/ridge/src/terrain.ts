@@ -21,10 +21,11 @@ export function terrainGeometry(t: Trail, start: number) {
 		indices: number[] = [];
 	const color = new T.Color(),
 		verge = new T.Color();
+	const slab = new T.Color(t.biome === "Sedona" ? 0xbe6049 : t.biome === "Snowline" ? 0x748592 : 0x88776a);
 	let stride = 0;
 	for (let row = 0; row <= 96; row++) {
 		const d = start + row * 0.5,
-			{ line, left, right, ground } = profile(t, d);
+			{ line, left, right, ground, split, alternate, half, lip } = profile(t, d);
 		const distances = (width: number) => [
 			0.095,
 			0.23,
@@ -33,6 +34,7 @@ export function terrainGeometry(t: Trail, start: number) {
 			width + 0.08,
 			width + 0.28,
 			width + 0.63,
+			...[0.2, 0.4, 0.6, 0.8].map((k) => T.MathUtils.lerp(width + 0.63, 2.7, k)),
 			2.7,
 			3.7,
 			5,
@@ -62,14 +64,21 @@ export function terrainGeometry(t: Trail, start: number) {
 			verge.copy(shade).lerp(sun, patch);
 			color.copy(rut).lerp(dirt, smooth(a, 0.015, 0.23));
 			color.lerp(edge, smooth(margin, -w * 0.52, 0.04));
-			color.lerp(verge, smooth(margin, -0.14, 0.27));
+			// Break the dirt/grass boundary into short scoured pockets.
+			const erosion = 0.12 * speckle + 0.1 * Math.sin(d * 3.1 + u * 5.4);
+			color.lerp(verge, smooth(margin + erosion, -0.14, 0.27));
+			color.multiplyScalar(1 - 0.23 * (1 - smooth(Math.abs(margin + erosion), 0, 0.37)));
+			const branchDistance = Math.abs(x - alternate);
+			const branch = split * (1 - smooth(branchDistance, half - 0.12, half + 0.16));
+			color.lerp(rut, branch).lerp(dirt, branch * smooth(branchDistance, 0, 0.18) * 0.72);
+			color.lerp(slab, branch * smooth(lip, 0.1, 0.58) * (0.82 + 0.16 * speckle));
 			color.multiplyScalar(0.98 + 0.09 * speckle + 0.065 * Math.sin(2.45 * x + d * 0.64));
 			colors.push(color.r, color.g, color.b);
 			positions.push(t.x(d) + x, ground(x), -d);
 			// Only the centre strip samples the tread in the soil atlas. Beyond the
 			// edges mirror a track-free portion so no parallel tire paths appear.
 			const v = margin < 0 ? 0.5 + (0.14 * u) / w : 0.5 + Math.sign(u) * (0.14 + 0.1 * (1 - Math.cos(margin * 2)));
-			uv.push(v, -d / 3.8);
+			uv.push(T.MathUtils.lerp(v, 0.5 + (0.14 * (x - alternate)) / half, branch), -d / 3.8);
 			if (row && j) {
 				const i = row * stride + j;
 				indices.push(i - stride - 1, i - stride, i - 1, i - 1, i - stride, i);

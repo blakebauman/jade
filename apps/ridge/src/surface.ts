@@ -2,6 +2,8 @@ import type { Ride } from "./ride.ts";
 
 type Trail = Ride["trail"];
 export const deckLength = 4.5;
+export const dropOffset = 1.6;
+export const dropHalfWidth = 0.53;
 // Convert the existing steering and collision coordinates to metres. The same
 // conversion keeps the bike, ghosts, gates and obstacles on their original lines.
 export const across = (offset: number) => offset * 0.52;
@@ -35,6 +37,13 @@ export function profile(t: Trail, d: number) {
 	const width = 0.78 + (1 - approach) * 0.45 + garden * 0.19 + apron + 0.1 * Math.sin(0.24 * d + phase) + 0.07 * Math.sin(1.27 * d);
 	const left = width + 0.09 * Math.sin(2.4 * d + phase);
 	const right = width + 0.1 * Math.cos(1.89 * d + phase);
+	const drop = t.drops.find((f) => d > f.d - 17 && d < f.d + 31);
+	const gap = drop ? d - drop.d : 0;
+	// Leave room for a fast rider to touch down before the two paths converge.
+	const split = drop ? smooth(gap, -17, -5) * (1 - smooth(gap, 21, 31)) : 0;
+	const alternate = drop ? line + (drop.side * dropOffset - line) * split : line;
+	const lip = split * 0.65 * smooth(gap, -12, -1) * (1 - smooth(gap, 0, 1.6));
+	const half = dropHalfWidth + 0.18 * smooth(gap, 3, 14);
 	const aspect = Math.cos(phase * 0.07) > 0 ? 1 : -1;
 	const slope = aspect * (0.69 + 0.23 * Math.sin(d * 0.047 + phase) + 0.13 * Math.cos(d * 0.17)) * approach;
 	const bed = d < 0 ? t.y(0) - d * 0.11 : t.y(d),
@@ -48,21 +57,24 @@ export function profile(t: Trail, d: number) {
 		const outside = Math.max(0, Math.abs(x) - 2.35);
 		const cross = slope * x;
 		const rough = 0.061 * Math.sin(d * 1.37 + x * 2.3) + 0.052 * Math.cos(d * 0.72 - x * 4.9);
-		const bluff = t.biome === "Sedona" ? 1.38 : 1;
+		const bluff = (t.biome === "Sedona" ? 1.38 : 1) * (1 + garden * 0.38);
 		const hillside =
 			outside *
 			((slope * Math.sign(x) * (cross < 0 ? 1.14 : 0.84) * bluff) / (1 + outside * 0.025) +
 				0.13 * approach * Math.sin(x * 0.68 + d * 0.13) -
 				0.014 * outside);
+		// A short stone shelf lifts one line above the ordinary trail. Both
+		// treads taper back together on the same continuous terrain mesh.
+		const branch = split * (1 - smooth(Math.abs(x - alternate), half - 0.12, half + 0.24));
 		const rut = -0.055 * Math.exp(-24 * u * u);
 		return (
 			bed +
-			approach * (0.056 * cross + (1 - deck) * (rut + rim * (0.09 + 0.048 * cross + rough))) +
+			approach * (0.056 * cross + (1 - deck) * (branch * lip + (1 - branch) * (rut + rim * (0.09 + 0.048 * cross + rough)))) +
 			hillside +
 			(1 - deck) * 0.106 * Math.min(2.45, Math.max(0, -x * bank)) ** 2
 		);
 	}
-	return { line, left, right, ground };
+	return { line, left, right, ground, drop, alternate, split, half, lip };
 }
 export function groundAt(t: Trail, d: number, x: number) {
 	return profile(t, d).ground(x);

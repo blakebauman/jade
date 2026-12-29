@@ -1,4 +1,4 @@
-import { across, deckLength, groundAt, groundPitch, profile } from "./surface.ts";
+import { across, deckLength, dropHalfWidth, dropOffset, groundAt, groundPitch, profile } from "./surface.ts";
 
 export { deckLength };
 export function random(seed: number) {
@@ -12,12 +12,26 @@ export function biomeFor(seed: number) {
 	return biomes[(seed + 2) % biomes.length]!;
 }
 
+// Keep the four biome choices in the same group, including the partial
+// groups at either end of the four-digit range.
+export function biomeSeed(seed: number, biome: (typeof biomes)[number]) {
+	const id = seed - biomes.indexOf(biomeFor(seed)) + biomes.indexOf(biome);
+	return id < 1 ? id + 4 : id > 9999 ? id - 4 : id;
+}
+
 export const deckHeight = (left: number) => 0.03 + 1.06 * clamp(1 - left / deckLength) ** 2;
 export const finish = 780;
+export const manualTarget = 12;
+export const dropBonus = 150;
+export const halfWheelbase = 0.605;
+export const manualAngle = 0.42;
+const steeringResponse = 14;
+const steeringForceMax = 34;
+const rollingResistance = 5.5;
 export const step = 1 / 120;
 export type EventName = "gate" | "crash" | "jump" | "land" | "trick" | "finish";
 export type Phase = "ready" | "riding" | "paused" | "finished";
-export type Control = "left" | "right" | "brake" | "pedal" | "jump" | "trick";
+export type Control = "left" | "right" | "brake" | "pedal" | "jump" | "trick" | "manual";
 export const sections = [
 	{ start: 0, name: "Forest flow" },
 	{ start: 192, name: "Rock garden" },
@@ -39,16 +53,21 @@ export function course(seed: number) {
 	const bends = 16 + rng() * 6,
 		phase = rng() * 6,
 		grade = 0.21 + rng() * 0.07;
-	// Shorter linked bends give way to wider landings and a straight run-in.
+	// Linked banked turns carved into the rock garden. Ease the bend in
+	// and out over a full approach so the chase camera keeps a clear view.
+	const traverse = (d: number) => smooth((d - 186) / 40) * (1 - smooth((d - 315) / 42));
 	const x = (d: number) =>
-		(Math.sin(d / bends + phase) * 6 + Math.sin(d / 13 + seed) * 3) * (1 - 0.56 * smooth((d - 330) / 100)) + 2.8 * Math.sin(d / 33 + phase);
+		traverse(d) * 4.7 * Math.sin(d / 11.8 + phase) +
+		(Math.sin(d / bends + phase) * 6 + Math.sin(d / 13 + seed) * 3) * (1 - 0.56 * smooth((d - 330) / 100)) +
+		2.8 * Math.sin(d / 33 + phase);
 	const slope = (d: number) => (x(d + 1) - x(d - 1)) / 2;
 	const curve = (d: number) => (slope(d + 2) - slope(d - 2)) / 4;
 	const bank = (d: number) => clamp(curve(d) * 29, -1, 1) * smooth(d / 24) * (1 - smooth((d - 354) / 60));
+	// Keep the log far enough uphill to land before the first fork.
 	const features = (
 		[
 			[38, "ramp"],
-			[108, "log"],
+			[94, "log"],
 			[180, "rock"],
 			[244, "rock"],
 			[302, "rock"],
@@ -66,7 +85,7 @@ export function course(seed: number) {
 		side: (i >= 2 && i <= 4 ? (i % 2 ? 1 : -1) : rng() > 0.5 ? 1 : -1) * (i >= 5 && i <= 8 ? 0.68 : 1),
 	}));
 	const base = (d: number) => -d * grade + 1.25 * Math.sin(d / 18 + phase);
-	const rollers = [25, 52, 103, 164, 302, 355, 652, 690, 713].map((c) => c + Math.floor(rng() * 4));
+	const rollers = [25, 52, 95, 164, 302, 355, 652, 690, 713].map((c) => c + Math.floor(rng() * 4));
 	const roller = (d: number) => {
 		for (const crest of rollers) {
 			const delta = d - crest;
@@ -75,7 +94,13 @@ export function course(seed: number) {
 		return 0;
 	};
 	const y = (d: number) => base(d) + roller(d);
-	return { seed, biome, name, grade, features, rollers, base, x, y, slope, curve, bank };
+	// The first drop lands on the side of the next gate. The sprint mirrors it.
+	const side = Math.sign(features[2]!.x);
+	const drops = [
+		{ d: rollers[3]! - 2, side },
+		{ d: rollers[7]! - 2, side: -side },
+	];
+	return { seed, biome, name, grade, drops, features, rollers, base, x, y, slope, curve, bank };
 }
 export class Ride {
 	trail: ReturnType<typeof course>;
@@ -92,6 +117,7 @@ export class Ride {
 	squash = 0;
 	steering = 0;
 	slip = 0;
+	drift = 0;
 	load = 0;
 	pump = 0;
 	impact = 0;
@@ -133,6 +159,12 @@ export class Ride {
 	get sectionName() {
 		return this.trail.biome === "Sedona" && this.d < 192 ? "Canyon flow" : this.section.name;
 	}
+	get driving() {
+		return this.keys.has("pedal") && !this.keys.has("brake") && !this.air && this.manual < 0.1 && this.load < 0.52;
+	}
+	get rearRoll() {
+		return 1 - (this.keys.has("brake") && !this.air ? this.slip * 0.85 : 0);
+	}
 	get loose() {
 		return this.section.name === "Rock garden";
 	}
@@ -141,11 +173,34 @@ export class Ride {
 			(f) => f.obstacle !== "clear" && f.d + 30 > this.d && f.d + 30 - this.d < Math.max(23, this.speed * 1.55),
 		);
 	}
+	get dropApproach() {
+		const drop = this.trail.drops.find((f) => f.d > this.d && f.d - this.d < Math.max(19, this.speed * 1.3));
+		if (!drop || this.air || this.recovery > 0 || this.next) return undefined;
+		const side = drop.side > 0 ? "right" : "left";
+		const distance = Math.ceil(drop.d - this.d);
+		// Estimate the sideways travel left as steering and momentum decay.
+		// Cue only a rider already steering onto the optional line.
+		const drift = across((this.lateral + (this.steering * steeringForceMax) / steeringResponse) / rollingResistance);
+		const x = across(this.offset) * drop.side;
+		// A landing curving away from this side carries the rear tire farther
+		// outside. Aim toward the inside of the lip while there's room to coast.
+		const bend = drop.side * (this.trail.slope(drop.d) - this.trail.slope(drop.d + this.speed * 0.7));
+		const margin = clamp(bend * 2, 0, 0.38) * smooth((drop.d - this.d) / 9);
+		const release = this.keys.has(side) && x + drop.side * drift >= dropOffset - 0.25 - margin;
+		const aligned = Math.abs(x - dropOffset) <= dropHalfWidth;
+		return { side, distance, release, aligned } as const;
+	}
 	get crest() {
 		return this.trail.rollers.find((d) => this.d >= d - 3 && this.d < d + 5);
 	}
 	get heading() {
-		return -Math.atan(this.trail.slope(this.d) + across(this.lateral) / Math.max(5, this.speed));
+		return this.drift - Math.atan(this.trail.slope(this.d) + across(this.lateral) / Math.max(5, this.speed));
+	}
+	get rearContact() {
+		const yaw = this.heading;
+		const d = this.d - halfWheelbase * Math.cos(yaw);
+		const x = this.trail.x(this.d) + across(this.offset) + halfWheelbase * Math.sin(yaw);
+		return { d, x, offset: x - this.trail.x(d) };
 	}
 	get flightPitch() {
 		return Math.atan2(this.liftOff + this.vy * 0.72, Math.max(this.speed, 12));
@@ -157,10 +212,18 @@ export class Ride {
 	score = 0;
 	gates = 0;
 	tricks = 0;
-	private spinPaid = false;
+	private freestylePaid = false;
+	manual = 0;
+	manualDistance = 0;
+	manualPaid = false;
+	whip = 0;
+	whipReady = false;
+	whips = 0;
+	manuals = 0;
 	falls = 0;
 	recovery = 0;
 	notice = "";
+	showLanding = false;
 	ttl = 0;
 	spin = 0;
 	tricking = false;
@@ -173,7 +236,8 @@ export class Ride {
 	get total() {
 		return this.score + Math.max(0, Math.round((85 - this.time) * 10));
 	}
-	say(text: string) {
+	say(text: string, showLanding = false) {
+		this.showLanding = showLanding;
 		this.notice = text;
 		this.ttl = 1.1;
 	}
@@ -199,14 +263,17 @@ export class Ride {
 	get ramp() {
 		return this.onDeck ? deckHeight(this.deckLip - this.d) : 0;
 	}
-	launch(v: number) {
+	launch(v: number, drop = false) {
 		this.speed = Math.max(5, this.speed);
+		this.manualDistance = 0;
 		this.air = 0.01 + this.ramp;
 		this.deckLip = 0;
 		// Carry the grade of the approach through takeoff. A single rut or
 		// stone under one tire should not pitch the entire flight downhill.
 		const x = across(this.offset);
-		this.liftOff = ((groundAt(this.trail, this.d + 2.5, x) - groundAt(this.trail, this.d - 2.5, x)) * this.speed) / 5;
+		// A drop ends abruptly. Sample only the approach to its edge.
+		const end = drop ? this.d : this.d + 2.5;
+		this.liftOff = ((groundAt(this.trail, end, x) - groundAt(this.trail, this.d - 2.5, x)) * this.speed) / (drop ? 2.5 : 5);
 		this.vy = v;
 		this.emit("jump");
 		if (this.queuedSpin > 0) {
@@ -218,9 +285,11 @@ export class Ride {
 	crash(cause: string) {
 		this.falls++;
 		this.deckLip = this.queuedSpin = this.pumpWindow = 0;
+		this.manual = this.manualDistance = this.whip = 0;
+		this.whipReady = false;
 		this.crashSide = Math.sign(this.lateral || this.offset || 1);
 		this.impact = 1;
-		this.slip = this.steering = this.load = this.suspensionRate = this.pump = 0;
+		this.slip = this.drift = this.steering = this.load = this.suspensionRate = this.pump = 0;
 		this.speed = 0;
 		this.air = this.vy = this.spin = this.pending = this.lateral = 0;
 		this.tricking = false;
@@ -246,16 +315,37 @@ export class Ride {
 			prev = this.d;
 		const steer = Number(k.has("right")) - Number(k.has("left"));
 		const brake = k.has("brake");
-		this.steering += (steer - this.steering) * step * 14;
+		this.steering += (steer - this.steering) * step * steeringResponse;
 		this.pumpWindow -= step;
 		this.queuedSpin -= step;
 		const prevRamp = this.ramp;
+		// Both pedals stay level in a manual. Braking and takeoff settle the front.
+		const balancing = k.has("manual") && !this.air && !this.onDeck && !brake && this.speed >= 7;
+		this.manual += ((balancing ? 1 : 0) - this.manual) * step * (balancing ? 9 : 16);
+		if (this.manual < 0.01) this.manual = 0;
+		if (this.manualDistance && !balancing && this.manual < 0.15) {
+			if (!this.manualPaid && this.manualDistance >= manualTarget && !this.onDeck && !this.air) {
+				this.manualPaid = true;
+				this.manuals++;
+				this.score += 50;
+				this.say("Manual +50", true);
+				this.suspensionRate += 3;
+			}
+			this.manualDistance = 0;
+		}
+		// Whipping turns the bike under the rider without turning the chase camera.
+		const whipping = this.air > 0 && !this.tricking && this.speed >= 7;
+		const targetYaw = whipping ? steer * 0.92 : 0;
+		this.whip += (targetYaw - this.whip) * step * (targetYaw ? 8 : 16);
+		if (Math.abs(this.whip) < 0.005) this.whip = 0;
+		if (whipping && Math.abs(this.whip) > 0.68) this.whipReady = true;
 		this.pump = Math.max(0, this.pump - step * 2);
 		const bed = profile(t, prev);
 		const x = across(this.offset);
 		const oldHeight = bed.ground(x);
-		const delta = x - bed.line;
-		const width = delta < 0 ? bed.left : bed.right;
+		const onBranch = bed.split > 0.38 && Math.abs(x - bed.alternate) < Math.abs(x - bed.line) && Math.abs(x - bed.alternate) < 0.86;
+		const delta = x - (onBranch ? bed.alternate : bed.line);
+		const width = onBranch ? bed.half : delta < 0 ? bed.left : bed.right;
 		const shoulder = smooth((Math.abs(delta) - width + 0.08) / 0.65);
 		const grade = this.tilt;
 		const curve = t.curve(prev);
@@ -264,8 +354,11 @@ export class Ride {
 		const outside = Math.max(0, -this.offset * berm);
 		const grip = (t.biome === "Snowline" ? 0.83 : t.biome === "Autumn" ? 0.92 : 1) * (this.loose ? 0.8 : 1) * (brake ? 0.74 : 1);
 		const demand = Math.abs(corner) * 0.056 + Math.abs(this.steering) * 0.42 + (brake ? 0.32 : 0);
-		const slide = clamp((demand - grip - 0.08 * outside) * 1.65);
+		// Braking into a turn breaks rear traction at speed, even on a straight.
+		const skid = brake && !this.air ? this.steering * smooth((this.speed - 8) / 11) : 0;
+		const slide = Math.max(Math.abs(skid) * 0.7, clamp((demand - grip - 0.08 * outside) * 1.65));
 		this.slip += ((this.air ? 0 : slide) - this.slip) * step * 9;
+		this.drift += (-skid * this.slip * 0.53 - this.drift) * step * (skid ? 9 : 13);
 		if (!this.air) {
 			const crest = this.crest;
 			if (crest !== undefined && prev >= crest && this.pumpWindow > 0 && this.pumpedAt !== crest && !brake) {
@@ -274,7 +367,7 @@ export class Ride {
 				this.speed += 2.8;
 				this.say("Pump · Speed up");
 			}
-			const drive = 3.25 - grade * 11 + Number(k.has("pedal")) * 4 + (this.d >= 630 ? 2 : 0);
+			const drive = 3.25 - grade * 11 + Number(k.has("pedal") && !balancing) * 4 + (this.d >= 630 ? 2 : 0);
 			const drag =
 				Number(brake) * 16 +
 				this.speed ** 2 * 0.016 +
@@ -285,11 +378,12 @@ export class Ride {
 			this.speed = clamp(this.speed + step * (drive - drag), 5, 28);
 		}
 		this.d += step * this.speed;
+		if (balancing && this.manual >= 0.75) this.manualDistance += this.d - prev;
 		const leanTarget = clamp(corner * 0.027 + this.steering * 0.46 + berm * 0.14, -0.77, 0.77);
 		this.lean += (leanTarget - this.lean) * step * (this.air ? 3 : 8);
 		// On a bank the surface redirects the rider. Overloaded tires drift out.
-		const steeringForce = this.steering * (this.air ? 9 : 34 * (1 - this.slip * 0.38));
-		const resistance = this.air ? 2.9 : 5.5 - this.slip * 2.1;
+		const steeringForce = this.steering * (this.air ? 9 : (1 - 0.26 * this.manual) * steeringForceMax * (1 - this.slip * 0.38));
+		const resistance = this.air ? 2.9 : rollingResistance - this.slip * 2.1;
 		const outward = (corner * (0.52 + 0.29 * this.slip)) / (1 + outside * 0.65);
 		// A light return toward the packed tread only near its edges. Never
 		// steer against the player or redirect a jump in midair.
@@ -316,17 +410,26 @@ export class Ride {
 				this.squash = 1;
 				this.speed *= 1 - Math.max(0, this.impact - 0.72) * 0.23;
 				if (this.tricking && this.spin < 0.96) return this.crash("Late spin");
-				if (this.tricking) {
-					// One freestyle bonus per section. Ramp and log spins always count.
-					if (this.pending || !this.spinPaid) {
-						if (!this.pending) this.spinPaid = true;
-						this.pending += 250;
-					} else this.say("360 · Next bonus after gate");
-					this.tricks++;
+				const cleanWhip = this.whipReady && !this.tricking && Math.abs(this.whip) < 0.2;
+				if (this.whipReady && !this.tricking && !cleanWhip) {
+					this.speed *= 1 - 0.14 * Math.abs(this.whip);
+					this.slip = Math.max(this.slip, Math.abs(this.whip) * 0.8);
+					if (!this.pending) this.say("Sideways landing", true);
+				}
+				this.whipReady = false;
+				const name = this.tricking ? "360" : cleanWhip ? "Whip" : this.pending === dropBonus ? "Rock drop" : "Clean air";
+				if (this.tricking || cleanWhip) {
+					// One freestyle bonus per section. Tricks over features always count.
+					if (this.pending || !this.freestylePaid) {
+						if (!this.pending) this.freestylePaid = true;
+						this.pending += this.tricking ? 250 : 100;
+					} else this.say(`${name} · Next bonus after gate`);
+					if (this.tricking) this.tricks++;
+					else this.whips++;
 				}
 				if (this.pending) {
 					this.score += this.pending;
-					this.say(`${this.tricking ? "360" : "Clean air"} +${this.pending}`);
+					this.say(`${name} +${this.pending}`, this.pending === dropBonus || cleanWhip);
 				}
 				this.tricking = false;
 				this.spin = this.pending = 0;
@@ -345,10 +448,10 @@ export class Ride {
 			this.air ? 0 : height - oldHeight + Math.max(0, this.ramp - prevRamp),
 		);
 		this.wheelTravel += roll;
-		this.rearTravel += roll * (1 - (brake && !this.air ? this.slip * 0.85 : 0));
+		this.rearTravel += roll * this.rearRoll;
 		for (const f of t.features) {
 			if (prev < f.d && this.d >= f.d) {
-				this.spinPaid = false;
+				this.freestylePaid = this.manualPaid = false;
 				if (Math.abs(this.offset - f.x) < 1.65) {
 					this.score += 100;
 					this.gates++;
@@ -372,6 +475,11 @@ export class Ride {
 				if (this.air < (f.obstacle === "rock" ? 0.67 : 0.55)) return this.crash(f.obstacle === "rock" ? "Rock hit" : "Log hit");
 				this.pending += 100;
 			}
+		}
+		const drop = bed.drop;
+		if (drop && prev < drop.d && this.d >= drop.d && !this.air && Math.abs(nextX - bed.alternate) <= bed.half) {
+			this.launch(2.8, true);
+			this.pending += dropBonus;
 		}
 		if (this.d >= finish) {
 			this.d = finish;

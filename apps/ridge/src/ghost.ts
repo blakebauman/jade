@@ -1,7 +1,7 @@
 import * as T from "three";
 import { atTime, duration, type Run } from "./pace.ts";
 import { axle, bar, bb, Part, type Point } from "./parts.ts";
-import type { Ride } from "./ride.ts";
+import { halfWheelbase, manualAngle, type Ride } from "./ride.ts";
 import { across, groundAt, groundPitch } from "./surface.ts";
 
 // A single translucent silhouette keeps the rival distinct from the live rider.
@@ -9,12 +9,12 @@ export function ghost(scene: T.Scene) {
 	const model = new Part();
 	const ice = 0xc6fffc,
 		kit = 0x7961ff;
-	for (const z of [-0.605, 0.605]) {
+	for (const z of [-halfWheelbase, halfWheelbase]) {
 		model.add(new T.TorusGeometry(0.33, 0.041, 6, 28).rotateY(Math.PI / 2).translate(0, axle, z), ice);
 		model.tube(ice, [0, axle, z], z < 0 ? bar : bb, 0.033);
 	}
 	model.tube(ice, bb, bar, 0.035);
-	model.tube(ice, [0, 0.37, 0.605], [0, 0.74, 0.22], 0.024);
+	model.tube(ice, [0, 0.37, halfWheelbase], [0, 0.74, 0.22], 0.024);
 	model.tube(ice, [0, 0.74, 0.22], bar, 0.031);
 	model.tube(ice, [0, 0.74, 0.22], bb, 0.033);
 	model.tube(ice, [-0.37, 1.02, -0.4], [0.37, 1.02, -0.4], 0.022);
@@ -36,13 +36,18 @@ export function ghost(scene: T.Scene) {
 	return (r: Ride, run?: Run) => {
 		mesh.visible = false;
 		if (!run || r.phase !== "riding" || r.time >= duration(run)) return;
-		const { d, offset, height, lean, yaw } = atTime(run, r.time);
+		const { d, offset, height, lean, yaw, manual } = atTime(run, r.time);
 		const gap = d - r.d;
 		if (gap < 1.5 || gap > 34) return;
 		const t = r.trail;
 		mesh.visible = true;
-		mesh.position.set(t.x(d) + across(offset), groundAt(t, d, across(offset)) + height, -d);
-		mesh.rotation.set(Math.atan(groundPitch(t, d, across(offset))), -Math.atan(t.slope(d)) + yaw, -lean, "YXZ");
+		const lift = manual * manualAngle;
+		mesh.position.set(
+			t.x(d) + across(offset),
+			groundAt(t, d, across(offset)) + height + halfWheelbase * Math.sin(lift) + axle * (1 - Math.cos(lift)),
+			-d,
+		);
+		mesh.rotation.set(Math.atan(groundPitch(t, d, across(offset))) + lift, -Math.atan(t.slope(d)) + yaw, -lean, "YXZ");
 		material.opacity = 0.52 * T.MathUtils.smoothstep(gap, 1.5, 4) * (1 - T.MathUtils.smoothstep(gap, 26, 34));
 	};
 }

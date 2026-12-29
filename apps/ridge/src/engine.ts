@@ -11,6 +11,7 @@ import { makeHero } from "./hero.ts";
 import { type RaceBook, type Run, sample } from "./pace.ts";
 import { biomeFor, type Control, Ride, step } from "./ride.ts";
 import { RideSound } from "./sound.ts";
+import { tireSpray } from "./spray.ts";
 import { across, groundAt, groundPitch } from "./surface.ts";
 import { tirePrint } from "./tracks.ts";
 import { buildWorld } from "./world.ts";
@@ -33,6 +34,7 @@ const bindings: Record<string, Control> = {
 	KeyS: "brake",
 	Space: "jump",
 	KeyX: "trick",
+	KeyM: "manual",
 };
 function dispose(root: T.Object3D) {
 	root.traverse((o) => {
@@ -52,7 +54,7 @@ export function mount(
 	seed: number,
 	book: RaceBook,
 	notify: (ride: Ride, target?: Run) => void,
-	paid: (ride: Ride) => void,
+	paid: (ride: Ride, run: Run, target?: Run) => void,
 	initialMute = false,
 	showGhost = true,
 ) {
@@ -83,7 +85,8 @@ export function mount(
 	sun.shadow.bias = -0.00025;
 	scene.add(new T.HemisphereLight(0xe0f3ff, climate.ground, 1.66), sun, sun.target);
 	const motion = matchMedia("(prefers-reduced-motion: reduce)");
-	let chase = 0,
+	let manualView = 0,
+		chase = 0,
 		rise = 0,
 		velocity = 0,
 		heading = 0;
@@ -91,27 +94,6 @@ export function mount(
 	const hero = makeHero(),
 		sound = new RideSound();
 	scene.add(hero.root);
-	const dust = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial(), 56);
-	dust.frustumCulled = false;
-	scene.add(dust);
-	const bits = Array.from({ length: dust.count }, () => ({ p: new T.Vector3(), v: new T.Vector3(), life: 0 }));
-	const dummy = new T.Object3D();
-	let index = 0,
-		spray = 0;
-	const leaf = biome === "Autumn";
-	for (let i = 0; i < dust.count; i++) dust.setColorAt(i, new T.Color(climate.dust[i % 3]!));
-	function scatter(n: number) {
-		if (motion.matches) return;
-		const { trail: t, d, offset, slip } = ride;
-		const burst = n > 10;
-		const scale = burst ? 2 : 1 + slip;
-		for (let i = 0; i < n; i++) {
-			const b = bits[index++ % bits.length]!;
-			b.p.set(t.x(d) + across(offset) - 0.56 * t.slope(d), groundAt(t, d, across(offset)) + 0.18, -d + 0.58);
-			b.v.set((Math.random() - 0.5) * scale * 4 - across(ride.lateral) * 0.37, Math.random() * scale * 2.3, Math.random() * 3);
-			b.life = leaf ? 0.58 : 0.38;
-		}
-	}
 	let muted = initialMute,
 		freeze = false;
 	let target: Run | undefined, recording: Run;
@@ -124,19 +106,22 @@ export function mount(
 			if (name === "finish") {
 				sample(recording, ride);
 				book.save(recording);
-				paid(ride);
+				paid(ride, recording, target);
 			}
-			if (name === "land" || name === "crash") scatter(name === "crash" ? 44 : Math.round(12 + ride.impact * 20));
+			if (!motion.matches && (name === "land" || name === "crash")) spray.burst(ride, name === "crash");
 		});
 		sample(recording, rider);
 		return rider;
 	}
 	function advance() {
 		ride.tick();
+		if (!motion.matches) spray.tick(ride);
 		if (ride.phase === "riding") sample(recording, ride);
 	}
 	let ride = create(seed),
 		visible = buildWorld(scene, ride.trail, software);
+	const spray = tireSpray(scene, ride.trail, climate.dust);
+
 	new GLTFLoader().load(lookout, ({ scene: tower }) => {
 		if (signal.aborted) return dispose(tower);
 		const t = ride.trail,
@@ -149,11 +134,13 @@ export function mount(
 	});
 
 	const dimensionLimit = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), renderer.capabilities.maxTextureSize);
-	let density = 0;
+	let density = 0,
+		viewHeight = 0;
 	function resizeCanvas() {
 		const w = host.clientWidth,
 			h = host.clientHeight;
 		if (!w || !h) return;
+		viewHeight = h;
 		density = window.devicePixelRatio;
 		camera.aspect = w / h;
 		const size = drawingSize(w, h, density, coarse.matches, dimensionLimit, software);
@@ -164,7 +151,7 @@ export function mount(
 	resizeCanvas();
 	resize.observe(host);
 	function sync() {
-		sound.update(ride.speed, ride.air > 0, ride.keys.has("brake"), ride.phase === "riding" && !muted, ride);
+		sound.update(ride, muted);
 		notify(ride, target);
 	}
 	function pause() {
@@ -177,7 +164,7 @@ export function mount(
 		if (retry || ride.phase === "finished") {
 			ride = create(seed);
 			trace(ride);
-			for (const b of bits) b.life = 0;
+			spray.clear();
 		}
 		if (!muted) sound.unlock();
 		ride.phase = "riding";
@@ -231,16 +218,22 @@ export function mount(
 		get state() {
 			return {
 				reduced: motion.matches,
+				particles: spray.count,
 				raceTarget: target?.seed,
 				fov: camera.fov,
 				section: ride.sectionName,
 				load: ride.load,
 				slip: ride.slip,
+				drift: ride.drift,
 				phase: ride.phase,
 				d: ride.d,
 				air: ride.air,
 				frame,
 				score: ride.score,
+				manual: ride.manual,
+				whip: ride.whip,
+				whips: ride.whips,
+				manuals: ride.manuals,
 				seed,
 				falls: ride.falls,
 				offset: ride.offset,
@@ -252,11 +245,12 @@ export function mount(
 			__THREE_GAME_DIAGNOSTICS__: diagnostics,
 			__THREE_GAME_TEST_HOOKS__: {
 				setState(name: string) {
-					if (!["active-play", "late-game", "crash"].includes(name)) throw Error(name);
+					if (!["active-play", "late-game", "crash", "fork", "garden"].includes(name)) throw Error(name);
 					ride = create(seed);
+					spray.clear();
 					ride.phase = "riding";
 					blend = 0;
-					const target = name === "late-game" ? 726 : 25;
+					const target = name === "garden" ? 232 : name === "fork" ? ride.trail.drops[1]!.d - 11 : name === "late-game" ? 726 : 25;
 					for (let i = 0; ride.d < target && i < 18000; i++) advance();
 					if (name === "crash") {
 						ride.press("right");
@@ -315,11 +309,11 @@ export function mount(
 		bikePitch = r.air ? T.MathUtils.damp(bikePitch, pitch, 14, live ? dt : 0) : pitch;
 		hero.root.rotation.set(
 			bikePitch,
-			r.heading + Math.PI * 2 * r.spin + b * (1.18 + Math.atan(t.slope(0))),
+			r.heading + r.whip + Math.PI * 2 * r.spin + b * (1.18 + Math.atan(t.slope(0))),
 			-r.crashSide * Math.sin(Math.PI * Math.max(0, r.recovery)) * (motion.matches ? 0.36 : 1.15),
 			"YXZ",
 		);
-		hero.update(r.wheelTravel, lean, r.air, r.load, r.speed, r.keys.has("pedal"), r.keys.has("brake"), r);
+		hero.update(r.wheelTravel, lean, r.air, r.load, r.speed, r.driving, r.keys.has("brake"), r);
 		sun.target.position.set(x, y - 1, -d - 6);
 		sun.position.set(x - 19, y + 25, -d - 13);
 		const vert = camera.aspect < 0.92;
@@ -333,7 +327,9 @@ export function mount(
 		rise = damp(rise, r.air + ramp + (y - t.base(d)) * 0.6, 7);
 		velocity = damp(velocity, r.speed, 3);
 		heading = damp(heading, Math.atan((t.x(d + 11) - t.x(d)) / 11), 9);
-		const dir = heading;
+		// Reveal the raised wheel without moving the camera on reduced motion.
+		manualView = calm ? 0 : damp(manualView, r.manual, 3.8);
+		const dir = heading + manualView * (vert ? 0.19 : 0.32);
 		const follow = (vert ? 5.95 : 4.5) + (calm ? 0.35 : velocity * 0.025);
 		const base = t.base(d);
 		const kick = calm ? 0 : r.squash * r.impact * 0.055;
@@ -342,9 +338,18 @@ export function mount(
 			base + T.MathUtils.lerp((vert ? 4.9 : 4.18) + rise * (calm ? 0.43 : 0.67) - kick, vert ? 1.95 : 1.38, b),
 			-d + T.MathUtils.lerp(follow * Math.cos(dir), vert ? 4.67 : 3.04, b),
 		);
+		// Frame the bike above the portrait results or to their right on a short screen.
+		const finished = r.phase === "finished";
+		const compact = viewHeight <= 520;
+		const finishShift = finished && !vert ? (compact ? 3.9 : 1.9) : 0;
+		const finishHeight = viewHeight < 680 ? -8.7 : -5.9;
 		camera.lookAt(
-			T.MathUtils.lerp(t.x(d + 6) + chase * 0.76, x - (vert ? 0 : 0.57 * Math.min(camera.aspect, 2.25)), b),
-			base + T.MathUtils.lerp(r.phase === "finished" && vert ? -4.6 : -0.68 + rise * (calm ? 0.22 : 0.42), vert ? -0.075 : 0.91, b),
+			T.MathUtils.lerp(
+				t.x(d + 6) + chase * 0.76 + manualView * (vert ? 0.68 : 1.12) - finishShift,
+				x - (vert ? 0 : 0.57 * Math.min(camera.aspect, 2.25)),
+				b,
+			),
+			base + T.MathUtils.lerp(finished && vert ? finishHeight : -0.68 + rise * (calm ? 0.22 : 0.42), vert ? -0.075 : 0.91, b),
 			-d - 6 * (1 - b),
 		);
 		if (!calm) camera.rotateZ(lean * 0.032);
@@ -355,27 +360,9 @@ export function mount(
 		const skyAspect = sky.image ? sky.image.width / sky.image.height : 2.34;
 		sky.repeat.set(Math.min(1, camera.aspect / skyAspect), Math.min(1, skyAspect / camera.aspect));
 		sky.offset.set((1 - sky.repeat.x) * (0.5 + (calm ? 0 : dir * 0.37)), (1 - sky.repeat.y) * 0.5);
-		dust.visible = !calm;
-		if (live && !calm && !r.air && !r.ramp && r.speed > 8) {
-			spray += dt * r.speed * (1.8 + 5 * r.slip + (r.keys.has("brake") ? 4 : 0));
-			scatter(Math.floor(spray));
-			spray %= 1;
-		}
-		for (let i = 0; i < bits.length; i++) {
-			const bit = bits[i]!;
-			if (live && bit.life > 0) {
-				bit.life -= dt;
-				bit.v.y -= dt * (leaf ? 8 : 16);
-				bit.p.addScaledVector(bit.v, dt);
-			}
-			dummy.position.copy(bit.p);
-			const size = Math.max(0, bit.life) * (biome === "Snowline" ? 0.17 : 0.13);
-			dummy.rotation.set(i + bit.life * 11, bit.life * 17, i);
-			dummy.scale.set(size, leaf ? size * 0.14 : size * 0.74, size * 1.45);
-			dummy.updateMatrix();
-			dust.setMatrixAt(i, dummy.matrix);
-		}
-		dust.instanceMatrix.needsUpdate = true;
+		if (calm) {
+			if (spray.count) spray.clear();
+		} else spray.draw(camera);
 		renderer.render(scene, camera);
 		frame++;
 	}

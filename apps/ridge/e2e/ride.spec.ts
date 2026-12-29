@@ -109,3 +109,53 @@ test("matches display density through widescreen resizes and device rotation", a
 			.toEqual([Math.round(width * scale), Math.round(height * scale), width, height]);
 	}
 });
+
+test("holds a manual and scores on release", async ({ page }, info) => {
+	await page.goto("/");
+	await page.getByRole("button", { name: "Drop in", exact: true }).click();
+	const desktop = info.project.name === "desktop";
+	if (desktop) await page.keyboard.down("KeyM");
+	else {
+		const button = page.getByRole("button", { name: "Manual", exact: true });
+		await expect(button).toBeInViewport();
+		await button.hover();
+		await page.mouse.down();
+	}
+	const cue = page.locator(".ridge-pop");
+	await expect(cue).toContainText("Release manual");
+	if (desktop) await page.keyboard.up("KeyM");
+	else await page.mouse.up();
+	await expect(cue).toContainText("Manual +50");
+});
+
+test("previews a trail number, cancels safely and opens the same course by touch or keyboard", async ({ page }, info) => {
+	await page.goto("/");
+	const button = (name: string) => page.getByRole("button", { name, exact: true });
+	const picker = page.getByRole("dialog", { name: "Find a trail" });
+	await button("Trail 42").click();
+	const input = picker.getByLabel("Trail number");
+	await expect(input).toBeFocused();
+	await expect(button("Load trail")).toBeDisabled();
+	await page.keyboard.type("0r");
+	await expect(input).toHaveValue("0");
+	await expect(button("Load trail")).toBeDisabled();
+	await page.keyboard.press("Escape");
+	await expect(picker).toBeHidden();
+	await expect(button("Drop in")).toBeVisible();
+	await button("Trail 42").click();
+	if (info.project.name === "desktop") {
+		await page.keyboard.type("0045");
+	} else {
+		for (const digit of "0046") await button(digit).tap();
+		await button("Delete digit").tap();
+		await button("5").tap();
+	}
+	await expect(picker).toContainText("Wolf Falls · Sedona");
+	if (info.project.name === "desktop") await page.keyboard.press("Enter");
+	else await button("Load trail").tap();
+	await expect(button("Trail 45")).toBeInViewport();
+	await expect(button("Sedona")).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("heading", { name: "Wolf Falls" })).toBeVisible();
+	await button("Drop in").click();
+	await expect(page.getByText("Canyon flow", { exact: true })).toBeVisible();
+});
