@@ -1,3 +1,5 @@
+import { FINISH } from "@jade/gloss";
+import { Gloss } from "#/components/three/toy.tsx";
 import { Static } from "../batch.tsx";
 import { B, Ball, Cyl, LEAF, LEAF_DARK, LEAF_LIGHT, lighter, Toon, WHITE } from "../Furniture.tsx";
 import { useNight } from "../light.tsx";
@@ -28,7 +30,7 @@ const ROAD = "#8790a3";
 const strip = (x0: number, z0: number, x1: number, z1: number, c: string, top = 0) => (
 	<mesh key={`${x0}${z0}${c}`} position={[(x0 + x1) / 2, top - 0.15, (z0 + z1) / 2]}>
 		<boxGeometry args={[x1 - x0, 0.3, z1 - z0]} />
-		<Toon color={c} />
+		<Toon color={c} gloss={FINISH.matte} />
 	</mesh>
 );
 
@@ -89,30 +91,32 @@ const lampPost = ([x, , z]: V3) => (
 /** The flat ground: one baked mesh, out of the shadow pass (it only receives). */
 const GROUND = (
 	<Static cast={false}>
-		{strip(X0, VERGE[0], X1, VERGE[1], GRASS)}
-		{strip(X0, VERGE[1], 0, 10, GRASS)}
-		{strip(X0, PAVEMENT[0], X1, PAVEMENT[1], PAVING)}
-		{/* Paving seams, and the kerb: the road sits a little lower. */}
-		{Array.from({ length: Math.round(X1 - X0) }, (_, i) => (
-			<B key={`ps${i}`} s={[0.04, 0.02, 0.98]} p={[X0 + i + 0.5, 0.005, (PAVEMENT[0] + PAVEMENT[1]) / 2]} c="#d6ccb9" />
-		))}
-		<B s={[X1 - X0, 0.14, 0.14]} p={[(X0 + X1) / 2, -0.04, PAVEMENT[0]]} c="#cfc6b6" />
-		<B s={[X1 - X0, 0.14, 0.14]} p={[(X0 + X1) / 2, -0.04, FAR[1]]} c="#cfc6b6" />
-		{strip(X0, ROADWAY[0], X1, ROADWAY[1], ROAD, -0.06)}
-		{/* The dashed line down the middle, and a zebra crossing. */}
-		{Array.from({ length: 11 }, (_, i) => (
-			<B key={`dl${i}`} s={[0.8, 0.02, 0.09]} p={[X0 + 0.9 + i * 1.7, -0.055, -3.1]} c={WHITE} />
-		))}
-		{Array.from({ length: 5 }, (_, i) => (
-			<B key={`zc${i}`} s={[0.32, 0.02, 1.9]} p={[10.6 + i * 0.55, -0.05, -3.1]} c={WHITE} />
-		))}
-		{strip(X0, FAR[0], X1, FAR[1], PAVING)}
-		{strip(X0, Z0, X1, FAR[0], GRASS)}
-		{/* Little garden paths up to the front doors. */}
-		{strip(2.7, -5.8, 3.7, -5, PAVING, 0.01)}
-		{strip(8.1, -5.9, 9.1, -5, PAVING, 0.01)}
-		{strip(12.3, -5.8, 13.1, -5, PAVING, 0.01)}
-		{strip(-1.2, 6.4, -0.1, 7.2, PAVING, 0.01)}
+		<Gloss value={FINISH.matte}>
+			{strip(X0, VERGE[0], X1, VERGE[1], GRASS)}
+			{strip(X0, VERGE[1], 0, 10, GRASS)}
+			{strip(X0, PAVEMENT[0], X1, PAVEMENT[1], PAVING)}
+			{/* Paving seams, and the kerb: the road sits a little lower. */}
+			{Array.from({ length: Math.round(X1 - X0) }, (_, i) => (
+				<B key={`ps${i}`} s={[0.04, 0.02, 0.98]} p={[X0 + i + 0.5, 0.005, (PAVEMENT[0] + PAVEMENT[1]) / 2]} c="#d6ccb9" />
+			))}
+			<B s={[X1 - X0, 0.14, 0.14]} p={[(X0 + X1) / 2, -0.04, PAVEMENT[0]]} c="#cfc6b6" />
+			<B s={[X1 - X0, 0.14, 0.14]} p={[(X0 + X1) / 2, -0.04, FAR[1]]} c="#cfc6b6" />
+			{strip(X0, ROADWAY[0], X1, ROADWAY[1], ROAD, -0.06)}
+			{/* The dashed line down the middle, and a zebra crossing. */}
+			{Array.from({ length: 11 }, (_, i) => (
+				<B key={`dl${i}`} s={[0.8, 0.02, 0.09]} p={[X0 + 0.9 + i * 1.7, -0.055, -3.1]} c={WHITE} />
+			))}
+			{Array.from({ length: 5 }, (_, i) => (
+				<B key={`zc${i}`} s={[0.32, 0.02, 1.9]} p={[10.6 + i * 0.55, -0.05, -3.1]} c={WHITE} />
+			))}
+			{strip(X0, FAR[0], X1, FAR[1], PAVING)}
+			{strip(X0, Z0, X1, FAR[0], GRASS)}
+			{/* Little garden paths up to the front doors. */}
+			{strip(2.7, -5.8, 3.7, -5, PAVING, 0.01)}
+			{strip(8.1, -5.9, 9.1, -5, PAVING, 0.01)}
+			{strip(12.3, -5.8, 13.1, -5, PAVING, 0.01)}
+			{strip(-1.2, 6.4, -0.1, 7.2, PAVING, 0.01)}
+		</Gloss>
 	</Static>
 );
 
@@ -154,13 +158,15 @@ function LampGlow() {
 
 /** A simple house, while the generated one loads (or if it can't). */
 const stand = (w: number, h: number, d: number, wall: string, roof: string) => (
-	<group>
-		<B s={[w, h, d]} p={[0, h / 2, 0]} c={wall} />
-		<mesh position={[0, h + 0.55, 0]} rotation={[0, 0, Math.PI / 4]} scale={[1, 1, d / 1.1]}>
-			<boxGeometry args={[w * 0.72, w * 0.72, 1.1]} />
-			<Toon color={roof} />
-		</mesh>
-	</group>
+	<Gloss value={FINISH.matte}>
+		<group>
+			<B s={[w, h, d]} p={[0, h / 2, 0]} c={wall} />
+			<mesh position={[0, h + 0.55, 0]} rotation={[0, 0, Math.PI / 4]} scale={[1, 1, d / 1.1]}>
+				<boxGeometry args={[w * 0.72, w * 0.72, 1.1]} />
+				<Toon color={roof} />
+			</mesh>
+		</group>
+	</Gloss>
 );
 
 /** A generated building on its plot. Tripo faces a model down x; `rot` turns it to face the park. */

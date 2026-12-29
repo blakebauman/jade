@@ -44,7 +44,7 @@ function phoenixMaterial(src: MeshStandardMaterial, flap: Flap, glow: Glow) {
 	m.emissive = new Color("#ff6a2a");
 	m.emissiveMap = src.map;
 	m.emissiveIntensity = 0.35;
-	m.gloss = FINISH.wet;
+	m.gloss = FINISH.skin;
 	m.patch("phoenix-wings", (shader) => {
 		shader.uniforms.uFlap = flap;
 		shader.uniforms.uGlow = glow;

@@ -1,21 +1,24 @@
 import type { Furniture as FurnitureDef } from "@jade/core/roxy";
-import { type ReactNode, useMemo } from "react";
+import { FINISH } from "@jade/gloss";
+import { type ReactNode, use, useMemo } from "react";
 import { type BufferGeometry, Color } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { ToyMat } from "#/components/three/toy.tsx";
+import { Gloss, paintGloss, ToyMat } from "#/components/three/toy.tsx";
 
 /**
- * Furniture built from soft, rounded shapes in code: toy-like, the shared glossy vinyl (`@jade/gloss`), like
- * the toys on the home's tiles. Each piece is drawn centred on its footprint, its back to -z.
+ * Furniture built from soft, rounded shapes in code: toy-like, like the toys on the
+ * home's tiles. Each part has the finish of what it's made of (`Toon`). Each piece is drawn centred on its footprint, its back to -z.
  */
 
 type V3 = [number, number, number];
 
+/** A part's material. Its finish is `gloss`, else its paint's (wood, leaves), else the `Gloss` round it, else vinyl. */
 export function Toon({ color, emissive, opacity, gloss }: { color: string; emissive?: number; opacity?: number; gloss?: number }) {
+	const around = use(Gloss);
 	return (
 		<ToyMat
 			color={color}
-			{...(gloss !== undefined && { gloss })}
+			gloss={gloss ?? paintGloss(color) ?? around ?? FINISH.vinyl}
 			{...(emissive && { emissive: new Color(color), emissiveIntensity: emissive })}
 			{...(opacity !== undefined && { transparent: true, opacity })}
 		/>
@@ -524,10 +527,17 @@ const WALL: Record<string, Build> = {
 };
 
 /** One piece of furniture, centred on the origin of its footprint (unturned). */
+/** Pieces that are mostly cloth. Their wood is still wood. */
+const SOFT = new Set(["bed", "bunkbed", "canopy", "rug-round", "rug-long", "sofa", "armchair", "beanbag", "yoga", "petbed", "cattree"]);
+
 export function FurnitureMesh({ item, colour }: { item: FurnitureDef; colour: string | undefined }) {
 	const build = (item.kind === "wall" ? WALL : BUILDS)[item.id];
 	const node = useMemo(() => build?.({ w: item.w, d: item.d, c: colour ?? "#cccccc" }), [build, item, colour]);
-	return <group>{node}</group>;
+	return (
+		<Gloss value={SOFT.has(item.id) ? FINISH.matte : undefined}>
+			<group>{node}</group>
+		</Gloss>
+	);
 }
 
 export const FURNITURE_ART = new Set([...Object.keys(BUILDS), ...Object.keys(WALL)]);

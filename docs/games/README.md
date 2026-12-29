@@ -35,13 +35,13 @@ How the games work, for anyone changing one. Paths are short: `components/`, `li
 - **Sound:** one setting for all games, `jade.games.muted` (`lib/gameSound.ts`). Each game's `sound.ts` follows it with `onMute`; `SoundOrb` is the corner key.
 - `e2e/menus.spec.ts` runs the same checks on every game: add a new game to it.
 
-## The glossy finish (`packages/gloss`, `@jade/gloss`)
+## Finishes (`packages/gloss`, `@jade/gloss`)
 
-Every 3D game is meant to look like glossy vinyl, as on its home tile.
+Things shine only where the real thing would. Plastic, metal, glazed pots, glass, water, jelly, shoes and jewellery do; wood has a soft sheen; leaves, stone, soil, cloth and fur don't.
 
 - A studio (a softbox up to the left, a strip light down the right) is drawn in the fragment shader and each surface reflects it by its normal: no picture to load, no extra pass, no extra draw call. It dims with the light falling on the surface, so nothing shines in the dark.
-- Use `ToyMat` (`components/three/toy.tsx`; `ToyMaterial` outside JSX) wherever a game wants a lit material, never `meshToonMaterial`. `gloss` takes a `FINISH` (`wet`, `vinyl` the default, `skin`, `satin`, `matte`); `band` is hair's ring of shine. Change its shader with `.patch(key, fn)`, never by setting `onBeforeCompile`.
-- `glossy(material, gloss)` adds it to a Lambert, Phong or Standard material (Campfire Woods, Havoc Lab, Squishy Studio). Call it after setting `onBeforeCompile` and `customProgramCacheKey`: it keeps both.
+- Use `ToyMat` (`components/three/toy.tsx`; `ToyMaterial` outside JSX) wherever a game wants a lit material, never `meshToonMaterial`. `gloss` takes a `FINISH` (`wet`, `vinyl` the default, `skin`, `satin`, `matte`); `band` is hair's ring of shine. Natural paints (wood, leaves, stone, glass) bring their own finish (`paintGloss`, same file), and `<Gloss value={FINISH.matte}>` sets it for everything inside, such as a rug or a sofa. Change its shader with `.patch(key, fn)`, never by setting `onBeforeCompile`.
+- `glossy(material, gloss)` adds it to a Lambert, Phong or Standard material (Havoc Lab, Squishy Studio, and only the water and glass in Campfire Woods). Call it after setting `onBeforeCompile` and `customProgramCacheKey`: it keeps both.
 - Baked meshes keep each part's finish in a `finish` vertex attribute (`bakedMaterial()` in `roxy/world/batch.tsx`).
 - Jelly Blocks draws with node materials, so it has its own: a clear coat, and a window's reflection in each cube's `emissiveNode`.
 - Ground, walls and pictures are `matte`: a big flat glossy surface turns into one pale sheet.

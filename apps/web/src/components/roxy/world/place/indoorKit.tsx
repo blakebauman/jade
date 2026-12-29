@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { type ReactNode, useMemo, useRef } from "react";
 import { type BufferGeometry, ExtrudeGeometry, type Group, Shape, SphereGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { ToyMat } from "#/components/three/toy.tsx";
+import { Gloss, ToyMat } from "#/components/three/toy.tsx";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { Static } from "../batch.tsx";
 import { Cyl, GOLD, lighter, Toon, WOOD_DARK } from "../Furniture.tsx";
@@ -279,16 +279,18 @@ export const windowFrame = (x: number, y: number, w: number, h: number, frame: s
 		<B s={[w, 0.045, 0.05]} p={[0, 0, 0.05]} c={frame} />
 		<B s={[w + 0.36, 0.07, 0.24]} p={[0, -h / 2 - 0.1, 0.12]} c={frame} />
 		{/* Curtains gathered at the sides, under a pleated pelmet. */}
-		{[-1, 1].map((side) => (
-			<group key={side} position={[side * (w / 2 + 0.16), -0.08, 0.13]}>
-				<B s={[0.22, h + 0.25, 0.1]} p={[0, 0, 0]} c={curtain} />
-				<B s={[0.26, 0.06, 0.14]} p={[0, -0.12, 0.01]} c={lighter(curtain, 0.4)} />
-			</group>
-		))}
-		<B s={[w + 0.7, 0.2, 0.16]} p={[0, h / 2 + 0.17, 0.14]} c={curtain} />
-		{[-0.375, -0.125, 0.125, 0.375].map((f) => (
-			<Ball key={f} r={0.07} p={[f * (w + 0.5), h / 2 + 0.06, 0.2]} c={curtain} s={[1.4, 0.8, 0.6]} />
-		))}
+		<Gloss value={FINISH.matte}>
+			{[-1, 1].map((side) => (
+				<group key={side} position={[side * (w / 2 + 0.16), -0.08, 0.13]}>
+					<B s={[0.22, h + 0.25, 0.1]} p={[0, 0, 0]} c={curtain} />
+					<B s={[0.26, 0.06, 0.14]} p={[0, -0.12, 0.01]} c={lighter(curtain, 0.4)} />
+				</group>
+			))}
+			<B s={[w + 0.7, 0.2, 0.16]} p={[0, h / 2 + 0.17, 0.14]} c={curtain} />
+			{[-0.375, -0.125, 0.125, 0.375].map((f) => (
+				<Ball key={f} r={0.07} p={[f * (w + 0.5), h / 2 + 0.06, 0.2]} c={curtain} s={[1.4, 0.8, 0.6]} />
+			))}
+		</Gloss>
 	</group>
 );
 
@@ -353,8 +355,10 @@ export const door = (z: number, colour: string, frame: string, mat: string) => (
 		<B s={[0.03, 0.62, 0.62]} p={[0.08, 1.55, 0]} c={lighter(colour, 0.25)} />
 		<B s={[0.03, 0.62, 0.62]} p={[0.08, 0.62, 0]} c={lighter(colour, 0.25)} />
 		<Ball r={0.05} p={[0.12, 1.02, 0.34]} c={GOLD} />
-		<B s={[0.6, 0.025, 0.95]} p={[0.42, 0.012, 0]} c={mat} />
-		<B s={[0.5, 0.027, 0.85]} p={[0.42, 0.014, 0]} c={lighter(mat, 0.3)} />
+		<Gloss value={FINISH.matte}>
+			<B s={[0.6, 0.025, 0.95]} p={[0.42, 0.012, 0]} c={mat} />
+			<B s={[0.5, 0.027, 0.85]} p={[0.42, 0.014, 0]} c={lighter(mat, 0.3)} />
+		</Gloss>
 	</group>
 );
 

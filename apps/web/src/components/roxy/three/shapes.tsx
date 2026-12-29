@@ -1,5 +1,5 @@
 import { hex, ITEM, type Look, type Slot } from "@jade/core/roxy";
-import type { ReactNode } from "react";
+import { type ReactNode, use } from "react";
 import {
 	CanvasTexture,
 	Color,
@@ -12,15 +12,15 @@ import {
 	type Texture,
 	Vector2,
 } from "three";
-import { ToyMat } from "#/components/three/toy.tsx";
+import { Gloss, ToyMat } from "#/components/three/toy.tsx";
 
 /**
- * Building blocks for 3D Roxy: one glossy material, fabric patterns drawn in code, and a few soft shapes (lathed
+ * Building blocks for 3D Roxy: one material, fabric patterns drawn in code, and a few soft shapes (lathed
  * shells for clothes, capsules for limbs). Everything is made here, so there are no model files to load.
  */
 
-/** Clothes and most of what she wears: vinyl, a touch softer than her shoes and jewellery. */
-const CLOTH = 0.5;
+/** Clothes and fur: a soft sheen, so shoes and jewellery are what shines. */
+const CLOTH = 0.22;
 
 export type V3 = [number, number, number];
 
@@ -35,14 +35,14 @@ export function colours(look: Look, slot: Slot): { c1: string; c2: string } {
 export const darker = (c: string, amount = 0.25) => `#${new Color(c).multiplyScalar(1 - amount).getHexString()}`;
 export const lighter = (c: string, amount = 0.35) => `#${new Color(c).lerp(new Color("#ffffff"), amount).getHexString()}`;
 
-/** The one material: glossy vinyl, optionally with a pattern. `gloss` and `band` are its finish (`@jade/gloss`). */
+/** The one material, optionally with a pattern. `gloss` and `band` are its finish (`@jade/gloss`): cloth unless told, or inside a `Gloss`. */
 export function Mat({
 	c,
 	map,
 	side,
 	opacity,
 	emissive,
-	gloss = CLOTH,
+	gloss,
 	band = 0,
 }: {
 	c: string;
@@ -53,10 +53,11 @@ export function Mat({
 	gloss?: number;
 	band?: number;
 }) {
+	const around = use(Gloss);
 	return (
 		<ToyMat
 			color={map ? "#ffffff" : c}
-			gloss={gloss}
+			gloss={gloss ?? around ?? CLOTH}
 			band={band}
 			{...(map && { map })}
 			{...(side && { side: DoubleSide })}

@@ -1,4 +1,5 @@
 import type { Animal } from "@jade/core/roxy";
+import { FINISH } from "@jade/gloss";
 import { useMemo } from "react";
 import { CatmullRomCurve3, Vector3 } from "three";
 import { HEAD_R, onFace } from "./body.tsx";
@@ -189,7 +190,7 @@ type PetDef = {
 };
 const eye = (p: V3, r = 0.035) => (
 	<group position={p}>
-		<Ball r={r} c={INK} />
+		<Ball r={r} c={INK} gloss={FINISH.wet} />
 		<Ball r={r * 0.35} p={[r * 0.3, r * 0.35, r * 0.75]} c="#ffffff" />
 	</group>
 );
@@ -237,7 +238,7 @@ export const PETS_3D: Record<string, PetDef> = {
 					<Ball key={s} r={0.07} p={[s * 0.17, 0.5, 0.08]} c={c2} s={[0.6, 1.6, 1]} />
 				))}
 				<Ball r={0.09} p={[0, 0.46, 0.25]} c={lighter(c1, 0.4)} s={[1.1, 0.8, 1]} />
-				<Ball r={0.03} p={[0, 0.5, 0.33]} c={INK} />
+				<Ball r={0.03} p={[0, 0.5, 0.33]} c={INK} gloss={FINISH.wet} />
 				{eye([-0.07, 0.57, 0.25])}
 				{eye([0.07, 0.57, 0.25])}
 				<Cone r={0.04} h={0.2} p={[0, 0.3, -0.26]} rot={[-0.8, 0, 0]} c={c1} />
@@ -352,7 +353,7 @@ export const PETS_3D: Record<string, PetDef> = {
 					);
 				})}
 				<Ball r={0.11} p={[0, 0.12, 0.2]} c={c1} s={[1, 0.9, 1.2]} />
-				<Ball r={0.025} p={[0, 0.12, 0.33]} c={INK} />
+				<Ball r={0.025} p={[0, 0.12, 0.33]} c={INK} gloss={FINISH.wet} />
 				{eye([-0.05, 0.16, 0.28], 0.02)}
 				{eye([0.05, 0.16, 0.28], 0.02)}
 			</>

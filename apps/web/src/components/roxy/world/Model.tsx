@@ -8,8 +8,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 /**
  * Generated models (Tripo text-to-3D, in public/models): town scenery that's never recoloured, and pets, whose
  * white-and-grey coats are tinted from the palette (three/GeneratedPet.tsx). Each file has been cut down to one 512px
- * colour map and meshopt geometry; here its material becomes the same glossy vinyl as the shapes built in code,
- * so the two sit together. Until a file has loaded, or if it can't, the code-built version shows instead.
+ * colour map and meshopt geometry; here its material becomes the one the shapes built in code use, with the
+ * finish of what the thing is made of, so the two sit together. Until a file has loaded, or if it can't, the code-built version shows instead.
  */
 
 export const MODELS = {
@@ -40,8 +40,9 @@ export const withMeshopt = (loader: GLTFLoader) => {
 };
 
 const toys = new Map<Material, ToyMaterial>();
-/** The street's houses are far off and their sculpted roofs are busy: any wetter and they'd look like foil. */
-const glossOf = (id: ModelId) => (id.startsWith("street-") ? 0.12 : FINISH.vinyl);
+/** What each one is mostly made of. The street's houses are far off with busy roofs, and would look like foil. */
+const glossOf = (id: ModelId) =>
+	id === "park-slide" ? FINISH.vinyl : id === "park-tree" || id.startsWith("street-") ? FINISH.matte : FINISH.satin;
 
 function toToy(m: Material, gloss: number) {
 	let t = toys.get(m);

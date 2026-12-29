@@ -234,7 +234,7 @@ function Terrain({ world }: { world: IslandState }) {
 	const materials = useMemo(() => {
 		const map = atlasTexture();
 		return {
-			solid: blockLight(brick(new MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5 }))),
+			solid: blockLight(wornEdges(new MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5 }))),
 			clear: blockLight(waterShimmer(new MeshLambertMaterial({ map, vertexColors: true, transparent: true, depthWrite: false }))),
 		};
 	}, []);
@@ -320,18 +320,17 @@ function blockLight(m: MeshLambertMaterial) {
 			);
 	};
 	m.customProgramCacheKey = () => `woods-${m.transparent ? "clear" : "solid"}`;
-	return glossy(m, m.transparent ? FINISH.wet : BRICK_GLOSS);
+	// Only water and glass shine: the rest is wood, leaves, stone and soil.
+	return m.transparent ? glossy(m, FINISH.wet) : m;
 }
 
-/** Blocks shine like moulded toy bricks: enough to catch the light, not so much that a hill of them glares. */
-const BRICK_GLOSS = 0.38;
-
 /**
- * Rounds off every block's edges in the shader: near an edge the normal tips over it, so each block has a soft
- * bevel (gentler on the ground, which would read as tiles) that's bright on the sunny side and dark on the other, and the studio's shine runs along it. No extra
- * geometry. It fades with distance, where it would only be noise. Plants (crossed sheets) are left flat.
+ * Takes the sharpness off every block's edges in the shader, as if they were worn: near an edge the normal tips over
+ * it a little, so it's a touch brighter on the sunny side and darker on the other (gentler on the ground, which would
+ * read as tiles). No extra geometry. It fades with distance, where it would only be noise. Plants (crossed sheets)
+ * are left flat.
  */
-function brick(m: MeshLambertMaterial) {
+function wornEdges(m: MeshLambertMaterial) {
 	m.onBeforeCompile = (shader) => {
 		shader.vertexShader = shader.vertexShader
 			.replace("#include <common>", "#include <common>\nvarying vec3 vCell;\nvarying vec3 vFace;")
@@ -351,8 +350,8 @@ function brick(m: MeshLambertMaterial) {
 					vec3 d = smoothstep(0.42, 0.5, abs(c)) * sign(c) * (1.0 - f);
 					float near = flatFace * (1.0 - smoothstep(7.0, 24.0, vViewPosition.z)) * (1.0 - 0.6 * f.y);
 					vec3 tip = d * near;
-					normal = normalize(normal + (viewMatrix * vec4(tip, 0.0)).xyz * 0.9);
-					bevelLight = dot(tip, vec3(-0.25, 0.55, 0.3)) * 0.5;
+					normal = normalize(normal + (viewMatrix * vec4(tip, 0.0)).xyz * 0.3);
+					bevelLight = dot(tip, vec3(-0.25, 0.55, 0.3)) * 0.22;
 				}`,
 			)
 			.replace("#include <opaque_fragment>", "outgoingLight *= 1.0 + bevelLight;\n#include <opaque_fragment>");

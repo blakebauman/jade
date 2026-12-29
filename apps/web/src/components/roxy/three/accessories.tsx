@@ -1,4 +1,6 @@
+import { FINISH } from "@jade/gloss";
 import type { ReactNode } from "react";
+import { Gloss } from "#/components/three/toy.tsx";
 import { type Dims3, HEAD_R, onFace, Y } from "./body.tsx";
 import { Ball, Cone, darker, Flat, Hang, heartShape, lighter, M, Mat, Ring, starShape, type V3 } from "./shapes.tsx";
 
@@ -10,10 +12,25 @@ const GOLD = "#e8b93c";
 // ── Hats ──
 
 /** A dome over the head, down to `theta` (radians from the top). */
+/** Worn things made of metal, beads or patent leather. The rest are cloth, petals or straw. */
+const SHINY = new Set([
+	"hat-crown",
+	"hat-newyear",
+	"hat-hearts",
+	"necklace-heart",
+	"necklace-beads",
+	"necklace-pearls",
+	"necklace-crescent",
+	"necklace-kwanzaa",
+	"bag-purse",
+	"bag-heart",
+	"bag-lantern",
+]);
+
 const dome = (c: string, theta = 1.25, r = 1.13) => (
 	<mesh>
 		<sphereGeometry args={[R * r, 32, 18, 0, Math.PI * 2, 0, theta]} />
-		<Mat c={c} side="double" gloss={0.7} />
+		<Mat c={c} side="double" />
 	</mesh>
 );
 const band = (c: string, y = R * 0.32, r = R * 1.1, tube = 0.06) => (
@@ -183,7 +200,11 @@ const HATS: Record<string, (c1: string, c2: string) => ReactNode> = {
 export const HATS_3D = new Set(Object.keys(HATS));
 export function Hat({ item, c1, c2 }: { item: string; c1: string; c2: string }) {
 	const draw = HATS[item];
-	return draw ? <group>{draw(c1, c2)}</group> : null;
+	return draw ? (
+		<Gloss value={SHINY.has(item) ? FINISH.wet : undefined}>
+			<group>{draw(c1, c2)}</group>
+		</Gloss>
+	) : null;
 }
 
 // ── Glasses ──
@@ -202,29 +223,31 @@ export function Glasses({ item, c }: { item: string; c: string }) {
 	if (!g) return null;
 	const eyes = [onFace(163, 186, 0.08), onFace(237, 186, 0.08)];
 	return (
-		<group>
-			{eyes.map((p, i) =>
-				g.shape ? (
-					<Flat
-						key={i}
-						shape={g.shape === "heart" ? heartShape(0.13) : starShape(0.17, 5, 0.55)}
-						c={c}
-						p={[p[0], p[1], p[2] - 0.01]}
-						depth={0.025}
-					/>
-				) : (
-					<Ring key={i} r={0.13} tube={0.02} p={p} c={c} rot={[0, 0, g.turn ?? 0]} seg={g.seg} />
-				),
-			)}
-			<M c={c} p={[0, eyes[0]![1] + 0.03, eyes[0]![2] + 0.02]} r={[0, 0, Math.PI / 2]}>
-				<cylinderGeometry args={[0.012, 0.012, 0.1, 6]} />
-			</M>
-			{[-1, 1].map((s) => (
-				<M key={s} c={c} p={[s * R * 0.86, eyes[0]![1], 0.2]} r={[Math.PI / 2, 0, 0]}>
-					<cylinderGeometry args={[0.012, 0.012, 0.5, 6]} />
+		<Gloss value={FINISH.wet}>
+			<group>
+				{eyes.map((p, i) =>
+					g.shape ? (
+						<Flat
+							key={i}
+							shape={g.shape === "heart" ? heartShape(0.13) : starShape(0.17, 5, 0.55)}
+							c={c}
+							p={[p[0], p[1], p[2] - 0.01]}
+							depth={0.025}
+						/>
+					) : (
+						<Ring key={i} r={0.13} tube={0.02} p={p} c={c} rot={[0, 0, g.turn ?? 0]} seg={g.seg} />
+					),
+				)}
+				<M c={c} p={[0, eyes[0]![1] + 0.03, eyes[0]![2] + 0.02]} r={[0, 0, Math.PI / 2]}>
+					<cylinderGeometry args={[0.012, 0.012, 0.1, 6]} />
 				</M>
-			))}
-		</group>
+				{[-1, 1].map((s) => (
+					<M key={s} c={c} p={[s * R * 0.86, eyes[0]![1], 0.2]} r={[Math.PI / 2, 0, 0]}>
+						<cylinderGeometry args={[0.012, 0.012, 0.5, 6]} />
+					</M>
+				))}
+			</group>
+		</Gloss>
 	);
 }
 
@@ -247,11 +270,11 @@ export function Earrings({ item }: { item: string }) {
 	const draw = EARRINGS[item];
 	if (!draw) return null;
 	return (
-		<>
+		<Gloss value={FINISH.wet}>
 			{[-1, 1].map((s) => (
 				<group key={s}>{draw([s * R * 0.99, -0.16, 0.02])}</group>
 			))}
-		</>
+		</Gloss>
 	);
 }
 
@@ -291,7 +314,11 @@ const NECKLACES: Record<string, (c1: string, d: Dims3) => ReactNode> = {
 export const NECKLACES_3D = new Set(Object.keys(NECKLACES));
 export function Necklace({ item, c1, d }: { item: string; c1: string; d: Dims3 }) {
 	const draw = NECKLACES[item];
-	return draw ? <group>{draw(c1, d)}</group> : null;
+	return draw ? (
+		<Gloss value={SHINY.has(item) ? FINISH.wet : undefined}>
+			<group>{draw(c1, d)}</group>
+		</Gloss>
+	) : null;
 }
 
 // ── Bags ──
@@ -377,5 +404,9 @@ export const BAGS_3D = new Set(Object.keys(BAGS));
 export const bagPlace = (item: string | undefined): BagPlace | null => (item ? (BAGS[item]?.at ?? null) : null);
 export function Bag({ item, c1, d }: { item: string; c1: string; d: Dims3 }) {
 	const bag = BAGS[item];
-	return bag ? <group>{bag.draw(c1, d)}</group> : null;
+	return bag ? (
+		<Gloss value={SHINY.has(item) ? FINISH.wet : undefined}>
+			<group>{bag.draw(c1, d)}</group>
+		</Gloss>
+	) : null;
 }
