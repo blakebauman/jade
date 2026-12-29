@@ -82,8 +82,8 @@ test("on a wide screen the loading picture is never stretched past what it can s
 	test.skip(info.project.name !== "laptop", "sets its own wide screen");
 	await page.setViewportSize({ width: 1920, height: 1080 });
 	const id = await setup(page);
-	// The biggest picture and the two smaller sizes.
-	for (const game of ["gobble", "havoc", "ridge"]) {
+	// One game for each size of picture.
+	for (const game of ["gobble", "squishy", "havoc", "ridge"]) {
 		await page.goto(`/play/${id}/games/${game}`, { waitUntil: "commit" });
 		const shown = await page
 			.locator(".curtain-art")

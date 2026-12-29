@@ -3,7 +3,8 @@ import { RoxyFigure } from "#/components/roxy/RoxyFigure.tsx";
 import type { TileId } from "#/lib/wall.ts";
 
 /** How wide each game's biggest picture really is, in pixels. */
-export const artWidth = (id: TileId) => (id === "ridge" ? 600 : id === "havoc" || id === "squishy" ? 720 : 1024);
+const ART_WIDTH: Partial<Record<TileId, number>> = { ridge: 600, havoc: 720, squishy: 900 };
+export const artWidth = (id: TileId) => ART_WIDTH[id] ?? 1024;
 /** The small picture. Ridgeline has only the one. */
 export const smallArt = (id: TileId) => (id === "ridge" ? "/tiles/ridge.webp" : `/tiles/${id}-512.webp`);
 
