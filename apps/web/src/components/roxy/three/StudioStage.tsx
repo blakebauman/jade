@@ -30,7 +30,7 @@ export function StudioStage({ look, label }: { look: Look; label: string }) {
 			flat
 			frameloop="demand"
 			onCreated={onCreated}
-			dpr={[1, 2]}
+			dpr={software ? 1 : [1, 2]}
 			camera={{ position: [0, 1.7, 7.2], fov: 30 }}
 			gl={{ alpha: true, antialias: true }}
 			aria-label={label}
