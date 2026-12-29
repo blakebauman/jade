@@ -7,7 +7,7 @@ import { Reflector } from "three/addons/objects/Reflector.js";
 import { ToyMat } from "#/components/three/toy.tsx";
 import { Diagnostics } from "../world/diagnostics.tsx";
 import { Pace, useContextLoss, useWake } from "../world/pace.tsx";
-import { softwareGl } from "../world/stage.tsx";
+import { softwareGl } from "../world/software.ts";
 import { figureTexture } from "../world/texture.ts";
 import { PetModel, RoxyModel } from "./RoxyModel.tsx";
 

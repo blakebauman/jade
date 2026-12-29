@@ -13,11 +13,13 @@ import {
 	MeshStandardMaterial,
 	RepeatWrapping,
 	RGBAFormat,
+	ShaderLib,
 	type Texture,
 	UnsignedByteType,
 	Vector4,
 	type WebGLProgramParametersWithUniforms,
 } from "three";
+import { softwareGl } from "../world/software.ts";
 
 /**
  * What Roxy, her clothes and her pets are made of. One physically based material draws all of it: every vertex says
@@ -231,7 +233,7 @@ function detailTexture() {
 	t.magFilter = LinearFilter;
 	t.minFilter = LinearMipmapLinearFilter;
 	t.generateMipmaps = true;
-	t.anisotropy = 4;
+	t.anisotropy = softwareGl() ? 1 : 4;
 	t.needsUpdate = true;
 	detail = t;
 	return t;
@@ -462,6 +464,30 @@ const FINISH_OFF = /* glsl */ `
 	#include <opaque_fragment>
 `;
 
+/**
+ * Without a graphics chip (`softwareGl`) she's drawn plainly: the same shapes, colours and weave in soft even light, with
+ * no reflections and no relief. Working those out for every pixel on the processor takes half as long again as the scene.
+ */
+const PLAIN_AT = /* glsl */ `
+	#ifdef ALL_ROUND
+		vec4 fine = vec4( 0.5 );
+	#else
+		vec4 fine = texture( uDetail, vec3( vWeave.xy, vSurfA.x ) );
+	#endif
+	vec2 slope = vec2( 0.0 );
+	#include <map_fragment>
+`;
+const PLAIN_OFF = /* glsl */ `
+	{
+		vec3 w = vec3( 0.2126, 0.7152, 0.0722 );
+		outgoingLight *= mix( 1.0, vWeave.z, 0.7 );
+		// Lifted in her shade, as the full version is, so she isn't dark beside the bright rooms.
+		outgoingLight *= pow( clamp( dot( outgoingLight, w ) / max( 0.02, dot( diffuseColor.rgb, w ) ), 0.3, 1.0 ), -0.42 );
+		outgoingLight += diffuseColor.rgb * vSurfC.z;
+	}
+	#include <opaque_fragment>
+`;
+
 type Shader = WebGLProgramParametersWithUniforms;
 
 /** `allRound` lays the detail on from three sides by position, for generated models whose own texture map can't. */
@@ -478,11 +504,18 @@ export class RoxyMaterial extends MeshStandardMaterial {
 			see?: boolean;
 		} = {},
 	) {
-		super({ vertexColors: true, map: opts.map ?? null, envMap: studio(), roughness: 1, metalness: 0, transparent: !!opts.see });
+		super({
+			vertexColors: true,
+			map: opts.map ?? null,
+			envMap: softwareGl() ? null : studio(),
+			roughness: 1,
+			metalness: 0,
+			transparent: !!opts.see,
+		});
 		if (opts.relief) this.#face = { uRelief: { value: null }, uOpen: { value: 1 } };
 		if (opts.allRound) this.#allRound = { value: opts.allRound };
 		this.#patch = opts.patch;
-		this.defines = { STANDARD: "", ...(opts.relief && { FACE: "" }), ...(opts.allRound && { ALL_ROUND: "" }) };
+		this.defines = { ...(!softwareGl() && { STANDARD: "" }), ...(opts.relief && { FACE: "" }), ...(opts.allRound && { ALL_ROUND: "" }) };
 	}
 	/** A face's bumps and hollows, and whether its eyes are open. */
 	setFace(relief: Texture, open: boolean) {
@@ -495,19 +528,27 @@ export class RoxyMaterial extends MeshStandardMaterial {
 		shader.uniforms.uDetail = { value: detailTexture() };
 		if (this.#face) Object.assign(shader.uniforms, this.#face);
 		if (this.#allRound) shader.uniforms.uAllRound = this.#allRound;
+		const plain = softwareGl();
+		if (plain) {
+			shader.vertexShader = ShaderLib.lambert.vertexShader;
+			shader.fragmentShader = ShaderLib.lambert.fragmentShader;
+		}
 		shader.vertexShader = shader.vertexShader
 			.replace("#include <common>", `#include <common>\n${VERTEX_HEAD}`)
 			.replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERTEX}`);
+		const head = `#include <normalmap_pars_fragment>\n${FRAGMENT_HEAD}`;
 		shader.fragmentShader = shader.fragmentShader
-			.replace("#include <normalmap_pars_fragment>", `#include <normalmap_pars_fragment>\n${FRAGMENT_HEAD}`)
-			.replace("#include <map_fragment>", DETAIL_AT + FACE_MAP)
+			.replace("#include <normalmap_pars_fragment>", head)
+			.replace("#include <map_fragment>", plain ? PLAIN_AT : DETAIL_AT + FACE_MAP)
 			.replace("#include <color_fragment>", `#include <color_fragment>\n${COLOUR}`)
-			.replace("#include <roughnessmap_fragment>", ROUGH)
-			.replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurfA.z;")
-			.replace("#include <normal_fragment_maps>", NORMAL)
-			.replace("#include <lights_physical_fragment>", MIRROR)
-			.replace("#include <lights_fragment_maps>", REFLECT)
-			.replace("#include <opaque_fragment>", FINISH_OFF);
+			.replace("#include <opaque_fragment>", plain ? PLAIN_OFF : FINISH_OFF);
+		if (!plain)
+			shader.fragmentShader = shader.fragmentShader
+				.replace("#include <roughnessmap_fragment>", ROUGH)
+				.replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurfA.z;")
+				.replace("#include <normal_fragment_maps>", NORMAL)
+				.replace("#include <lights_physical_fragment>", MIRROR)
+				.replace("#include <lights_fragment_maps>", REFLECT);
 		this.#patch?.apply(shader);
 	}
 	override customProgramCacheKey() {
