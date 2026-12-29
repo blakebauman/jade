@@ -9,6 +9,16 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 		[working, work] = useState(false),
 		[fine, detail] = useState(false),
 		[error, message] = useState("");
+	const [online, setOnline] = useState(navigator.onLine);
+	useEffect(() => {
+		const sync = () => setOnline(navigator.onLine);
+		window.addEventListener("online", sync);
+		window.addEventListener("offline", sync);
+		return () => {
+			window.removeEventListener("online", sync);
+			window.removeEventListener("offline", sync);
+		};
+	}, []);
 	const image = selected?.jpeg;
 	const outline = useMemo(() => {
 		if (!selected) return;
@@ -132,11 +142,15 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 			{error && <p role="alert">{error}</p>}
 			{creatorUrl && (
 				<>
-					<p>Generate sends your idea and any selected photo to Cloudflare Workers AI.</p>
+					{online ? (
+						<p>Generate sends your idea and any selected photo to Cloudflare Workers AI.</p>
+					) : (
+						<p role="status">You’re offline. You can still trace a photo or try a demo page.</p>
+					)}
 					<button
 						type="button"
 						className={image ? "" : "pb-go"}
-						disabled={reading || working || (!prompt.trim() && !image)}
+						disabled={!online || reading || working || (!prompt.trim() && !image)}
 						onClick={() => generate(true)}
 					>
 						{working ? "Making a page…" : "Generate"}
