@@ -1,14 +1,14 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { api } from "../src/index.ts";
 
-export type AiCall = { model: string; input: unknown };
+export type AiCall = { model: string; input: unknown; options?: unknown };
 
 /** A stand-in for the Workers AI binding: records calls and answers per model. */
 export function fakeAi(answers: Record<string, (input: unknown) => unknown> = {}) {
 	const calls: AiCall[] = [];
 	const ai = {
-		run: async (model: string, input: unknown) => {
-			calls.push({ model, input });
+		run: async (model: string, input: unknown, options?: unknown) => {
+			calls.push({ model, input, options });
 			const answer = answers[model];
 			if (!answer) throw new Error(`unexpected model ${model}`);
 			return answer(input);

@@ -6,6 +6,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import type { ApiBindings, AppEnv } from "../env.ts";
+import { AI_OPTIONS } from "../lib/gateway.ts";
 import { sha256Hex } from "../lib/ids.ts";
 import { enforceLimit } from "../middleware.ts";
 
@@ -33,6 +34,7 @@ async function synthesize(env: ApiBindings, text: string, voice: Voice): Promise
 	const stream = (await env.AI.run(
 		TTS_MODEL as keyof AiModels,
 		{ text, speaker: voice, encoding: "mp3" } as never,
+		AI_OPTIONS,
 	)) as unknown as ReadableStream;
 	const audio = await new Response(stream).arrayBuffer();
 	if (audio.byteLength === 0) throw new Error("empty audio");
@@ -67,8 +69,8 @@ export const ttsRoutes = new Hono<AppEnv>()
 		let audio: ArrayBuffer;
 		try {
 			audio = await synthesize(c.env, text, voice);
-		} catch (err) {
-			console.error("tts failed", err);
+		} catch {
+			console.error("tts failed");
 			// The client falls back to the browser's speechSynthesis on any non-2xx.
 			throw new HTTPException(502, { message: "Voice unavailable" });
 		}
@@ -105,8 +107,8 @@ export const ttsRoutes = new Hono<AppEnv>()
 					try {
 						await storeClip(c.env, key, await synthesize(c.env, job.text, job.voice), job.kind, job.voice);
 						generated++;
-					} catch (err) {
-						console.warn("tts warm failed", { text: job.text, err: String(err) });
+					} catch {
+						console.warn("tts warm failed");
 						failed++;
 					}
 				}
