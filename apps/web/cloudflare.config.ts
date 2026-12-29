@@ -6,11 +6,10 @@ export default defineConfig(({ mode }) => ({
 		entrypoint: "./src/worker.ts",
 		compatibilityDate: "2026-08-22",
 		compatibilityFlags: ["nodejs_compat"],
-		// SPA assets are served by the asset layer; only the API and /health wake the Worker.
-		assets: {
-			notFoundHandling: "single-page-application",
-			runWorkerFirst: ["/api/*", "/health"],
-		},
+		// Built files are served by the asset layer. What isn't one wakes the Worker: the API, the app's screens (it answers
+		// with the page) and another release's files (`site` in packages/api). Not notFoundHandling's
+		// "single-page-application": that answers for a missing script with the page and a 200.
+		assets: { runWorkerFirst: ["/api/*", "/health"] },
 		observability: { enabled: true },
 		// Served at https://jadesworld.app. www.jadesworld.app is attached too and 301s to the apex via a zone Redirect
 		// Rule. workers.dev and per-version preview URLs are off: Better Auth trusts one origin, and previews would share
@@ -19,6 +18,7 @@ export default defineConfig(({ mode }) => ({
 		workersDev: false,
 		previewUrls: false,
 		env: {
+			ASSETS: bindings.assets(),
 			// Its migrations are in packages/db/migrations; the db:migrate scripts in the root package.json name this id.
 			DB: bindings.d1({ name: "jade-learning", id: "b2e97606-f398-475b-bf8f-5624091087a4" }),
 			AUDIO: bindings.r2({ name: "jade-learning-audio" }),

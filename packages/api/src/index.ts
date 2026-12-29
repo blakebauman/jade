@@ -17,6 +17,7 @@ import { woodsRoutes } from "./routes/woods.ts";
 import { wordRoutes } from "./routes/words.ts";
 
 export type { ApiBindings, AppEnv } from "./env.ts";
+export { type SiteBindings, site } from "./site.ts";
 export { WoodsWorld } from "./woods/WoodsWorld.ts";
 
 const authed = new Hono<AppEnv>()

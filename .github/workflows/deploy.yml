@@ -47,6 +47,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/releasable.sh
+      # So servers still running the version before can serve them while the release spreads.
+      - name: Keep this release's files
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/keep-files.mjs jade-learning-audio apps/web/.cloudflare/output/v1/workers/default/assets
       # Before the new code, which may need them. So a migration has to work with the code that's live now too.
       - name: Database migrations
         env:

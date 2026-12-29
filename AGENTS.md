@@ -59,7 +59,7 @@ pnpm --filter @jade/web cf-typegen   # Regenerate .cloudflare/types after editin
 
 ```
 apps/web            Vite 8 + TanStack Router (file routes, SPA) + @cloudflare/vite-plugin + vite-plugin-pwa
-  src/worker.ts     Worker entry: `api.fetch`. The asset layer serves the SPA; only /api/* and /health reach the Worker
+  src/worker.ts     Worker entry. The asset layer serves this version's files; /api/*, /health, the app's screens and missing files reach the Worker
   src/routes        _authed/ (session gate) → profiles, parent/*, play/$childId/{index,round.$listId.$mode,results}
   src/lib           speaker.ts (audio), round.ts (zustand game state), offline.ts (Dexie queue), feedback.ts, import.ts
 apps/lab            Havoc Lab's engine (@jade/lab), with its own preview and browser tests
@@ -80,7 +80,8 @@ packages/tsconfig   base / worker / library / spa presets (copied from memoturn)
 | Binding | Type | Holds |
 |---|---|---|
 | `DB` | D1 | All data |
-| `AUDIO` | R2 | TTS cache |
+| `AUDIO` | R2 | TTS cache, and every release's built files (`app/assets/`) |
+| `ASSETS` | Static assets | This version's built files |
 | `AI` | Workers AI | Speech, OCR, sentences |
 | `RATE_LIMIT` | Rate limiter | Per-parent limits on the Workers AI calls and friend codes |
 | `WOODS` | Durable Object (`WoodsWorld`, SQLite) | One Campfire Woods island per family, named by the parent's user id |
@@ -136,7 +137,7 @@ Secrets:
   - The service worker's `jade-data` cache (NetworkFirst) holds children, lists, list words, progress, `/api/parent` and word info. The spelling home prefetches every list's words.
   - Round loaders use `roundProgress` (fresh, else cached).
   - Sign-out forgets the device (user, `jade-data`, query cache) only after the server confirms it; offline it says it couldn't.
-  - **A file that didn't arrive** (`lib/recover.ts`): for a minute or so after a deploy, some of Cloudflare's servers answer for a new file with the app's page and a 200. `jadeReload` (inline in `index.html`) loads the page again after 1, 4, then 10 seconds and then stops, counted in sessionStorage (`jade.reloads`). Wrap any `import()` a screen needs before play starts in `orReload`, so it isn't mistaken for a device without 3D.
+  - **A file that didn't arrive** (`lib/recover.ts`): for a minute or so after a deploy, some of Cloudflare's servers still run the version before and don't have the new files. Each release's files are kept in R2 before it's deployed (`.github/scripts/keep-files.mjs`), and `site` (`packages/api/src/site.ts`) serves a missing `/assets/` file from there, or a 404, never the app's page; so pages left open since an older release work too. Nothing is deleted from `app/assets/`. Should a file still not arrive: `jadeReload` (inline in `index.html`) loads the page again after 1, 4, then 10 seconds and then stops, counted in sessionStorage (`jade.reloads`). Wrap any `import()` a screen needs before play starts in `orReload`, so it isn't mistaken for a device without 3D.
   - The service worker checks each script, stylesheet, font and model against its checksum (`checksums` in `vite.config.ts`), so a page is never kept as a script. If one is wrong the install fails and the old version carries on until the next visit.
   - `pnpm test:e2e:offline` checks all this against a production build on port 4173. It builds with `--mode preview`, so the preview trusts `BETTER_AUTH_URL` from `.dev.vars` (5190), not the production origin.
 
@@ -245,7 +246,7 @@ Production: **https://jadesworld.app** (Worker `jade`, custom domain). It was fi
 
 **Deploy to production only through GitHub Actions from the current tip of `main`.** Merge the PR first. Confirm that the workflow runs on `refs/heads/main` and that the release commit matches GitHub’s current `main` SHA. Build and publish that commit in the workflow, including any required production migrations.
 
-The workflow is `.github/workflows/deploy.yml`, started by hand: Actions → Deploy → Run workflow, or `gh workflow run deploy.yml --ref main`. It stops unless the run is for the tip of `main` and CI passed on that commit (`.github/scripts/releasable.sh`), then builds, applies D1 migrations, deploys, and checks that every built file is live (`check-live.mjs`). Migrations run before the new code, so each has to work with the code that's already live. Its Cloudflare token and account id are secrets on the `production` environment.
+The workflow is `.github/workflows/deploy.yml`, started by hand: Actions → Deploy → Run workflow, or `gh workflow run deploy.yml --ref main`. It stops unless the run is for the tip of `main` and CI passed on that commit (`.github/scripts/releasable.sh`), then builds, keeps the build's files in R2, applies D1 migrations, deploys, and checks that every built file is live (`check-live.mjs`). Migrations run before the new code, so each has to work with the code that's already live. Its Cloudflare token and account id are secrets on the `production` environment.
 
 Never deploy from a local checkout (including local `main`), a feature branch, a PR ref or a tag. Do not bypass GitHub with a direct Cloudflare CLI, API or dashboard deployment. If the workflow is missing, unavailable or fails, stop and report the blocker. Local builds and previews are fine.
 

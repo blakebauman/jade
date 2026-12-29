@@ -72,3 +72,12 @@ test("the service worker never keeps a page as a script, and installs on a later
 	expect(after.bad).toEqual([]);
 	expect(after.good).toBeGreaterThan(50);
 });
+
+test("a file no release has is missing, not the app's page, and every screen still gets the page", async ({ request }) => {
+	const gone = await request.get("/assets/Gone-abc123.js");
+	expect(gone.status()).toBe(404);
+	expect(gone.headers()["cache-control"]).toBe("no-store");
+	const screen = await request.get("/play/abc/games");
+	expect(screen.status()).toBe(200);
+	expect(await screen.text()).toContain("<!doctype html>");
+});
