@@ -852,3 +852,62 @@ test("each book starts open and a daily ocean drawing can be resumed after rollo
 	await expect(page.getByText("1 / 20")).toBeVisible();
 	expect(await inspect(page)).toEqual(draft);
 });
+
+test("timelapse pauses, resumes and stops without changing the artwork", async ({ page }, info) => {
+	await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setState("complete"));
+	const before = await inspect(page);
+	const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+	await click("Share");
+	await click("0.5×");
+	await click("Watch timelapse");
+	const progress = page.getByRole("progressbar", { name: "Timelapse progress" });
+	const position = () => progress.evaluate((el: HTMLProgressElement) => el.value);
+	await expect.poll(position).toBeGreaterThan(0);
+	await click("Pause");
+	const at = await position();
+	await expect(page.locator(".pb-foot")).toBeHidden();
+	await page.waitForTimeout(220);
+	expect(await position()).toBe(at);
+	await page.screenshot({ path: `artifacts/flow-${info.project.name}/pause.png`, scale: "css" });
+	await click("Resume");
+	await expect.poll(position).toBeGreaterThan(at);
+	await click("Pause");
+	await click("Stop timelapse");
+	await expect(progress).toBeHidden();
+	expect(await inspect(page)).toEqual(before);
+	await click("Share");
+	await click("2×");
+	await click("Watch timelapse");
+	await expect(progress).toBeVisible();
+	await expect(progress).toBeHidden({ timeout: 9000 });
+	expect(await inspect(page)).toEqual(before);
+});
+
+test("a recorder error discards partial video and returns to PNG export", async ({ page }) => {
+	await page.evaluate(() => {
+		window.__THREE_GAME_TEST_HOOKS__!.setState("complete");
+		Object.defineProperty(window, "MediaRecorder", {
+			value: class {
+				static isTypeSupported() {
+					return true;
+				}
+				state = "recording";
+				onerror?: () => void;
+				ondataavailable?: (e: { data: Blob }) => void;
+				start() {
+					this.ondataavailable?.({ data: new Blob(["incomplete"]) });
+					setTimeout(() => this.onerror?.(), 80);
+				}
+			},
+		});
+	});
+	const before = await inspect(page);
+	const downloads: string[] = [];
+	page.on("download", (d) => downloads.push(d.suggestedFilename()));
+	await page.getByText("Share", { exact: true }).click();
+	await page.getByText("Export video").click();
+	await expect(page.getByText(/Video export is unavailable/)).toBeVisible();
+	expect(await inspect(page)).toEqual(before);
+	await page.getByText("Download PNG").click();
+	await expect.poll(() => downloads).toEqual(["Paperbloom.png"]);
+});

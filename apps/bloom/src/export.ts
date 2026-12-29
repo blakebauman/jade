@@ -16,12 +16,45 @@ export function videoType() {
 	if (typeof window.MediaRecorder?.isTypeSupported !== "function" || !HTMLCanvasElement.prototype.captureStream) return;
 	return ["video/webm;codecs=vp8", "video/mp4", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
 }
-export async function replay(g: Engine, signal: AbortSignal, video: boolean) {
+export class Playback {
+	readonly controller = new AbortController();
+	private resume?: () => void;
+	paused?: Promise<void>;
+	constructor(
+		readonly video: boolean,
+		readonly speed: number,
+	) {}
+	toggle() {
+		if (this.video) return;
+		if (this.paused) {
+			this.resume?.();
+			this.paused = undefined;
+		} else {
+			this.paused = new Promise<void>((resolve) => {
+				this.resume = resolve;
+			});
+		}
+	}
+	stop() {
+		this.controller.abort();
+		this.resume?.();
+	}
+}
+
+export async function replay(g: Engine, playback: Playback, progress: (fraction: number) => void) {
+	const {
+		video,
+		speed,
+		controller: { signal },
+	} = playback;
 	const pose = g.pose(),
 		log = g.log,
 		show = !!g.showcase.value;
 	const mimeType = video ? videoType() : undefined;
+	if (video && !mimeType) throw Error("Unsupported video");
 	const chunks: Blob[] = [];
+	let failed = false,
+		finished = false;
 	let stream: MediaStream | undefined;
 	try {
 		g.view(false);
@@ -34,11 +67,20 @@ export async function replay(g: Engine, signal: AbortSignal, video: boolean) {
 			recorder &&
 			new Promise<void>((resolve) => {
 				recorder.ondataavailable = (e) => chunks.push(e.data);
-				recorder.onstop = () => resolve();
+				recorder.onerror = () => {
+					failed = true;
+					playback.stop();
+					resolve();
+				};
+				recorder.onstop = () => {
+					finished = true;
+					resolve();
+				};
 			});
 		recorder?.start();
 		const wait = (ms: number) =>
 			new Promise<void>((resolve) => {
+				if (signal.aborted) return resolve();
 				const timer = setTimeout(done, ms);
 				function done() {
 					clearTimeout(timer);
@@ -48,14 +90,17 @@ export async function replay(g: Engine, signal: AbortSignal, video: boolean) {
 				signal.addEventListener("abort", done, { once: true });
 			});
 		// Give a fill the same screen time as a short gesture. Batch long sessions
-		// into at most 180 frames while preserving every sampled point and its order.
+		// into at most 180 frames at normal speed while preserving every sampled point and its order.
 		const span = log.map((s) => Math.max(10, s.points.length));
 		const total = span.reduce((n, w) => n + w, 0);
-		const step = Math.max(1, Math.ceil(total / 180));
+		const frames = Math.ceil(Math.min(total, 180) / speed);
 		let index = 0,
 			offset = 0;
-		for (let time = 0; time < total && !signal.aborted; time += step) {
-			let budget = step,
+		for (let frame = 0; frame < frames && !signal.aborted; frame++) {
+			if (playback.paused) await playback.paused;
+			if (signal.aborted) break;
+			if (recorder?.state === "inactive") throw Error("Recording interrupted");
+			let budget = Math.ceil(((frame + 1) * total) / frames) - Math.ceil((frame * total) / frames),
 				changed = false;
 			while (budget > 0 && index < log.length) {
 				const stroke = log[index]!,
@@ -76,15 +121,21 @@ export async function replay(g: Engine, signal: AbortSignal, video: boolean) {
 			}
 			if (changed) g.sync();
 			else g.draw();
+			progress((frame + 1) / frames);
 			await wait(1000 / 24);
 		}
+		if (playback.paused) await playback.paused;
 		if (!signal.aborted) {
 			g.view(show, pose);
 			await wait(650);
+			if (playback.paused) await playback.paused;
 		}
 		if (recorder) {
-			if (recorder.state !== "inactive") recorder.stop();
-			await stopped;
+			if (failed || (!signal.aborted && recorder.state === "inactive")) throw Error("Recording failed");
+			if (signal.aborted) return;
+			recorder.stop();
+			await Promise.race([stopped, wait(3000)]);
+			if (failed || (!signal.aborted && !finished)) throw Error("Recording failed");
 			if (!signal.aborted) {
 				const blob = new Blob(chunks, { type: mimeType });
 				if (!blob.size) throw Error("No frames");

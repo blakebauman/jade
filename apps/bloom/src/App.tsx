@@ -45,7 +45,7 @@ import { BlockPicker } from "./BlockPicker.tsx";
 import { type BlockLevel, heights } from "./blocks.ts";
 import { CreatorPanel } from "./CreatorPanel.tsx";
 import { Engine, type Pose } from "./engine.ts";
-import { canSharePicture, download, replay, sharePicture, thumbnail, videoType } from "./export.ts";
+import { canSharePicture, download, Playback, replay, sharePicture, thumbnail, videoType } from "./export.ts";
 import { GalleryPanel } from "./GalleryPanel.tsx";
 import { type Artwork, type GalleryCover, galleryFor } from "./gallery.ts";
 import { bind } from "./input.ts";
@@ -199,7 +199,11 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 	const [show, reveal] = useState(false),
 		[light, shine] = useState(0.72),
 		[busy, playing] = useState(false);
-	const controller = useRef<AbortController>(null);
+	const controller = useRef<Playback>(null);
+	const [speed, setSpeed] = useState(1);
+	const [paused, setPaused] = useState(false);
+	const [videoFailed, setVideoFailed] = useState(false);
+	const progress = useRef<HTMLProgressElement>(null);
 	const g = engine.current;
 	const done = g?.raised.size ?? 0,
 		last = g?.log.at(-1);
@@ -262,7 +266,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 		if (!viewing) save();
 		else update((n) => n + 1);
 		return () => {
-			controller.current?.abort();
+			controller.current?.stop();
 			input.current?.dispose();
 			sound.dispose();
 			e.dispose();
@@ -354,18 +358,30 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 		if (!g) return;
 		open("");
 		playing(true);
-		controller.current = new AbortController();
+		setPaused(false);
+		const playback = new Playback(record, speed);
+		controller.current = playback;
 		try {
-			await replay(g, controller.current.signal, record);
+			await replay(g, playback, (fraction) => {
+				if (progress.current) progress.current.value = fraction;
+			});
 		} catch {
-			message("Video unavailable. Use Download PNG instead.");
+			if (record) setVideoFailed(true);
+			else message("Couldn't play this timelapse.");
+			open("Share");
 		} finally {
+			controller.current = null;
 			playing(false);
 		}
 	}
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || ref.current?.closest(".pb")?.closest("[inert]")) return;
+			if (e.key === "Escape" && busy) {
+				e.preventDefault();
+				controller.current?.stop();
+				return;
+			}
 			if (e.key === "Escape" && remix && !saving) {
 				e.preventDefault();
 				cancelMix();
@@ -399,12 +415,13 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 	});
 	const colors = all[palette]!;
 	return (
-		<div className="pb" onPointerDown={() => audio.current?.unlock()}>
+		<div className="pb" data-playing={busy || undefined} onPointerDown={() => audio.current?.unlock()}>
 			<div className="pb-head" inert={!!sheet || busy || saving || !!remix}>
 				{logo && <img className="pb-logo" alt="Paperbloom" src={logo} />}
 				<div className="pb-progress">
 					<b>{gallery.find((item) => item.serial === viewing)?.title ?? title}</b>
-					{!blank && (
+					{busy && <small>Timelapse · {speed}×</small>}
+					{!blank && !busy && (
 						<>
 							<progress max={parts.length} value={done} />
 							<small>
@@ -506,7 +523,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 							</button>
 						</div>
 					)}
-					<div className="pb-area" data-orbit={show && !blank} inert={show && blank}>
+					<div className="pb-area" data-orbit={show && !blank && !busy} inert={show && blank}>
 						<div className="pb-paper">
 							<div ref={ref} />
 							{!show && guide && symmetry && (
@@ -661,9 +678,27 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 			</div>
 			{busy && (
 				<div className="pb-playing">
-					<button type="button" className="pb-card" onClick={() => controller.current?.abort()}>
-						Stop timelapse
-					</button>
+					<div className="pb-card pb-transport">
+						<progress aria-label="Timelapse progress" max={1} ref={progress} />
+						<div className="pb-row">
+							{controller.current?.video ? (
+								<span role="status">Recording…</span>
+							) : (
+								<button
+									type="button"
+									onClick={() => {
+										controller.current?.toggle();
+										setPaused(!!controller.current?.paused);
+									}}
+								>
+									{paused ? "Resume" : "Pause"}
+								</button>
+							)}
+							<button type="button" onClick={() => controller.current?.stop()}>
+								Stop timelapse
+							</button>
+						</div>
+					</div>
 				</div>
 			)}
 			{warn && (
@@ -714,11 +749,19 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 									<Download />
 									Download PNG
 								</button>
+								<fieldset className="pb-row pb-detail" aria-label="Timelapse speed">
+									<span>Speed</span>
+									{[0.5, 1, 2].map((rate) => (
+										<button type="button" key={rate} aria-pressed={speed === rate} onClick={() => setSpeed(rate)}>
+											{rate}×
+										</button>
+									))}
+								</fieldset>
 								<button type="button" onClick={() => movie(false)}>
 									<Play />
 									Watch timelapse
 								</button>
-								{videoType() ? (
+								{!videoFailed && videoType() ? (
 									<button type="button" onClick={() => movie(true)}>
 										<Video />
 										Export video

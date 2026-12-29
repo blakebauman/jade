@@ -451,17 +451,28 @@
 .pb-reveal label {
 	padding: 0 14px;
 }
+.pb[data-playing] .pb-center > :not(.pb-area),
+.pb[data-playing] .pb-head > .pb-row {
+	visibility: hidden;
+}
+.pb-playing .pb-transport {
+	padding: 10px 14px 4px;
+	background: #fffdfb;
+}
+.pb .pb-transport progress {
+	display: block;
+	width: 100%;
+}
 .pb-playing {
 	position: absolute;
 	inset: 0;
 	display: flex;
 	justify-content: center;
 	align-items: end;
-	padding: 16px;
+	padding: 16px 8px max(16px, var(--safe-bottom, env(safe-area-inset-bottom)));
 	z-index: 3;
 }
-.pb button.pb-card,
-.pb-playing button.pb-card {
+.pb button.pb-card {
 	background: #fffdfb;
 }
 .pb-grid {
@@ -1080,4 +1091,11 @@
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 7px;
 	}
+}
+
+.pb fieldset.pb-detail {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
 }

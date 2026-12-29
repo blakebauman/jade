@@ -4,6 +4,10 @@ Run `pnpm --filter @jade/bloom dev` at the repo root and open [the standalone st
 
 Pick a swatch and tap a shape. Switch to a brush to draw. Lock Lines keeps each stroke inside its first region. Finish with about 85% coverage or choose **Pop it**. Pinch or scroll to zoom around the pointer. Drag with the hand or use two fingers to pan. Use Ctrl or Command with Z to undo, Shift and Z to redo. Escape closes an open sheet. In Reveal, drag to orbit and move the sun slider to relight. Use Share for a PNG or a recorded timelapse. Browsers with native file sharing also offer Share PNG. Saving to the gallery opens the next page. Use Pages for the daily pick, pixel art, blank paper and AI Creator. Use Studio settings to reset a sheet or adjust motion and sound.
 
+## Replay a picture
+
+In **Reveal → Share**, choose 0.5×, 1× or 2× for playback and video export. **Watch timelapse** lets you pause and resume. Stop or press Escape to return to the original view. Recording runs continuously and Stop cancels the download. If the browser cannot record, the Share sheet still offers a PNG.
+
 ## Choose a collection
 
 **Pages** has nine illustrated sheets across two collections. Paper garden starts with Butterfly gardens. Ocean friends starts with Reef explorer, then opens Jellyfish ballet and Whale song. Each collection tracks its own saved pictures. Saving a new color version of the same sheet counts once toward that collection.
