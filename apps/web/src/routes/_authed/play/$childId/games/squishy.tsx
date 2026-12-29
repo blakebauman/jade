@@ -74,6 +74,7 @@ function Squishy() {
 				menu &&
 				!up && (
 					<PauseMenu
+						game="squishy"
 						childId={childId}
 						onResume={() => setMenu(false)}
 						onRestart={() => {

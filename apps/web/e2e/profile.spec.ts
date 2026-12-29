@@ -37,6 +37,10 @@ test("a finished game earns a trophy, which waits on the kid's page and is seen 
 	await expect(myPage(page)).toHaveAccessibleName(/\d+ new$/);
 	await myPage(page).click();
 	await expect(page.getByRole("heading", { name: "Ivy", level: 1 })).toBeVisible();
+	if ((page.viewportSize()?.width ?? 0) < 1024) {
+		await page.getByRole("link", { name: "Jump to trophies" }).click();
+		await expect(page.getByRole("heading", { name: "Trophies" })).toBeInViewport();
+	}
 	const jelly = game(page, "Jelly Blocks");
 	await expect(jelly.getByText("New", { exact: true }).first()).toBeVisible();
 	await expect(jelly.getByText(/^Best: [\d,]+$/)).toBeVisible();
@@ -56,6 +60,13 @@ test("bests and trophies follow the kid to another device", async ({ page, brows
 	await expect(p.getByText("Favorite game: Gobble Town")).toBeVisible();
 	await expect(game(p, "Gobble Town").getByText("Best: 2,898")).toBeVisible();
 	await expect(p.getByText("3 of 36 trophies")).toBeVisible();
+	const filter = p.getByRole("checkbox", { name: "Earned only" });
+	await filter.check();
+	await expect(p.locator(".profile-game-head")).toHaveCount(1);
+	await expect(p.locator(".trophy")).toHaveCount(3);
+	await expect(game(p, "Gobble Town").locator(".trophy.foil")).toHaveCount(1);
+	await filter.uncheck();
+	await expect(p.locator(".profile-game-head")).toHaveCount(9);
 	// The game itself knows the best too.
 	await p.goto(`${headers.Origin}/play/${id}/games/gobble`);
 	await expect(p.getByText(/Your best:/)).toContainText(/2,?898/, SLOW);
@@ -84,6 +95,7 @@ test("a level opens frames and titles to wear, which show wherever the kid does"
 	});
 	await page.goto(`/play/${id}/profile`);
 	await expect(page.getByText("Level 3", { exact: true })).toBeVisible();
+	await expect(page.getByText("Level 4 unlocks the Ocean frame")).toBeVisible();
 	await expect(page.getByText("190 to level 4")).toBeVisible();
 	await page.getByRole("button", { name: "Frames and titles, 2 new" }).click();
 	const sheet = page.getByRole("dialog", { name: "Frames and titles" });

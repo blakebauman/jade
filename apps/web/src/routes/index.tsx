@@ -185,11 +185,13 @@ function Landing() {
 	const [busy, setBusy] = useState(false);
 
 	const dialog = useRef<HTMLDialogElement>(null);
+	const fields = useRef<HTMLDivElement>(null);
 
 	function openAccount(nextMode: Mode) {
 		setMode(nextMode);
 		setError(null);
 		dialog.current?.showModal();
+		fields.current?.scrollTo(0, 0);
 	}
 
 	async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -260,7 +262,7 @@ function Landing() {
 					if (busy) e.preventDefault();
 				}}
 			>
-				<div className="mb-5 flex items-center justify-between gap-3">
+				<div className="account-heading flex shrink-0 items-center justify-between gap-3">
 					<h2 id="account-title" className="text-3xl font-semibold">
 						{mode === "signup" ? "Join Jade’s World" : "Welcome back"}
 					</h2>
@@ -268,61 +270,64 @@ function Landing() {
 						<X aria-hidden />
 					</button>
 				</div>
-				<form className="space-y-4" onSubmit={onSubmit}>
-					{mode === "signup" && (
+				<div ref={fields} className="account-fields">
+					<form className="grid gap-4" onSubmit={onSubmit}>
+						{mode === "signup" && (
+							<label className="block space-y-1.5">
+								<span className="text-sm font-medium">Your name</span>
+								<input name="name" className="field" autoComplete="name" placeholder="Parent or guardian" />
+							</label>
+						)}
 						<label className="block space-y-1.5">
-							<span className="text-sm font-medium">Your name</span>
-							<input name="name" className="field" autoComplete="name" placeholder="Parent or guardian" />
+							<span className="text-sm font-medium">Email</span>
+							<input
+								name="email"
+								type="email"
+								required
+								className="field"
+								autoComplete="email"
+								aria-invalid={!!error || undefined}
+								aria-describedby={error ? "account-error" : undefined}
+							/>
 						</label>
-					)}
-					<label className="block space-y-1.5">
-						<span className="text-sm font-medium">Email</span>
-						<input
-							name="email"
-							type="email"
-							required
-							className="field"
-							autoComplete="email"
-							aria-invalid={!!error || undefined}
-							aria-describedby={error ? "account-error" : undefined}
-						/>
-					</label>
-					<label className="block space-y-1.5">
-						<span className="text-sm font-medium">Password</span>
-						<input
-							name="password"
-							type="password"
-							required
-							minLength={8}
-							className="field"
-							aria-invalid={!!error || undefined}
-							aria-describedby={error ? "account-error" : undefined}
-							autoComplete={mode === "signup" ? "new-password" : "current-password"}
-						/>
-					</label>
-					{error && (
-						<p id="account-error" role="alert" className="rounded-lg bg-page-deep px-3 py-2 text-sm text-page-ink">
-							{error}
+						<label className="block space-y-1.5">
+							<span className="text-sm font-medium">Password</span>
+							<input
+								name="password"
+								type="password"
+								required
+								minLength={8}
+								className="field"
+								aria-invalid={!!error || undefined}
+								aria-describedby={error ? "account-error" : undefined}
+								autoComplete={mode === "signup" ? "new-password" : "current-password"}
+							/>
+						</label>
+						{error && (
+							<p id="account-error" role="alert" className="rounded-lg bg-page-deep px-3 py-2 text-sm text-page-ink">
+								{error}
+							</p>
+						)}
+						<button type="submit" className="key w-full" data-variant="go" disabled={busy}>
+							{busy ? "One moment…" : mode === "signup" ? "Create family account" : "Sign in"}
+						</button>
+						<p className="text-xs text-page-muted">
+							The account belongs to a parent. Kids pick their own sticker to play. No child email or password.
 						</p>
-					)}
-					<button type="submit" className="key w-full" data-variant="go" disabled={busy}>
-						{busy ? "One moment…" : mode === "signup" ? "Create family account" : "Sign in"}
+					</form>
+					<button
+						type="button"
+						disabled={busy}
+						className="mt-3 min-h-11 font-semibold underline underline-offset-4"
+						onClick={() => {
+							setError(null);
+							setMode(mode === "signup" ? "signin" : "signup");
+							fields.current?.scrollTo(0, 0);
+						}}
+					>
+						{mode === "signup" ? "Already joined? Sign in" : "New family? Join Jade’s World"}
 					</button>
-					<p className="text-xs text-page-muted">
-						The account belongs to a parent. Kids pick their own sticker to play. No child email or password.
-					</p>
-				</form>
-				<button
-					type="button"
-					disabled={busy}
-					className="mt-3 min-h-11 font-semibold underline underline-offset-4"
-					onClick={() => {
-						setError(null);
-						setMode(mode === "signup" ? "signin" : "signup");
-					}}
-				>
-					{mode === "signup" ? "Already joined? Sign in" : "New family? Join Jade’s World"}
-				</button>
+				</div>
 			</dialog>
 		</main>
 	);

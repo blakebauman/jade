@@ -104,6 +104,7 @@ function Havoc() {
 			menu={
 				menu && (
 					<PauseMenu
+						game="havoc"
 						childId={childId}
 						onResume={() => setMenu(false)}
 						onRestart={() => {

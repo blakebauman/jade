@@ -10,7 +10,7 @@ import { BadgeIcon } from "#/components/BadgeIcon.tsx";
 import { Problem } from "#/components/Problem.tsx";
 import { WordRack } from "#/components/WordRack.tsx";
 import { api, failure, type Progress, type WordList } from "#/lib/api.ts";
-import { listsQuery, progressQuery } from "#/lib/queries.ts";
+import { childrenQuery, listsQuery, progressQuery } from "#/lib/queries.ts";
 
 export const Route = createFileRoute("/_authed/parent/progress/$childId")({
 	loader: ({ context, params }) => context.queryClient.ensureQueryData(progressQuery(params.childId)),
@@ -72,6 +72,7 @@ function ProgressPage() {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 	const name = p.child.name;
+	const { data: kids } = useQuery(childrenQuery);
 	const played = p.recent.length > 0 || p.stats.wordsSpelled > 0;
 	// List names for recent rounds; offline or still loading, rounds just show their mode.
 	const { data: lists } = useQuery(listsQuery);
@@ -101,38 +102,56 @@ function ProgressPage() {
 		{ label: "stars", value: p.stats.totalStars },
 	];
 	return (
-		<div className="space-y-12">
+		<div className="family-page space-y-6">
 			<header className="space-y-5">
-				<Link to="/parent/kids" className="key" data-variant="felt">
-					<ArrowLeft className="size-5" aria-hidden /> Kids
-				</Link>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<Link to="/parent/kids" className="key" data-variant="felt">
+						<ArrowLeft className="size-5" aria-hidden /> Kids
+					</Link>
+					{kids && kids.length > 1 && (
+						<label className="flex min-w-0 items-center gap-3 text-sm font-medium">
+							<span className="shrink-0">Show progress for</span>
+							<select
+								className="field min-w-0 max-w-56"
+								value={childId}
+								onChange={(event) => navigate({ to: "/parent/progress/$childId", params: { childId: event.target.value } })}
+							>
+								{kids.map((kid) => (
+									<option key={kid.id} value={kid.id}>
+										{kid.name}
+									</option>
+								))}
+							</select>
+						</label>
+					)}
+				</div>
 				<div className="flex items-center gap-4">
-					<KidTile name={name} avatar={p.child.avatar} size={64} />
-					<h1 className="text-4xl font-semibold break-words">{name}’s progress</h1>
+					<KidTile name={name} avatar={p.child.avatar} frame={p.child.frame} size={64} />
+					<h1 className="min-w-0 text-4xl font-semibold break-words">{name}’s progress</h1>
 				</div>
 				{played ? (
-					<dl className="flex flex-wrap gap-x-6 gap-y-2 text-page-muted">
+					<dl className="family-panel family-facts">
 						{facts.map((f) => (
-							<div key={f.label} className="flex items-baseline gap-1.5">
-								<dd className="order-first font-display text-xl font-semibold text-page-ink tabular-nums">{f.value}</dd>
+							<div key={f.label} className="flex flex-col">
 								<dt>
 									{f.label}
 									{f.note && <span className="text-sm"> ({f.note})</span>}
 								</dt>
+								<dd className="order-first font-display text-3xl font-semibold text-page-ink tabular-nums">{f.value}</dd>
 							</div>
 						))}
 					</dl>
 				) : (
-					<p className="patch max-w-prose p-5">
-						{name} hasn’t played a round yet. Trouble words, streaks and the times-table grid fill in here as they practice. You can set a
-						starting math level below if you know where they are.
+					<p className="max-w-prose text-page-muted">
+						{name} hasn’t played a round yet. Trouble words, streaks and the times-table grid fill in here as they practice. Choose a
+						starting level in Kids.
 					</p>
 				)}
 			</header>
 
 			{played && (
-				<div className="grid gap-12 lg:grid-cols-2">
-					<section className="space-y-4" aria-labelledby="spelling-heading">
+				<div className="family-split">
+					<section className="family-panel family-section space-y-4" aria-labelledby="spelling-heading">
 						<h2 id="spelling-heading" className="text-2xl font-semibold">
 							Spelling
 						</h2>
@@ -182,7 +201,7 @@ function ProgressPage() {
 						)}
 					</section>
 
-					<section className="space-y-4" aria-labelledby="recent-heading">
+					<section className="family-panel family-section space-y-4" aria-labelledby="recent-heading">
 						<h2 id="recent-heading" className="text-2xl font-semibold">
 							Recent rounds
 						</h2>
@@ -215,12 +234,14 @@ function ProgressPage() {
 				</div>
 			)}
 
-			<MathProgress childId={childId} math={p.math} played={played} />
+			<div className={!played ? "family-split" : "space-y-6"}>
+				<MathProgress childId={childId} math={p.math} played={played} />
 
-			<CodeProgress childId={childId} name={name} code={p.code} />
+				<CodeProgress key={childId} childId={childId} name={name} code={p.code} />
+			</div>
 
 			{played && (
-				<section className="space-y-4">
+				<section className="family-panel family-section space-y-4">
 					<h2 className="text-2xl font-semibold">Badges</h2>
 					<ul className="flex flex-wrap gap-3">
 						{p.badges.map((b) => (
@@ -274,9 +295,9 @@ function MathProgress({ childId, math, played }: { childId: string; math: Progre
 	);
 	const inProgress = Object.entries(math.factBoxes).filter(([k, b]) => k.startsWith("m:mul:") && b > 0 && b < 4).length;
 	return (
-		<section className="space-y-8">
+		<section className="family-panel family-section space-y-4">
 			<h2 className="text-2xl font-semibold">Math</h2>
-			<div className="grid gap-12 lg:grid-cols-2">
+			<div className={played && practised ? "family-split" : ""}>
 				<div className="space-y-3">
 					<div className="flex flex-wrap items-baseline justify-between gap-3">
 						<h3 className="text-lg font-semibold">Levels</h3>
@@ -295,7 +316,12 @@ function MathProgress({ childId, math, played }: { childId: string; math: Progre
 							return (
 								<li key={skill} className="flex items-center justify-between gap-4">
 									<span>{SKILL_LABEL[skill]}</span>
-									<span className="text-sm text-page-muted tabular-nums">level {level} of 5</span>
+									<span className="inline-flex shrink-0 items-center gap-3 text-sm text-page-muted tabular-nums">
+										<span className="max-sm:hidden" aria-hidden>
+											<Pips box={level} />
+										</span>
+										level {level} of 5
+									</span>
 								</li>
 							);
 						})}
@@ -319,39 +345,44 @@ function MathProgress({ childId, math, played }: { childId: string; math: Progre
 							{masteredTables.length > 0 ? `Mastered: the ${masteredTables.join(", ")} times tables. ` : "No whole table mastered yet. "}
 							{inProgress} {inProgress === 1 ? "fact is" : "facts are"} on the way.
 						</p>
-						<table className="border-separate border-spacing-[3px] text-xs tabular-nums" aria-hidden>
-							<thead>
-								<tr>
-									<th className="w-6 text-page-muted font-normal" aria-label="times">
-										×
-									</th>
-									{Array.from({ length: 12 }, (_, i) => (
-										<th key={i} className="w-6 font-normal text-page-muted">
-											{i + 1}
+						<div className="overflow-x-auto">
+							<table
+								className="w-full max-w-[22rem] table-fixed border-separate border-spacing-[2px] text-xs tabular-nums sm:border-spacing-[3px]"
+								aria-hidden
+							>
+								<thead>
+									<tr>
+										<th className="text-page-muted font-normal" aria-label="times">
+											×
 										</th>
-									))}
-								</tr>
-							</thead>
-							<tbody>
-								{Array.from({ length: 12 }, (_, r) => (
-									<tr key={r}>
-										<th className="font-normal text-page-muted">{r + 1}</th>
-										{Array.from({ length: 12 }, (_, c) => {
-											const b = box(r + 1, c + 1);
-											return (
-												<td key={c} className="p-0">
-													<span
-														className={`block size-6 rounded-[4px] ${b === 0 ? "inset-shadow-recess" : ""}`}
-														style={{ background: gridShade(b) }}
-														title={`${r + 1} × ${c + 1}: ${b === 0 ? "not practiced yet" : `mastery ${b} of 5`}`}
-													/>
-												</td>
-											);
-										})}
+										{Array.from({ length: 12 }, (_, i) => (
+											<th key={i} className="font-normal text-page-muted">
+												{i + 1}
+											</th>
+										))}
 									</tr>
-								))}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{Array.from({ length: 12 }, (_, r) => (
+										<tr key={r}>
+											<th className="font-normal text-page-muted">{r + 1}</th>
+											{Array.from({ length: 12 }, (_, c) => {
+												const b = box(r + 1, c + 1);
+												return (
+													<td key={c} className="p-0">
+														<span
+															className={`block aspect-square w-full rounded-[4px] ${b === 0 ? "inset-shadow-recess" : ""}`}
+															style={{ background: gridShade(b) }}
+															title={`${r + 1} × ${c + 1}: ${b === 0 ? "not practiced yet" : `mastery ${b} of 5`}`}
+														/>
+													</td>
+												);
+											})}
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
 						{math.trouble.length > 0 && (
 							<div className="space-y-2 pt-2">
 								<h4 className="text-sm font-semibold">Tricky facts</h4>
@@ -385,7 +416,7 @@ function CodeProgress({ childId, name, code }: { childId: string; name: string; 
 	});
 	const trouble = code?.trouble ?? [];
 	return (
-		<section className="space-y-8" aria-labelledby="code-heading">
+		<section className="family-panel family-section space-y-4" aria-labelledby="code-heading">
 			<div className="flex flex-wrap items-baseline justify-between gap-3">
 				<h2 id="code-heading" className="text-2xl font-semibold">
 					Code
@@ -394,7 +425,7 @@ function CodeProgress({ childId, name, code }: { childId: string; name: string; 
 					{set.isPending ? "Saving…" : set.isError ? "Couldn’t save. Try again." : set.isSuccess ? "Saved" : ""}
 				</span>
 			</div>
-			<div className="grid gap-12 lg:grid-cols-2">
+			<div className={trouble.length ? "family-split" : ""}>
 				<div className="space-y-3">
 					<h3 className="text-lg font-semibold">Units</h3>
 					<p className="max-w-prose text-sm text-page-muted">

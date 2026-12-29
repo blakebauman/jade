@@ -26,6 +26,9 @@ test("one place to start: new words suggest Learn, and the newest list is up nex
 	const { childId } = await setup(page);
 	await page.goto(`/play/${childId}/spelling`);
 	await expect(page.getByRole("heading", { name: "Your lists" })).toBeVisible();
+	const logo = page.getByRole("heading", { name: "Spelling", level: 1 }).locator('img[src="/tiles/spelling-logo.webp"]');
+	await expect(logo).toBeVisible();
+	await expect(logo).not.toHaveJSProperty("naturalWidth", 0);
 	await expect(goKeys(page)).toHaveCount(1);
 	await expect(goKeys(page)).toHaveAccessibleName("Learn: Three");
 	// Every way to practice is explained in words, not only on hover.

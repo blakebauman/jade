@@ -142,13 +142,54 @@
 	transform: rotate(180deg);
 }
 .account-dialog {
+	--account-pad: clamp(1.25rem, 4vw, 2rem);
 	margin: auto;
+	inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+	overflow: hidden;
 	width: min(27rem, 100% - 2rem - var(--safe-left) - var(--safe-right));
 	max-height: calc(100dvh - 2rem - var(--safe-top) - var(--safe-bottom));
 	border-radius: 1.65rem;
 	background: var(--color-page-raised);
 	color: var(--color-page-ink);
-	padding: clamp(1.25rem, 4vw, 2rem);
+	padding: 0;
+}
+.account-dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+.account-heading {
+	padding: var(--account-pad) var(--account-pad) 1rem;
+}
+.account-fields {
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: 0.25rem var(--account-pad) var(--account-pad);
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+	.account-dialog {
+		--account-pad: 1.25rem;
+		width: min(38rem, 100vw - 2rem - var(--safe-left) - var(--safe-right));
+		max-height: calc(100dvh - 1rem - var(--safe-top) - var(--safe-bottom));
+	}
+	.account-heading {
+		padding-block: 0.45rem 0.25rem;
+	}
+	.account-heading h2 {
+		font-size: 1.5rem;
+	}
+	.account-fields form {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.65rem 1rem;
+	}
+	.account-fields form > :not(label),
+	.account-fields label:has([name="name"]) {
+		grid-column: 1 / -1;
+	}
+	.account-fields .field {
+		min-height: 2.75rem;
+		padding-block: 0.5rem;
+	}
 }
 .account-dialog::backdrop {
 	background: rgb(0 16 24 / 0.65);

@@ -76,3 +76,70 @@ test("a phone on its side keeps the studio's panel beside the scene", async ({ p
 	expect(box.height).toBeGreaterThan(height * 0.75);
 	await page.screenshot({ path: "test-results/phone-landscape-studio.png" });
 });
+
+test("metered games keep the timer tappable and sheet controls clear of the notch", async ({ page }, info) => {
+	test.skip(info.project.name !== "phone", "Rotate one WebKit phone through narrow and landscape layouts");
+	const id = await setup(page);
+	await page.request.put(`/api/children/${id}/play`, {
+		headers: { Origin: new URL(page.url()).origin },
+		data: { free: false, stars: false, practiceFirst: false, goal: "round", timeCosts: true },
+	});
+	await page.route("**/api/children/*/play?*", async (route) => {
+		const response = await route.fetch();
+		const data = await response.json();
+		data.wallet.tickets = 12345;
+		await route.fulfill({ response, json: data });
+	});
+	await page.goto(`/play/${id}`);
+	const timer = page.getByRole("button", { name: /Get more time/ });
+	const quests = page.getByRole("button", { name: "Quests" });
+	const sheet = page.getByRole("dialog");
+	const close = sheet.getByRole("button", { name: "Close" });
+	for (const [width, height, edge] of [
+		[320, 568, 0],
+		[844, 390, 59],
+		[568, 320, 42],
+	] as const) {
+		await page.setViewportSize({ width, height });
+		await page.evaluate((inset) => {
+			for (const side of ["left", "right"]) document.documentElement.style.setProperty(`--safe-${side}`, `${inset}px`);
+			document.documentElement.style.setProperty("--safe-bottom", "21px");
+		}, edge);
+		await expect(timer).toBeVisible();
+		await expect(page.locator(".home-kid").getByText("Ivy")).toBeVisible();
+		await timer.tap();
+		await expect(sheet).toHaveAccessibleName("More play time");
+		const box = (await close.boundingBox())!;
+		expect(box.x + box.width).toBeLessThanOrEqual(width - edge);
+		await close.tap();
+		await quests.tap();
+		await expect(sheet).toHaveAccessibleName("Today’s quests");
+		await sheet.getByRole("listitem").last().scrollIntoViewIfNeeded();
+		await expect(close).toBeInViewport({ ratio: 1 });
+		await close.tap();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	}
+});
+
+test("a short phone keeps Join, Sign in and Close reachable", async ({ page }, info) => {
+	test.skip(info.project.name !== "phone-landscape", "compact account dialog");
+	await page.setViewportSize({ width: 568, height: 320 });
+	await openLanding(page);
+	await page.evaluate(() => {
+		for (const side of ["left", "right"]) document.documentElement.style.setProperty(`--safe-${side}`, "44px");
+		document.documentElement.style.setProperty("--safe-bottom", "21px");
+	});
+	const join = page.getByRole("button", { name: "Join", exact: true });
+	await join.tap();
+	const dialog = page.getByRole("dialog");
+	const close = dialog.getByRole("button", { name: "Close" });
+	await expect(dialog.getByRole("button", { name: "Create family account" })).toBeInViewport({ ratio: 1 });
+	const switchMode = dialog.getByRole("button", { name: "Already joined? Sign in" });
+	await switchMode.scrollIntoViewIfNeeded();
+	await expect(close).toBeInViewport({ ratio: 1 });
+	await switchMode.tap();
+	await expect(dialog.getByLabel("Email")).toBeInViewport({ ratio: 1 });
+	await close.tap();
+	await join.tap();
+	await expect(dialog.getByLabel("Your name")).toBeInViewport({ ratio: 1 });
+});

@@ -91,11 +91,22 @@ const FACE: Record<GameId, "spell" | "math" | "roxy" | "code"> = {
 };
 
 /** A game's four trophies: earned ones are stickers, the rest say how to get them and how far along they are. */
-export function TrophyRow({ trophies, records, fresh }: { trophies: readonly Trophy[]; records: PlayRecords; fresh: ReadonlySet<string> }) {
+export function TrophyRow({
+	trophies,
+	records,
+	fresh,
+	earnedOnly,
+}: {
+	earnedOnly: boolean;
+	trophies: readonly Trophy[];
+	records: PlayRecords;
+	fresh: ReadonlySet<string>;
+}) {
 	return (
 		<ul className="trophies">
 			{trophies.map((t, i) => {
 				const earned = trophyEarned(t, records);
+				if (earnedOnly && !earned) return null;
 				const foil = i === trophies.length - 1;
 				const have = trophyHave(t, records);
 				return (

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { BadgeIcon, badgeFace } from "#/components/BadgeIcon.tsx";
 import "#/components/play/shelves.css";
 import { Brand } from "#/components/Brand.tsx";
+import { TileLogo } from "#/components/home/GameLogo.tsx";
 import type { Tile } from "#/components/home/GameTile.tsx";
 import { GameWall } from "#/components/home/GameWall.tsx";
 import { BadgeSheet, ClosedLine, Sheet } from "#/components/home/HomeSheets.tsx";
@@ -24,7 +25,7 @@ import { boxesOf, raise } from "#/lib/curtain.ts";
 import { GAMES, gameName, questGame } from "#/lib/games.ts";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { resumableMath } from "#/lib/mathRound.ts";
-import { playQuery } from "#/lib/play.ts";
+import { playQuery, useTicketSync } from "#/lib/play.ts";
 import { childrenQuery, listsQuery, progressQuery } from "#/lib/queries.ts";
 import { useQuests } from "#/lib/quests.ts";
 import { bestLine, useRecords } from "#/lib/records.ts";
@@ -78,6 +79,7 @@ function useTileKeys(page: React.RefObject<HTMLElement | null>) {
 
 function Home() {
 	const child = useChild();
+	useTicketSync(child.id);
 	const navigate = useNavigate();
 	const { data: progress } = useQuery(progressQuery(child.id));
 	const { data: roxy } = useQuery(roxyQuery(child.id));
@@ -212,7 +214,7 @@ function Home() {
 		},
 	};
 
-	const { quests: today, state: questState } = useQuests(child.id);
+	const { quests: today, state: questState, waiting } = useQuests(child.id);
 	const questIn = new Map(today.filter((q) => !questDone(q, questState)).map((q) => [questGame(q), q]));
 	const open = (id: TileId, go: () => void) => (from?: Element) => {
 		markPlayed(child.id, id);
@@ -244,7 +246,7 @@ function Home() {
 	const stars = progress?.stats.totalStars ?? 0;
 	const streak = progress?.stats.currentStreak ?? 0;
 	const earned = progress?.badges.filter((b) => b.earned).length ?? 0;
-	const ready = play && !play.settings.free ? today.filter((q) => questCollectable(q, questState)).length : 0;
+	const ready = play && !play.settings.free ? today.filter((q) => !waiting.includes(q.id) && questCollectable(q, questState)).length : 0;
 	const timeCosts = !!play?.settings.timeCosts && !play.settings.free;
 	const minutesLeft = play ? Math.ceil(play.time.secondsLeft / 60) : 0;
 	// A quest card goes straight to its game, remembered as a tile press would be.
@@ -301,11 +303,11 @@ function Home() {
 	);
 
 	return (
-		<main ref={page} className="home">
+		<main ref={page} className="home play-home">
 			<h1 className="sr-only">{child.name}’s games</h1>
 
 			{/* Who's playing, and what they have to spend. */}
-			<header className="play-banner grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+			<header className="play-banner" data-metered={timeCosts || undefined}>
 				<Link
 					to="/play/$childId/profile"
 					params={params}
@@ -322,10 +324,10 @@ function Home() {
 					</span>
 					<ChevronRight className="size-5 shrink-0 text-page-muted" aria-hidden />
 				</Link>
-				<span className="max-md:hidden">
+				<span className="play-logo">
 					<Brand width={210} />
 				</span>
-				<div className="flex items-center justify-end gap-3 sm:gap-4">
+				<div className="play-actions">
 					{timeCosts && (
 						<button type="button" className="key whitespace-nowrap tabular-nums" onClick={() => time.current?.showModal()}>
 							<Clock className="size-5" aria-hidden />
@@ -335,7 +337,7 @@ function Home() {
 						</button>
 					)}
 					{play && !play.settings.free && (
-						<p className="flex items-center gap-2 font-display text-2xl font-semibold tabular-nums">
+						<p className="play-wallet flex items-center gap-2 font-display text-2xl font-semibold tabular-nums">
 							<Ticket className="size-6 text-[var(--tone-ticket)]" aria-hidden />
 							{play.wallet.tickets}
 							<span className="sr-only"> {play.wallet.tickets === 1 ? "ticket" : "tickets"}</span>
@@ -349,8 +351,7 @@ function Home() {
 							aria-label={ready ? `Quests, ${ready} to collect` : undefined}
 						>
 							<Target className="size-5" aria-hidden />
-							{/* With the timer beside it, a phone has room for the mark only. */}
-							<span className={timeCosts ? "max-sm:sr-only" : undefined}>Quests</span>
+							<span>Quests</span>
 							{ready > 0 && (
 								<span className="key-count" aria-hidden>
 									{ready}
@@ -395,7 +396,7 @@ function Home() {
 						<Users className="size-5" aria-hidden /> Who’s playing?
 					</Link>
 				)}
-				<span className="md:hidden">
+				<span className="play-footer-logo">
 					<Brand width={136} />
 				</span>
 			</footer>
@@ -448,7 +449,12 @@ function Home() {
 						status={play}
 						heading={false}
 						onGo={locked ? undefined : goQuest}
-						art={(q) => <TileArt id={questGame(q)} look={look} sizes="5rem" />}
+						art={(q) => (
+							<>
+								<TileArt id={questGame(q)} look={look} sizes="5rem" />
+								<TileLogo id={questGame(q)} name={roxyName} />
+							</>
+						)}
 					/>
 				</Sheet>
 			)}

@@ -98,7 +98,7 @@ export function WearPicker({ child, level, fresh }: { child: Child; level: numbe
 				<h3 id="frames" className="mb-3 font-display text-lg font-semibold">
 					Frames
 				</h3>
-				<ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+				<ul className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-2">
 					{[{ id: null, label: "No frame", level: 1 }, ...FRAMES].map((f) => (
 						<li key={f.id}>
 							<button

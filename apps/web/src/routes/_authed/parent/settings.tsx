@@ -2,7 +2,7 @@ import { type Appearance, DEFAULT_APPEARANCE, DEFAULT_PIN_RELOCK_MINUTES, PIN_RE
 import { HOLIDAY_LABEL, HOLIDAYS } from "@jade/core/roxy";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Moon, Sun, SunMoon } from "lucide-react";
+import { CircleUserRound, Gift, LockKeyhole, Moon, Sun, SunMoon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { Confirm } from "#/components/Confirm.tsx";
 import { Problem } from "#/components/Problem.tsx";
@@ -36,12 +36,12 @@ function PinField({
 	describedBy?: string;
 }) {
 	return (
-		<label htmlFor={id} className="flex flex-col gap-1.5">
+		<label htmlFor={id} className="flex min-w-0 flex-col gap-1.5">
 			<span className="text-sm font-medium">{label}</span>
 			<input
 				id={id}
 				type="password"
-				className="field w-40 text-center text-2xl tracking-[0.4em]"
+				className="field w-32 text-center text-xl tracking-[0.3em]"
 				inputMode="numeric"
 				pattern="\d{4}"
 				maxLength={4}
@@ -94,11 +94,12 @@ function Settings() {
 		if (pin.length === 4 && pin === again) save.mutate(pin);
 	}
 	return (
-		<div className="space-y-10">
+		<div className="family-page space-y-6">
 			<h1 className="text-4xl font-semibold">Settings</h1>
-			<div className="grid grid-cols-1 items-start gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-				<section className="max-w-xl space-y-4" aria-labelledby={`${id}-pin`}>
-					<h2 id={`${id}-pin`} className="text-2xl font-semibold">
+			<div className="family-settings">
+				<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-pin`}>
+					<h2 id={`${id}-pin`} className="flex items-center gap-3 text-2xl font-semibold">
+						<LockKeyhole className="size-5" aria-hidden />
 						Parent PIN
 					</h2>
 					{newPin && parent?.hasPin && (
@@ -109,10 +110,10 @@ function Settings() {
 					<p className="text-page-muted">
 						{parent?.hasPin
 							? "Kids need the PIN to get in here. It’s asked for again when you hand back to the kids, sign out, or leave this area alone for a while. Forgot it? Your account password always works instead."
-							: "On a shared laptop or iPad, a 4-digit PIN keeps kids out of list editing. It’s a speed bump, not a password, and your account password always opens the parent area if you forget it."}
+							: "Add a 4-digit PIN to discourage kids from changing lists and settings on a shared device. Your account password also opens this area."}
 					</p>
 					<form onSubmit={submit} className="space-y-3">
-						<div className="flex flex-wrap items-end gap-3">
+						<div className="family-pin flex flex-wrap items-end gap-3">
 							<PinField
 								id={`${id}-new`}
 								label={parent?.hasPin ? "New PIN" : "Choose a PIN"}
@@ -138,10 +139,10 @@ function Settings() {
 					{save.isError && <Problem>{SAVE_FAILED}</Problem>}
 					{parent?.hasPin && (
 						<div className="flex flex-wrap items-end gap-3 pt-2">
-							<label className="flex flex-col gap-1.5">
+							<label className="flex min-w-0 flex-col gap-1.5">
 								<span className="text-sm font-medium">Ask again after</span>
 								<select
-									className="field w-fit"
+									className="field w-fit max-w-full"
 									value={minutes}
 									disabled={relock.isPending}
 									onChange={(e) => relock.mutate(Number(e.target.value))}
@@ -170,18 +171,19 @@ function Settings() {
 					)}
 					{relock.isError && <Problem>{SAVE_FAILED}</Problem>}
 				</section>
-				<section className="patch space-y-4 p-6" aria-labelledby={`${id}-account`}>
-					<h2 id={`${id}-account`} className="text-2xl font-semibold">
+				<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-account`}>
+					<h2 id={`${id}-account`} className="flex items-center gap-3 text-2xl font-semibold">
+						<CircleUserRound className="size-5" aria-hidden />
 						Account
 					</h2>
 					<p className="text-page-muted">
-						Signed in as <span className="text-page-ink">{session?.user.email}</span>
+						Signed in as <span className="block break-all text-page-ink">{session?.user.email}</span>
 					</p>
 					<SignOut />
 				</section>
+				<AppearanceChoice />
+				<RoxyHolidays />
 			</div>
-			<AppearanceChoice />
-			<RoxyHolidays />
 		</div>
 	);
 }
@@ -221,22 +223,28 @@ function AppearanceChoice() {
 	});
 	const current = parent?.appearance ?? DEFAULT_APPEARANCE;
 	return (
-		<section className="max-w-3xl space-y-4" aria-labelledby={`${id}-appearance`}>
-			<h2 id={`${id}-appearance`} className="text-2xl font-semibold">
+		<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-appearance`}>
+			<h2 id={`${id}-appearance`} className="flex items-center gap-3 text-2xl font-semibold">
+				<SunMoon className="size-5" aria-hidden />
 				Day and Night
 			</h2>
-			<div className="flex flex-wrap gap-2">
+			<div className="family-themes">
 				{APPEARANCE_CHOICES.map(({ value, label, Icon }) => (
 					<button
 						key={value}
 						type="button"
-						className="key"
-						data-pressed={current === value}
+						data-theme-preview={value}
 						aria-pressed={current === value}
 						disabled={!parent}
 						onClick={() => current !== value && save.mutate(value)}
 					>
-						<Icon className="size-5" aria-hidden /> {label}
+						<span className="family-preview" aria-hidden>
+							<Icon className="size-5" />
+							<span />
+							<span />
+							<span />
+						</span>
+						{label}
 					</button>
 				))}
 			</div>
@@ -261,8 +269,9 @@ function RoxyHolidays() {
 		},
 	});
 	return (
-		<section className="max-w-3xl space-y-4" aria-labelledby={`${id}-holidays`}>
-			<h2 id={`${id}-holidays`} className="text-2xl font-semibold">
+		<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-holidays`}>
+			<h2 id={`${id}-holidays`} className="flex items-center gap-3 text-2xl font-semibold">
+				<Gift className="size-5" aria-hidden />
 				Holidays in Roxy
 			</h2>
 			<p className="text-page-muted">

@@ -409,6 +409,7 @@ function GobbleScreen() {
 			menu={
 				phase === "paused" && (
 					<PauseMenu
+						game="gobble"
 						childId={child.id}
 						onResume={togglePause}
 						onRestart={start}
@@ -491,7 +492,8 @@ function GobbleScreen() {
 			}
 			status={
 				// On a phone the leaderboard says the same, and this corner is the clock's.
-				phase !== "ready" && (
+				phase !== "ready" &&
+				phase !== "over" && (
 					<div className="max-md:hidden">
 						<GameStatus>
 							<span className="tabular-nums">{hud.score}</span> gobbled · {ordinal(hud.rank)}
@@ -500,11 +502,13 @@ function GobbleScreen() {
 				)
 			}
 			hints={
-				<>
-					<Hint keys={["W", "A", "S", "D"]}>steer</Hint>
-					<Hint keys={["Drag"]}>steer</Hint>
-					<Hint keys={["P"]}>pause</Hint>
-				</>
+				phase !== "over" && (
+					<>
+						<Hint keys={["W", "A", "S", "D"]}>steer</Hint>
+						<Hint keys={["Drag"]}>steer</Hint>
+						<Hint keys={["P"]}>pause</Hint>
+					</>
+				)
 			}
 			prompt={
 				<div aria-live="polite" className="flex flex-col items-center gap-2">

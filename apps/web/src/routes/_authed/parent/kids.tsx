@@ -3,11 +3,11 @@ import { generate, MATH_TOPICS, type Problem as MathProblem, type MathSkill, see
 import { KidTile } from "@jade/ui/components/kid-tile";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronDown, Gift, Plus, Ticket, Trash2, Volume2 } from "lucide-react";
+import { ChartNoAxesColumn, Check, ChevronDown, Gift, Plus, Ticket, Trash2, Volume2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Confirm } from "#/components/Confirm.tsx";
 import { Problem } from "#/components/Problem.tsx";
-import { api, type Child, failure } from "#/lib/api.ts";
+import { api, type Child, failure, listIsFor } from "#/lib/api.ts";
 import { playApi, playQuery } from "#/lib/play.ts";
 import { childrenQuery, listsQuery, progressQuery } from "#/lib/queries.ts";
 import { speaker } from "#/lib/speaker.ts";
@@ -153,7 +153,7 @@ type Update = { status: string | null; update: { isError: boolean; error: unknow
 function Group({ title, save, children }: { title: string; save: Update; children: ReactNode }) {
 	const id = useId();
 	return (
-		<section className="patch space-y-4 p-5" aria-labelledby={id}>
+		<section className="family-group space-y-4" aria-labelledby={id}>
 			<div className="flex items-baseline justify-between gap-3">
 				<h3 id={id} className="font-display text-lg font-medium">
 					{title}
@@ -745,7 +745,7 @@ function AddChild({ onDone, onAdded }: { onDone?: () => void; onAdded: (name: st
 				e.preventDefault();
 				create.mutate();
 			}}
-			className="patch space-y-5 p-6"
+			className="family-panel family-section space-y-5"
 			aria-labelledby={`${ids.name}-heading`}
 		>
 			<h2 id={`${ids.name}-heading`} className="text-2xl font-semibold">
@@ -802,11 +802,11 @@ function Kids() {
 	const showForm = adding || kids.length === 0;
 
 	return (
-		<div className="max-w-5xl space-y-8">
-			<div className="flex flex-wrap items-end justify-between gap-4">
+		<div className="family-page space-y-6">
+			<div className="flex flex-wrap items-center justify-between gap-4">
 				<h1 className="text-4xl font-semibold">Kids</h1>
 				{kids.length > 0 && !adding && (
-					<button type="button" className="key" data-variant="go" onClick={() => setAdding(true)}>
+					<button type="button" className="key family-primary" data-variant="go" onClick={() => setAdding(true)}>
 						<Plus className="size-5" aria-hidden /> Add a child
 					</button>
 				)}
@@ -862,15 +862,27 @@ function Kids() {
 			<ul className="space-y-3">
 				{kids.map((k) => {
 					const open = editing === k.id;
+					const assigned = lists.filter((list) => listIsFor(list, k.id)).length;
+					const topics = k.settings.math.topics.length;
 					return (
-						<li key={k.id} className="space-y-4">
-							<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-								<KidTile name={k.name} avatar={k.avatar} size={56} />
+						<li key={k.id} className="family-panel family-child space-y-5">
+							<div className="family-child-row">
+								<KidTile name={k.name} avatar={k.avatar} frame={k.frame} size={60} />
 								<div className="min-w-0 flex-1">
 									<h2 className="font-display text-2xl font-medium break-words">{k.name}</h2>
 									<p className="text-sm text-page-muted">{gradeName(k.grade)}</p>
 								</div>
-								<div className="flex gap-2">
+								<div className="family-subjects">
+									<span>
+										<img src="/tiles/spelling-512.webp" alt="" />
+										{assigned} spelling {assigned === 1 ? "list" : "lists"}
+									</span>
+									<span>
+										<img src="/tiles/math-512.webp" alt="" />
+										{topics} math {topics === 1 ? "topic" : "topics"}
+									</span>
+								</div>
+								<div className="family-actions">
 									<Link
 										to="/parent/progress/$childId"
 										params={{ childId: k.id }}
@@ -878,7 +890,7 @@ function Kids() {
 										data-variant="felt"
 										aria-label={`${k.name}’s progress`}
 									>
-										Progress
+										<ChartNoAxesColumn size={18} aria-hidden /> Progress
 									</Link>
 									<button
 										type="button"
@@ -905,7 +917,6 @@ function Kids() {
 								/>
 							)}
 							{remove.isError && remove.variables === k.id && <Problem>{failure(remove.error, `remove ${k.name}`)}</Problem>}
-							<hr className="border-page-line/60" />
 						</li>
 					);
 				})}

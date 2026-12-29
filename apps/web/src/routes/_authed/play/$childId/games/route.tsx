@@ -1,9 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Outlet, redirect, useLocation, useMatch } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { TimeUp } from "#/components/play/TimeUp.tsx";
 import { gameAt } from "#/lib/games.ts";
-import { flushEarnings, PlayClock, type PlayStatus, playQuery, usePlayClock } from "#/lib/play.ts";
+import { PlayClock, type PlayStatus, playQuery, usePlayClock, useTicketSync } from "#/lib/play.ts";
 import { useGameTime } from "#/lib/records.ts";
 
 /**
@@ -31,14 +31,7 @@ function PlayLayout() {
 	const clock = usePlayClock(childId, home ? undefined : data);
 	useGameTime(childId, useLocation({ select: (l) => gameAt(l.pathname) }));
 	const [held, hold] = useState(false);
-	// Tickets a game paid while offline go as soon as Play opens online, and whenever the connection is back.
-	const qc = useQueryClient();
-	useEffect(() => {
-		const send = () => void flushEarnings(childId).then((s) => s && qc.setQueryData(playQuery(childId).queryKey, s));
-		send();
-		window.addEventListener("online", send);
-		return () => window.removeEventListener("online", send);
-	}, [childId, qc]);
+	useTicketSync(childId);
 	const value = useMemo(() => ({ ...clock, hold }), [clock]);
 	return (
 		<PlayClock.Provider value={value}>

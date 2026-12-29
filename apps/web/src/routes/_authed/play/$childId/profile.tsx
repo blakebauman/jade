@@ -1,10 +1,12 @@
-import { favoriteGame, TROPHIES, trophyEarned } from "@jade/core";
+import { favoriteGame, REWARDS, TROPHIES, trophiesEarned } from "@jade/core";
 import { characterName } from "@jade/core/roxy";
 import { KidTile } from "@jade/ui/components/kid-tile";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Flame, Heart, Shirt, Sparkle, Star, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronDown, Flame, Heart, Shirt, Sparkle, Star, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Brand } from "#/components/Brand.tsx";
+import { TileLogo } from "#/components/home/GameLogo.tsx";
 import { BadgeSheet, Sheet } from "#/components/home/HomeSheets.tsx";
 import { TileArt } from "#/components/home/TileArt.tsx";
 import { LevelBar, titleOf, WearPicker } from "#/components/play/Level.tsx";
@@ -47,7 +49,18 @@ function Profile() {
 	}, [fresh, freshRewards, child.id]);
 
 	const [order] = useState(() => tileOrder(child.id).filter(isGame));
-	const earned = TROPHIES.filter((t) => trophyEarned(t, records)).length;
+	const [earnedOnly, setEarnedOnly] = useState(false);
+	const earned = trophiesEarned(records);
+	const next = REWARDS.find((reward) => reward.level > level.level);
+	const games = order
+		.map((id) => ({
+			id,
+			trophies: TROPHIES.filter((t) => t.game === id),
+			count: earned.filter((t) => t.game === id).length,
+			fresh: earned.some((t) => t.game === id && news.has(t.id)),
+		}))
+		.filter((game) => !earnedOnly || game.count > 0)
+		.sort((a, b) => Number(b.fresh) - Number(a.fresh));
 	const newWear = [...news].filter((n) => n.includes(":")).length;
 	const favorite = favoriteGame(records);
 	const open = !play || play.open;
@@ -75,10 +88,11 @@ function Profile() {
 
 	return (
 		<main className="home">
-			<header className="flex items-center gap-4">
+			<header className="flex items-center justify-between gap-4">
 				<Link to="/play/$childId" params={{ childId: child.id }} className="key">
 					<ArrowLeft className="size-5" aria-hidden /> Games
 				</Link>
+				<Brand width={128} />
 			</header>
 
 			<div className="profile">
@@ -86,7 +100,7 @@ function Profile() {
 					<div className="profile-stage" aria-hidden>
 						<TileArt id="roxy" look={look} sizes="(max-width: 60rem) 100vw, 24rem" />
 					</div>
-					<div className="grid gap-4 p-5">
+					<div className="grid gap-3 p-5">
 						<div className="flex min-w-0 items-center gap-3">
 							<span aria-hidden className="shrink-0">
 								<KidTile name={child.name} avatar={child.avatar} frame={child.frame} size={56} />
@@ -95,13 +109,22 @@ function Profile() {
 								<h1 className="font-display text-3xl font-semibold break-words">{child.name}</h1>
 								{titleOf(child.title) && <p className="font-medium text-page-muted">{titleOf(child.title)}</p>}
 							</div>
+							<a href="#trophies" aria-label="Jump to trophies" className="key ml-auto shrink-0 lg:hidden">
+								<Trophy className="size-5" aria-hidden /> {earned.length} <ChevronDown className="size-4" aria-hidden />
+							</a>
 						</div>
 						<LevelBar level={level} />
-						<div>
-							<p className="flex items-center gap-2 font-semibold tabular-nums">
-								<Trophy className="size-5 shrink-0" aria-hidden /> {earned} of {TROPHIES.length} trophies
+						{next && (
+							<p className="flex items-center gap-2 text-sm">
+								<Sparkle className="size-4 shrink-0" aria-hidden />
+								<span>
+									Level {next.level} unlocks the{" "}
+									<strong>
+										{next.label} {next.kind}
+									</strong>
+								</span>
 							</p>
-						</div>
+						)}
 						{favorite && (
 							<p className="flex items-center gap-2">
 								<Heart className="size-5 shrink-0" aria-hidden />
@@ -113,6 +136,7 @@ function Profile() {
 						<button
 							type="button"
 							className="key relative w-full"
+							data-variant="go"
 							onClick={() => wear.current?.showModal()}
 							aria-label={`Frames and titles${newWear ? `, ${newWear} new` : ""}`}
 						>
@@ -132,26 +156,56 @@ function Profile() {
 				</section>
 
 				<div className="grid min-w-0 content-start gap-[var(--gap)]">
-					<h2 className="font-display text-2xl font-semibold">Trophies</h2>
+					<div className="flex flex-wrap items-center justify-between gap-x-4">
+						<div>
+							<h2
+								id="trophies"
+								tabIndex={-1}
+								className="flex scroll-mt-[max(1rem,var(--safe-top))] items-center gap-2 font-display text-3xl font-semibold"
+							>
+								<Trophy aria-hidden /> Trophies
+							</h2>
+							<p className="text-sm text-page-muted tabular-nums">
+								{earned.length} of {TROPHIES.length} trophies
+							</p>
+						</div>
+						{earned.length > 0 && (
+							<label className="flex min-h-12 cursor-pointer items-center gap-2 font-semibold">
+								<input
+									type="checkbox"
+									className="size-5 accent-select"
+									checked={earnedOnly}
+									onChange={(e) => setEarnedOnly(e.target.checked)}
+								/>
+								Earned only
+							</label>
+						)}
+					</div>
 					<ul className="profile-games">
-						{order.map((id) => {
+						{games.map(({ id, trophies, count }) => {
 							const best = bestLine(id, records);
 							return (
 								<li key={id} className="profile-game">
 									{toGame(
 										id,
 										<>
-											<span className="relative size-16 shrink-0 overflow-hidden rounded-2xl" aria-hidden>
-												<TileArt id={id} look={look} sizes="4rem" />
+											<span className="relative size-20 shrink-0 overflow-hidden rounded-2xl" aria-hidden>
+												<TileArt id={id} look={look} sizes="5rem" />
+												<TileLogo id={id} name={name} />
 											</span>
 											<span className="min-w-0">
-												<span className="block font-display text-xl font-semibold">{gameName(id, name)}</span>
+												<span className="block break-words font-display text-xl font-semibold">{gameName(id, name)}</span>
 												<span className="block text-sm text-page-muted tabular-nums">{best ?? "Not played yet"}</span>
+											</span>
+											<span className="ml-auto flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums">
+												<Trophy className="size-4" aria-hidden />
+												{count}/{trophies.length}
+												<span className="sr-only"> trophies</span>
 											</span>
 										</>,
 										"profile-game-head",
 									)}
-									<TrophyRow trophies={TROPHIES.filter((t) => t.game === id)} records={records} fresh={news} />
+									<TrophyRow trophies={trophies} earnedOnly={earnedOnly} records={records} fresh={news} />
 								</li>
 							);
 						})}
