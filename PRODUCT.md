@@ -95,8 +95,9 @@ Success means the child spells the week's list correctly and without help. Misse
 - **Facts review:** Leitner spaced repetition over missed times-table and division facts.
 - Each skill has levels 1–5. A skill moves up after 5 of the last 6 answers are right first time and mostly fluent, and down after 2 misses in the last 4.
 
-**Play** (games pay their own tickets, except Squishy Studio, which pays none; nothing in Play is about spelling or math):
+**Play** (games pay their own tickets, except Squishy Studio and Paperbloom, which pay none; nothing in Play is about spelling or math):
 - **Havoc Lab:** a physics sandbox: build machines, fling a robot and set off chain reactions for a score. It pays tickets at three chaos-point goals a day.
+- **Paperbloom** lets kids color a page, lift its shapes into a 3D picture and keep it in a gallery on this device.
 - **Squishy Studio:** mix, knead and dress a squishy, then feed, wash and play with it. No score and no tickets: it's for making.
 - **Roxy:** a dress-up studio (clothes, pets, holiday collections, saved looks no one else has), her home to decorate, and a 3D town (park, pet shop, school) with five finds hidden in each place.
 - **Gobble Town:** steer a hole through a toy town, swallow what fits and grow, against computer players, two minutes a go.

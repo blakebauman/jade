@@ -17,6 +17,7 @@ import { usePlayClockValue } from "#/lib/play.ts";
  */
 export function GameScreen({
 	scene,
+	insetScene = false,
 	back,
 	eyebrow,
 	title,
@@ -37,6 +38,8 @@ export function GameScreen({
 	menu,
 }: {
 	scene: ReactNode;
+	/** Keep a studio's own controls clear of the masthead by reserving a row above the scene. */
+	insetScene?: boolean;
 	/** The way back: a round `.orb.glass` link named by its aria-label ("Back to Town"). */
 	back: ReactNode;
 	eyebrow: string;
@@ -76,6 +79,7 @@ export function GameScreen({
 	useArrive();
 	const sheet = open && !!panel;
 	const walking = panelKey === "home" || panelKey === "place";
+	const gutterTop = insetScene ? "bg-page px-safe-3 pt-safe-2 pb-2" : GUTTER_TOP;
 	const clock = usePlayClockValue();
 	// A go under way holds off the time-up sheet until it's over.
 	const { hold } = clock;
@@ -93,16 +97,20 @@ export function GameScreen({
 		>
 			<div className="contents" inert={!!menu}>
 				{/* The scene fills what the panel leaves: beside it on wide screens, above it on narrow ones. */}
-				<div className={`absolute inset-0 ${sheet ? SCENE_BESIDE_PANEL : ""}`}>{scene}</div>
+				<div
+					className={`absolute inset-0 ${insetScene ? "isolate top-[calc(max(0.5rem,var(--safe-top))+3.5rem)]" : ""} ${sheet ? SCENE_BESIDE_PANEL : ""}`}
+				>
+					{scene}
+				</div>
 
 				<header
-					className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 ${GUTTER_TOP} ${sheet ? "short:right-[21rem] lg:right-[29.5rem]" : ""}`}
+					className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 ${gutterTop} ${sheet ? "short:right-[21rem] lg:right-[29.5rem]" : ""}`}
 				>
 					<div className="flex min-w-0 flex-1 items-start gap-3 max-md:gap-2">
 						<div className="pointer-events-auto">{back}</div>
 						{/* The game's own logo, outlined so it reads on any scene; the name and where it belongs are said, not shown.
 					    It takes what the keys leave, and steps aside where that's too little to read. */}
-						<h1 className="game-logo" data-splash={splash || undefined}>
+						<h1 className={insetScene ? "game-logo mt-0! h-12!" : "game-logo"} data-splash={splash || undefined}>
 							<span className="sr-only">
 								{eyebrow}: {title}
 							</span>

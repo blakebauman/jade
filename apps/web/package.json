@@ -23,6 +23,7 @@
 		"@fontsource/andika": "catalog:",
 		"@fontsource/atkinson-hyperlegible": "catalog:",
 		"@jade/api": "workspace:*",
+		"@jade/bloom": "workspace:*",
 		"@jade/ridge": "workspace:*",
 		"@jade/core": "workspace:*",
 		"@jade/gloss": "workspace:*",

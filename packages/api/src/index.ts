@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { createAuth } from "./auth.ts";
 import type { AppEnv } from "./env.ts";
 import { requireParent, withDb } from "./middleware.ts";
+import { bloomRoutes } from "./routes/bloom.ts";
 import { childrenRoutes } from "./routes/children.ts";
 import { friendRoutes } from "./routes/friends.ts";
 import { importRoutes } from "./routes/import.ts";
@@ -22,6 +23,7 @@ export { WoodsWorld } from "./woods/WoodsWorld.ts";
 
 const authed = new Hono<AppEnv>()
 	.use(requireParent)
+	.route("/bloom", bloomRoutes)
 	.route("/children/:id/roxy", roxyRoutes)
 	.route("/children/:id/play", playRoutes)
 	.route("/children/:id/records", recordRoutes)

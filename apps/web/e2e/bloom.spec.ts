@@ -1,0 +1,89 @@
+import { expect, test } from "@playwright/test";
+import { homeTile, openLanding } from "./helpers.ts";
+
+test("Paperbloom opens from the wall, closes its canvas and respects play time", async ({ page }, info) => {
+	test.setTimeout(process.env.CI ? 150_000 : 90_000);
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	const calls: boolean[] = [];
+	await page.route("**/api/bloom", (route) => {
+		calls.push(Boolean(route.request().postDataJSON().image));
+		return route.fulfill({
+			json: {
+				parts: [
+					{ d: "M80 200 L320 200 L200 650Z", layer: 1, height: 40 },
+					{ d: "M380 200 L620 200 L500 650Z", layer: 2, height: 70 },
+					{ d: "M680 200 L920 200 L800 650Z", layer: 3, height: 90 },
+				],
+			},
+		});
+	});
+	await openLanding(page);
+	const headers = { Origin: new URL(page.url()).origin };
+	const signup = await page.request.post("/api/auth/sign-up/email", {
+		headers,
+		data: { email: `bloom-${crypto.randomUUID()}@example.com`, password: "spelling-bee-1", name: "P" },
+	});
+	expect(signup.ok()).toBeTruthy();
+	const child = await page.request.post("/api/children", { headers, data: { name: "Ivy" } });
+	expect(child.ok()).toBeTruthy();
+	const { id } = await child.json();
+	const home = `/play/${id}`;
+	const tile = homeTile(page, "Paperbloom");
+	const canvas = page.locator("#game-canvas");
+	await page.goto(home);
+	await expect(tile).toBeVisible();
+	await expect(tile.locator("img")).toHaveCount(2);
+	await tile.locator('img[src="/tiles/bloom-logo.webp"]').evaluate((img: HTMLImageElement) => img.decode());
+	await tile.screenshot({ path: info.outputPath("bloom-tile.png") });
+	await tile.click();
+	await expect(page.getByRole("heading", { name: /Paperbloom/, level: 1 }).first()).toBeVisible({ timeout: 20000 });
+	await expect(page.locator('h1 img[src="/tiles/bloom-logo.webp"]')).toBeInViewport();
+	await expect(page.locator(".curtain")).toHaveCount(0, { timeout: 25000 });
+	await expect(canvas).toBeInViewport();
+	if (info.project.name === "laptop") await canvas.click();
+	else await canvas.tap();
+	await expect(page.getByText("1 / 15", { exact: true })).toBeVisible();
+	await page.getByTitle("Pages", { exact: true }).click();
+	await page.getByText("AI Creator", { exact: true }).click();
+	await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+	await page.getByText("Use outline", { exact: true }).click();
+	await expect(page.getByText("My design 1", { exact: true })).toBeVisible();
+	expect(calls).toEqual([]);
+	await page.getByTitle("Pages", { exact: true }).click();
+	await page.getByText("AI Creator", { exact: true }).click();
+	await page.getByLabel("Describe a page").fill("Three flags");
+	await page.getByText("Generate", { exact: true }).click();
+	await expect(page.getByText("0 / 3", { exact: true })).toBeVisible();
+	expect(calls).toEqual([false]);
+	await page.getByRole("link", { name: "Back to Games" }).click();
+	await expect(tile).toBeVisible();
+	await expect(canvas).toHaveCount(0);
+
+	const play = `/api/children/${id}/play`;
+	const settings = await page.request.put(play, {
+		headers,
+		data: { free: false, stars: false, practiceFirst: false, goal: "round", timeCosts: true },
+	});
+	expect(settings.ok()).toBeTruthy();
+	await page.goto(`${home}/games/bloom`);
+	await expect(tile).toHaveAttribute("aria-disabled", "true");
+	await expect(canvas).toHaveCount(0);
+
+	if (info.project.name === "laptop") {
+		const gift = await page.request.post(`${play}/time/gift`, { headers, data: { previousMinutes: 0 } });
+		expect(gift.ok()).toBeTruthy();
+		const {
+			time: { secondsLeft },
+		} = await gift.json();
+		const used = await page.request.post(`${play}/time/used`, { headers, data: { secondsUsed: secondsLeft - 5 } });
+		expect(used.ok()).toBeTruthy();
+		await page.goto(`${home}/games/bloom`);
+		await expect(canvas).toBeVisible({ timeout: 15000 });
+		await expect(page.getByRole("alertdialog")).toBeVisible({ timeout: 15000 });
+		await expect(canvas).toHaveCount(0);
+		await page.getByRole("link", { name: "Back to Play" }).click();
+		await expect(tile).toBeVisible();
+	}
+	expect(errors).toEqual([]);
+});

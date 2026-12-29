@@ -7,6 +7,7 @@ import { trophiesEarned } from "./trophies.ts";
  * done. Changing a number here moves every kid's level, so only ever raise what something is worth.
  */
 const WORTH: Partial<Record<RecordKey | ServerRecordKey, number>> = {
+	"bloom.saved": 15,
 	"ridge.goes": 20,
 	"gobble.goes": 20,
 	"gobble.holes": 2,

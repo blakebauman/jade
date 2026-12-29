@@ -9,7 +9,10 @@ import {
 	Eye,
 	FlameKindling,
 	FlaskConical,
+	Flower2,
 	Footprints,
+	Frame,
+	GalleryHorizontalEnd,
 	Hammer,
 	Hand,
 	HeartHandshake,
@@ -19,6 +22,7 @@ import {
 	Map as MapIcon,
 	Moon,
 	Music,
+	Palette,
 	PartyPopper,
 	PawPrint,
 	Radiation,
@@ -38,6 +42,10 @@ import {
 import type { GameId } from "#/lib/wall.ts";
 
 const ICONS: Record<string, LucideIcon> = {
+	"bloom-first": Flower2,
+	"bloom-three": GalleryHorizontalEnd,
+	"bloom-six": Palette,
+	"bloom-dozen": Frame,
 	"havoc-first": Bomb,
 	"havoc-chain": Link2,
 	"havoc-build": Wrench,
@@ -79,6 +87,7 @@ export function TrophyIcon({ id, className }: { id: string; className?: string }
 
 /** Each game's printed face for its trophies. The last of a game's four is foil. */
 const FACE: Record<GameId, "spell" | "math" | "roxy" | "code"> = {
+	bloom: "spell",
 	ridge: "code",
 	havoc: "code",
 	roxy: "roxy",

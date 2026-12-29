@@ -6,7 +6,7 @@ import { GameTile, type Tile } from "./GameTile.tsx";
 const area = (p: Place) => `${p.row} / ${p.col} / span ${p.span} / span ${p.span}`;
 
 /**
- * The wall: every game at once, the one played last first and twice the size. Each kind of screen has its own layout,
+ * The wall: every game at once, the one played last first and double where it fits. Each kind of screen has its own layout,
  * all whole rows; the stylesheet picks which one applies, so nothing is measured.
  */
 export function GameWall({
