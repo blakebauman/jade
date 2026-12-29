@@ -827,3 +827,55 @@ span.ridge-logo {
 		font-size: 16px;
 	}
 }
+
+.ridge-hud i {
+	position: relative;
+}
+.ridge-rival {
+	position: absolute;
+	top: 50%;
+	width: 9px;
+	height: 9px;
+	transform: translate(-50%, -50%) rotate(45deg);
+	background: #c6fffc;
+	border: 1px solid #352678;
+	box-shadow: 0 0 0 1px #0c1c1f;
+}
+.ridge-goal {
+	color: var(--lime);
+}
+.ridge-biomes .ridge-daily {
+	gap: 5px;
+	border: 1px solid var(--lime);
+}
+@media (max-width: 520px), (max-width: 680px) and (orientation: landscape) {
+	.ridge-biomes {
+		width: min(100%, 320px);
+		gap: 3px;
+	}
+	.ridge-biomes button {
+		flex: 1;
+		padding: 0 2px;
+		font-size: clamp(12px, 3.6vw, 16px);
+	}
+	.ridge-daily svg {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ridge-rival {
+		display: none;
+	}
+}
+
+@media (max-width: 680px) and (orientation: landscape) {
+	.ridge-biomes {
+		width: 50vw;
+	}
+	.ridge-biomes button {
+		font-size: 13px;
+	}
+	.ridge-menu[data-finish] .ridge-pace button {
+		padding-inline: 6px;
+	}
+}

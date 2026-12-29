@@ -1,9 +1,10 @@
 import "./ridge.css";
-import { ArrowRight, ChevronLeft, ChevronRight, MountainSnow, Pause, Shuffle, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, MountainSnow, Pause, Shuffle, Volume2, VolumeX } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import logo from "./assets/logo.webp?url";
+import { dailyGoal, dailyResult, dailySeed } from "./daily.ts";
 import type { mount } from "./engine.ts";
-import { duration, RaceBook, type Run, split } from "./pace.ts";
+import { atTime, duration, RaceBook, type Run, split } from "./pace.ts";
 import { finishResult, sectionTimes } from "./result.ts";
 import { biomeSeed, biomes, type Control, course, dropBonus, finish, manualTarget, type Ride } from "./ride.ts";
 import { TrailPicker } from "./TrailPicker.tsx";
@@ -54,6 +55,7 @@ function snapshot(r: Ride, target?: Run) {
 	} else if (r.slip > 0.55) cue = "Sliding";
 	const section = r.sectionName;
 	return {
+		rival: target ? atTime(target, time).d : null,
 		delta: target ? time - split(target, d) : null,
 		action,
 		cue,
@@ -139,6 +141,22 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 	const live = ride?.phase === "riding",
 		done = ride?.phase === "finished",
 		paused = ride?.phase === "paused";
+	const [today, setToday] = useState(() => dailySeed());
+	// A run started before midnight keeps its goal through the finish screen.
+	const [dailyRun, setDailyRun] = useState(false);
+	useEffect(() => {
+		if (live) setDailyRun(seed === today);
+		if (live || paused) return;
+		const refresh = () => setToday(dailySeed());
+		refresh();
+		const timer = window.setInterval(refresh, 30000);
+		document.addEventListener("visibilitychange", refresh);
+		return () => {
+			window.clearInterval(timer);
+			document.removeEventListener("visibilitychange", refresh);
+		};
+	}, [live, paused, seed, today]);
+	const daily = seed === today;
 	const fastest = book.find(seed);
 	const recent = !live && !paused && book.runs.some((run) => run.seed !== seed);
 	const delta = ride?.delta ?? null;
@@ -222,7 +240,8 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 								) : (
 									<span className="ridge-time"> · {ride.time.toFixed(1)} s</span>
 								)}
-								<i>
+								<i aria-hidden="true">
+									{showGhost && ride.rival !== null && <span className="ridge-rival" style={{ left: `${(ride.rival / finish) * 100}%` }} />}
 									<em style={{ width: `${(ride.d / finish) * 100}%` }} />
 								</i>
 							</span>
@@ -308,7 +327,7 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 										</div>
 									</div>
 									<div className="ridge-breakdown">
-										{ride.score} ride + {ride.total - ride.score} speed
+										{dailyRun ? dailyResult(ride.time) : `${ride.score} ride + ${ride.total - ride.score} speed`}
 									</div>
 									<div className="ridge-stats">
 										<span>
@@ -366,11 +385,19 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 							</section>
 						) : (
 							<p>
-								Chase flags. Jump logs and rocks.
+								{daily ? (
+									<strong className="ridge-goal">Daily challenge · Finish in {dailyGoal} s</strong>
+								) : (
+									"Chase flags. Jump logs and rocks."
+								)}
 								<br />
 								{paused
 									? "Hold Manual for 12 m. Steer in the air, then release to land a whip."
-									: "Tap pedal on crests. Spin early in the air."}
+									: daily
+										? fastest
+											? "Race your best time on today’s trail."
+											: "Set a time, then try to beat it."
+										: "Tap pedal on crests. Spin early in the air."}
 							</p>
 						)}
 						<div className="ridge-actions">
@@ -390,6 +417,19 @@ export function useRidgeline({ bestKey = "ridge.standalone.best", blocked = fals
 						</div>
 						{!paused && (
 							<div className="ridge-biomes">
+								<button
+									className="ridge-daily"
+									type="button"
+									aria-label="Daily challenge"
+									aria-pressed={daily}
+									onClick={() => {
+										const trail = dailySeed();
+										setToday(trail);
+										setSeed(trail);
+									}}
+								>
+									<CalendarDays size={16} /> Daily
+								</button>
 								{biomes.map((name) => (
 									<button
 										key={name}

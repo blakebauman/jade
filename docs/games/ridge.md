@@ -19,6 +19,12 @@ The first course is Eagle Falls, trail 42. **New trail** rolls another seed and 
 
 For an independent preview, see [the Ridgeline workspace](../../apps/ridge/README.md). Run `pnpm --filter @jade/ridge test:e2e` to test it without Jade’s World.
 
+## Daily challenge
+
+Choose **Daily**, then **Drop in**. Finish in 40 seconds or less, including fall penalties. Tap Pedal as the wheels reach a crest for the strongest pump. The bike starts leaning into the next bend before reaching it.
+
+Everyone on the same local calendar date gets the same trail. The biome rotates every day. A ride in progress keeps its goal through midnight. The daily uses the usual trail times, local ghosts and ticket rules. There is no separate reward for meeting the goal.
+
 ## Find a trail
 
 Select the trail number on the start or finish screen to load a course from **1 to 9999**. Type a number or use the keypad. The preview shows the name, biome and your best time on this device, if available. Choose **Load trail**, then **Drop in**. Give someone the same number to race the same terrain. Each rider keeps their own times and ghost. Try **45** for Wolf Falls in Sedona.
@@ -35,7 +41,7 @@ Choose **Section times** to see all four stretches. A first ride lists lengths a
 
 ## Race your best time
 
-Finish a trail and choose **Ride again**. The HUD compares your time at the current distance against your quickest finish on this trail, including two-second fall penalties. Ghost replays include slides, whips and manuals. Older recordings replay with both wheels down on the ground. A translucent rider shows that run when it is between 1.5 and 34 metres ahead. It fades at close range to keep the landing clear. It has no collision or effect on scoring. Use **Ghost on** in the menu or during a pause to hide it for this visit. Reduced motion hides the rider automatically and keeps the time gap.
+Finish a trail and choose **Ride again**. The HUD compares your time at the current distance against your quickest finish on this trail, including two-second fall penalties. Ghost replays include slides, whips and manuals. Older recordings replay with both wheels down on the ground. A diamond on the progress bar tracks your ghost even when it falls behind. Ghost off and reduced motion hide the diamond. A translucent rider shows that run when it is between 1.5 and 34 metres ahead. It fades at close range to keep the landing clear. It has no collision or effect on scoring. Use **Ghost on** in the menu or during a pause to hide it for this visit. Reduced motion hides the rider automatically and keeps the time gap.
 
 **Recent trails** appears when another finished trail is available. This device remembers the quickest finish on up to eight recently completed trails per child. Returning to a saved trail restores the exact seed. The best point score on the Games wall is independent of these times.
 

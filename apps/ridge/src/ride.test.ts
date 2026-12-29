@@ -402,3 +402,19 @@ it("keeps biome switches within four digits even on the first and last trails", 
 		}
 	}
 });
+
+it("rewards crest timing more than a late pedal stroke", () => {
+	function pump(offset: number) {
+		const { r } = start();
+		r.d = r.trail.rollers[0]! + offset;
+		r.speed = 14;
+		r.press("pedal");
+		r.tick();
+		return r;
+	}
+	const onTime = pump(0),
+		late = pump(4);
+	expect(onTime.notice).toBe("Perfect pump");
+	expect(onTime.speed).toBeGreaterThan(late.speed + 0.8);
+	expect(onTime.pump).toBeGreaterThan(late.pump);
+});
