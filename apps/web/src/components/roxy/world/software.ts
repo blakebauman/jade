@@ -4,7 +4,7 @@
  * Roxy: all of it would leave the town at a frame a second. Asked once, on a scratch canvas.
  *
  * Most browsers name what they draw with. Safari's engine says "Apple GPU" everywhere, even on Linux with no GPU at
- * all, so there it's timed instead.
+ * all, so there it's timed instead, once for each tab.
  */
 let software: boolean | undefined;
 export function softwareGl() {
@@ -14,10 +14,24 @@ export function softwareGl() {
 		const gl = document.createElement("canvas").getContext("webgl2");
 		const info = gl?.getExtension("WEBGL_debug_renderer_info");
 		const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
-		software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) || (!!gl && /^apple gpu$/i.test(name) && drawsSlowly(gl));
+		software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) || (!!gl && /^apple gpu$/i.test(name) && timed(gl));
 		gl?.getExtension("WEBGL_lose_context")?.loseContext();
 	} catch {}
 	return software;
+}
+
+/** The timing can take half a second on a slow machine, so its answer is kept while the tab is open. */
+const KEPT = "jade.slow-gl";
+function timed(gl: WebGL2RenderingContext) {
+	try {
+		const kept = sessionStorage.getItem(KEPT);
+		if (kept) return kept === "yes";
+	} catch {}
+	const slow = drawsSlowly(gl);
+	try {
+		sessionStorage.setItem(KEPT, slow ? "yes" : "no");
+	} catch {}
+	return slow;
 }
 
 const PROBE_SIZE = 512;
