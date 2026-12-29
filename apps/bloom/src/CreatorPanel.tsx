@@ -1,6 +1,6 @@
 import { ImagePlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { mock, photo, worker } from "./creator.ts";
+import { type CreatorAccess, mock, photo, worker } from "./creator.ts";
 import { maps, type Part } from "./pages.ts";
 import { samples } from "./samples.ts";
 import { trace } from "./trace.ts";
@@ -14,15 +14,7 @@ function Drawing({ parts }: { parts: Part[] }) {
 		</svg>
 	);
 }
-export function CreatorPanel({
-	creatorUrl,
-	allowPhoto,
-	onCreate,
-}: {
-	allowPhoto: boolean;
-	creatorUrl: string | undefined;
-	onCreate: (parts: Part[]) => void;
-}) {
+export function CreatorPanel({ creator, onCreate }: { creator: CreatorAccess | undefined; onCreate: (parts: Part[]) => void }) {
 	const [prompt, describe] = useState(""),
 		[selected, attach] = useState<Awaited<ReturnType<typeof photo>>>(),
 		[working, work] = useState(false),
@@ -44,7 +36,8 @@ export function CreatorPanel({
 		};
 	}, []);
 	const image = selected?.jpeg;
-	const sendPhoto = Boolean(creatorUrl && allowPhoto && image && includePhoto);
+	const allowPhoto = creator?.allowPhoto;
+	const sendPhoto = Boolean(allowPhoto && image && includePhoto);
 	useEffect(() => {
 		if (!allowPhoto) setIncludePhoto(false);
 	}, [allowPhoto]);
@@ -97,7 +90,25 @@ export function CreatorPanel({
 		message("");
 		work(true);
 		try {
-			const parts: Part[] = await (live && creatorUrl ? worker(creatorUrl, job.signal) : mock).create(prompt, upload);
+			if (live) {
+				if (!creator) return;
+				try {
+					const mode = await creator.check(AbortSignal.any([job.signal, AbortSignal.timeout(6000)]));
+					if (job.signal.aborted) return;
+					if (mode === "local" || (upload && mode !== "photo")) {
+						message(
+							mode === "local"
+								? "Online generation is off. You can still trace a photo or try a demo."
+								: "Photos stay on this device. Use the outline or generate from a description.",
+						);
+						return;
+					}
+				} catch {
+					if (!job.signal.aborted) message("Couldn’t check family settings. Your idea and photo stayed here.");
+					return;
+				}
+			}
+			const parts = await (live && creator ? worker(creator.url, job.signal) : mock).create(prompt, upload);
 			if (job.signal.aborted) return;
 			if (live) preview(parts);
 			else onCreate(parts);
@@ -141,7 +152,7 @@ export function CreatorPanel({
 	}
 	return (
 		<>
-			{creatorUrl && <p>Leave out names, faces and school details.</p>}
+			{creator && <p>Leave out names, faces and school details.</p>}
 			<input
 				type="text"
 				autoCorrect="off"
@@ -205,7 +216,7 @@ export function CreatorPanel({
 				</>
 			)}
 			{error && <p role="alert">{error}</p>}
-			{creatorUrl && (
+			{creator && (
 				<>
 					{online ? (
 						<>
@@ -241,6 +252,17 @@ export function CreatorPanel({
 					>
 						{working ? "Making a page…" : "Generate"}
 					</button>
+					{working && (
+						<button
+							type="button"
+							onClick={() => {
+								creation.current?.abort();
+								work(false);
+							}}
+						>
+							Cancel generation
+						</button>
+					)}
 				</>
 			)}
 			{!image && (

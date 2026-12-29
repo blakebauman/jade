@@ -1,4 +1,9 @@
 import { generatedParts, illustrations, type Part } from "./pages.ts";
+export type CreatorAccess = {
+	url: string;
+	allowPhoto: boolean;
+	check: (signal: AbortSignal) => Promise<"local" | "text" | "photo">;
+};
 export interface Provider {
 	create(prompt: string, image?: string): Promise<Part[]>;
 }
