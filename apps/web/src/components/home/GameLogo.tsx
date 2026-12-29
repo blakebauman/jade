@@ -5,14 +5,14 @@ import { letteringLines, textWidth } from "./lettering.ts";
 /** Games whose lettering is a picture (`public/tiles/{id}-logo.webp`). Roxy's two are live text: kids rename her. */
 type Pictured = Exclude<TileId, "roxy" | "town">;
 
-const Picture = ({ id, className }: { id: Pictured; className: string }) => (
-	<img src={`/tiles/${id}-logo.webp`} alt="" decoding="async" className={className} draggable={false} />
+const Picture = ({ id, className, lazy }: { id: Pictured; className: string; lazy?: boolean }) => (
+	<img src={`/tiles/${id}-logo.webp`} alt="" loading={lazy ? "lazy" : undefined} decoding="async" className={className} draggable={false} />
 );
 
 /** The game's name as its logo, along the tile's foot. The button carries the name for a reader, so this is hidden. */
-export function TileLogo({ id, name }: { id: TileId; name: string }) {
+export function TileLogo({ id, name, lazy }: { id: TileId; name: string; lazy?: boolean }) {
 	if (id === "roxy" || id === "town") return <Lettering text={id === "town" ? `${name}’s town` : name} className="tile-lettering" tile />;
-	return <Picture id={id} className="tile-logo" />;
+	return <Picture id={id} className="tile-logo" lazy={lazy} />;
 }
 
 /** The logo in the game itself, for `GameScreen`'s masthead: a game's own, or live lettering for anywhere in Roxy's world. */
