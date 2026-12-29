@@ -17,7 +17,7 @@ High-signal notes an agent is likely to miss. Full detail is in the sections bel
   - The words must never appear on screen before a check. Captions pass through `maskWord`, and server definitions mask the word too.
   - The `start` and `finish` session endpoints must stay idempotent, because the offline queue replays them.
 - **Verification order:** `pnpm check` → `pnpm typecheck` → `pnpm test` → `pnpm test:e2e`.
-- **Commits:** conventional commits.
+- **Commits and PR titles:** conventional commits with a required scope, `type(scope): summary`, e.g. `fix(web): keep the answer row above the keyboard`. The scope is a workspace package without `@jade/` (`web`, `api`, `core`, `lab`, …) or one of `repo`, `ci`, `deps`, `release`, `claude`. Start the summary in lower case and keep the whole line to 100 characters. The commit-msg hook and `commitlint.yml` check it (`commitlint.config.ts`).
 
 ## Overview
 

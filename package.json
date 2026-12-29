@@ -23,10 +23,14 @@
 		"format": "biome format --write .",
 		"check": "biome check --write .",
 		"check:ci": "biome ci .",
+		"commitlint": "commitlint",
 		"prepare": "lefthook install"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:",
+		"@commitlint/cli": "catalog:",
+		"@commitlint/config-conventional": "catalog:",
+		"@commitlint/types": "catalog:",
 		"lefthook": "catalog:",
 		"turbo": "catalog:",
 		"typescript": "catalog:"

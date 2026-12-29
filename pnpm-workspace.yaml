@@ -8,6 +8,9 @@ catalog:
   turbo: ^2.11.17
   "@biomejs/biome": ^2.6.12
   lefthook: ^2.3.3
+  "@commitlint/cli": ^21.3.0
+  "@commitlint/config-conventional": ^21.3.0
+  "@commitlint/types": ^21.3.0
 
   # bundler / test runner
   vite: ^8.4.6
