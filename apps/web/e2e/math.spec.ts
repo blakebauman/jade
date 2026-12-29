@@ -38,6 +38,9 @@ test("times-tables round on the keypad: right, missed twice, stop, results", asy
 	await shot("hub");
 	await homeTile(page, "Math").click();
 	await expect(page.getByRole("heading", { name: "Math: pick a topic" })).toBeVisible();
+	const logo = page.getByRole("heading", { name: "Math", level: 1 }).locator('img[src="/tiles/math-logo.webp"]');
+	await expect(logo).toBeVisible();
+	await expect(logo).not.toHaveJSProperty("naturalWidth", 0);
 	await shot("topics");
 	await page.getByRole("link", { name: "Play" }).first().click();
 	await page.getByRole("button", { name: "Start" }).click();
@@ -74,6 +77,9 @@ test("times-tables round on the keypad: right, missed twice, stop, results", asy
 	await shot("results");
 	await page.goto(`/parent/progress/${childId}`);
 	await expect(page.getByRole("heading", { name: "Times-table grid" })).toBeVisible();
+	const grid = page.locator("table").filter({ has: page.locator('th[aria-label="times"]') });
+	await expect(grid).toBeVisible();
+	expect(await grid.evaluate((table) => table.getBoundingClientRect().width <= table.parentElement!.clientWidth + 1)).toBe(true);
 	await shot("parent");
 
 	const progress = await (await page.request.get(`/api/children/${childId}/progress`)).json();

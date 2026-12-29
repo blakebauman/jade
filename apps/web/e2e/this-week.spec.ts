@@ -30,6 +30,10 @@ test("a list can be for one kid, and moving it to past lists takes it off their 
 	await page.getByRole("button", { name: "Save list" }).click();
 	await expect(page.getByText("Maya week 6 is saved. Maya can practice it now")).toBeVisible();
 
+	await page.goto("/parent/kids");
+	const profiles = page.getByRole("listitem");
+	await expect(profiles.filter({ has: page.getByRole("heading", { name: "Maya" }) }).getByText("1 spelling list")).toBeVisible();
+	await expect(profiles.filter({ has: page.getByRole("heading", { name: "Theo" }) }).getByText("0 spelling lists")).toBeVisible();
 	await page.goto(`/play/${theo}/spelling`);
 	await expect(spellingLists(page)).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Maya week 6" })).toHaveCount(0);
@@ -61,7 +65,7 @@ test("math levels are nudged from the kid's editor, with an example of each leve
 });
 
 test("family overview opens the right child’s progress and play settings", async ({ page }) => {
-	const { theo } = await family(page);
+	const { maya, theo } = await family(page);
 	await page.goto("/parent");
 	const nav = page.getByRole("navigation", { name: "Parent" });
 	await expect(page.getByRole("heading", { name: "Family overview" })).toBeVisible();
@@ -72,6 +76,11 @@ test("family overview opens the right child’s progress and play settings", asy
 	await expect(nav.locator('[aria-current="page"]')).toHaveText("Lists");
 	await page.getByRole("link", { name: "Theo’s progress" }).click();
 	await expect(page).toHaveURL(new RegExp(`/parent/progress/${theo}`));
+	const switcher = page.getByRole("combobox", { name: "Show progress for" });
+	await expect(switcher).toHaveValue(theo);
+	await switcher.selectOption(maya);
+	await expect(page.getByRole("heading", { name: "Maya’s progress" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Change in Kids" })).toHaveAttribute("href", new RegExp(`edit=${maya}`));
 	await nav.getByRole("link", { name: "Home" }).click();
 	await page.getByRole("link", { name: "Theo’s play settings" }).click();
 	await expect(page.getByRole("button", { name: "Edit Theo" })).toHaveAttribute("aria-expanded", "true");

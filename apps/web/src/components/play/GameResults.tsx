@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, LayoutGrid, RotateCcw, Trophy } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { TileLogo } from "#/components/home/GameLogo.tsx";
 import { TileArt } from "#/components/home/TileArt.tsx";
 import { boxesOf, raise } from "#/lib/curtain.ts";
 import { GAMES, gameName, nextUp } from "#/lib/games.ts";
@@ -49,36 +50,40 @@ export function GameResults({
 }) {
 	return (
 		<section aria-label="Results" className="game-results glass">
-			<h2 className="font-display text-3xl font-semibold text-balance short:text-2xl">{headline}</h2>
-			<p className="mt-1 font-display text-5xl font-semibold tabular-nums short:mt-0 short:text-3xl">
-				{score.toLocaleString()}
-				{unit ? <span className="text-xl"> {unit}</span> : <span className="sr-only"> points</span>}
-			</p>
-			<p className={`mt-1 inline-flex items-center gap-1.5 text-sm font-medium ${newBest ? "foil px-3 py-1" : ""}`}>
-				<Trophy className="size-4" aria-hidden />
-				{newBest ? (
-					"A new best!"
-				) : (
-					<span>
-						Your best: <span className="tabular-nums">{best.toLocaleString()}</span>
-					</span>
+			<div className="result-score">
+				<h2 className="font-display text-2xl font-semibold text-balance">{headline}</h2>
+				<p className="result-total">
+					{score.toLocaleString()}
+					{unit ? <span className="text-xl"> {unit}</span> : <span className="sr-only"> points</span>}
+				</p>
+				<p className={`inline-flex items-center gap-1.5 text-sm font-medium ${newBest ? "foil px-3 py-1" : ""}`}>
+					<Trophy className="size-4" aria-hidden />
+					{newBest ? (
+						"A new best!"
+					) : (
+						<span>
+							Your best: <span className="tabular-nums">{best.toLocaleString()}</span>
+						</span>
+					)}
+				</p>
+				<div className="mt-2 text-sm empty:hidden">{children}</div>
+				{more}
+			</div>
+			<div className="result-rewards">
+				{earned > 0 && (
+					<p className="result-tickets">
+						<Tickets count={earned} /> <span aria-hidden>{earned === 1 ? "ticket earned" : "tickets earned"}</span>
+					</p>
 				)}
-			</p>
-			<div className="mt-2 text-sm">{children}</div>
-			{earned > 0 && (
-				<p className="mt-3 flex justify-center short:mt-2">
-					<Tickets count={earned} />
-				</p>
-			)}
-			{finished.trophies.map((t) => (
-				<p key={t.id} className="mx-auto mt-3 flex w-fit items-center gap-2 foil px-3 py-1.5 text-sm font-semibold">
-					<TrophyIcon id={t.id} className="size-4 shrink-0" /> New trophy: {t.label}
-				</p>
-			))}
-			<LevelGain gain={finished.level} />
-			<QuestsDone quests={finished.quests} />
-			{more}
-			<NextGame childId={childId} from={game} />
+				{finished.trophies.map((t) => (
+					<p key={t.id} className="mx-auto flex w-fit items-center gap-2 foil px-3 py-1.5 text-sm font-semibold">
+						<TrophyIcon id={t.id} className="size-4 shrink-0" /> New trophy: {t.label}
+					</p>
+				))}
+				<LevelGain gain={finished.level} />
+				<QuestsDone quests={finished.quests} />
+				<NextGame childId={childId} from={game} />
+			</div>
 		</section>
 	);
 }
@@ -108,8 +113,9 @@ function NextGame({ childId, from }: { childId: string; from: GameId }) {
 				raise(next.id, boxesOf(e.currentTarget.firstElementChild!));
 			}}
 		>
-			<span className="relative size-14 shrink-0 overflow-hidden rounded-xl" aria-hidden>
-				<TileArt id={next.id} look={look} sizes="3.5rem" />
+			<span className="next-art" aria-hidden>
+				<TileArt id={next.id} look={look} sizes="4.5rem" />
+				<TileLogo id={next.id} name={name} />
 			</span>
 			<span className="min-w-0 flex-1 text-left">
 				<span className="block font-semibold">Try {gameName(next.id, name)}</span>
@@ -124,7 +130,7 @@ function NextGame({ childId, from }: { childId: string; from: GameId }) {
 export function ResultsActions({ childId, onAgain }: { childId: string; onAgain: () => void }) {
 	return (
 		<>
-			<button type="button" className="key" data-variant="go" onClick={onAgain}>
+			<button type="button" className="key result-replay" data-variant="go" onClick={onAgain}>
 				<RotateCcw className="size-5" aria-hidden /> Play again
 			</button>
 			<Link to="/play/$childId/games" params={{ childId }} className="key" data-variant="felt">

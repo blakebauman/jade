@@ -635,6 +635,7 @@ function WoodsScreen() {
 			menu={
 				phase === "paused" && (
 					<PauseMenu
+						game="woods"
 						childId={child.id}
 						onResume={start}
 						how={

@@ -75,8 +75,14 @@ test("a Steps round: toolbox taps, a bug marked on its line, typing, predict, re
 	await page.goto(`/play/${childId}`);
 	await expect(homeTile(page, "Code")).toBeVisible();
 	await homeTile(page, "Code").click();
-	await expect(page.getByRole("heading", { name: "Code: pick a unit" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: /Code: pick a unit/i })).toBeVisible();
 	await expect(page.getByText("Opens when Steps reaches level 2")).toBeVisible();
+	await expect(page.getByRole("link", { name: "Play Steps" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Play Numbers" })).toHaveCount(0);
+	await expect(page.getByText("Opens when Steps reaches level 2")).toBeVisible();
+	const logo = page.getByRole("heading", { name: "Code", level: 1 }).locator('img[src="/tiles/code-logo.webp"]');
+	await expect(logo).toBeVisible();
+	await expect(logo).not.toHaveJSProperty("naturalWidth", 0);
 	await shot("units");
 	await page.getByRole("link", { name: "Play" }).click();
 	await page.getByRole("button", { name: "Start" }).click();

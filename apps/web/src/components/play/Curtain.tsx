@@ -10,19 +10,16 @@ import { roxyQuery, shownLook } from "#/lib/roxy.ts";
 
 const GROW = { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" } as const;
 
-/** The transform that puts an element, centred as it's laid out, over `box`. Only ever scaled evenly. */
+/** Match the tile width and bottom edge. Lettering can have a shorter box on the launch screen. */
 function over(el: HTMLElement, box: Box) {
 	const { left, top, width, height } = el.getBoundingClientRect();
 	const x = box.left + box.width / 2 - (left + width / 2);
-	const y = box.top + box.height / 2 - (top + height / 2);
-	return `translate(${x}px, ${y}px) scale(${box.width / width})`;
+	const scale = box.width / width;
+	const y = box.top + box.height - (height * scale) / 2 - (top + height / 2);
+	return `translate(${x}px, ${y}px) scale(${scale})`;
 }
 
-/**
- * A game's loading screen (`lib/curtain.ts`): its tile's picture grown to fill the screen (on a wide one, as big as it stays
- * sharp, over a soft wash of itself), with its logo and what's happening. It fades away when the game is ready. With reduced motion it only fades. Hidden from a reader, who hears
- * `GameLoading` instead.
- */
+/** The selected tile and logo grow into the launch screen. GameLoading announces the status to screen readers. */
 export function Curtain({ childId }: { childId: string }) {
 	const up = useCurtain();
 	const path = useLocation({ select: (l) => l.pathname });
@@ -57,7 +54,10 @@ function Raised({ up, childId }: { up: Up; childId: string }) {
 				if (el) playing.push(el.animate({ opacity: [0, 1] }, { duration, fill: "backwards" }));
 			const radius = `${(24 * p.offsetWidth) / from.tile.width}px`;
 			playing.push(p.animate({ transform: [over(p, from.tile), "none"], borderRadius: [radius, "0px"] }, GROW));
-			playing.push(l.animate(from.logo ? { transform: [over(l, from.logo), "none"] } : { opacity: [0, 1] }, GROW));
+			// Let the lettering settle just after the picture, inside the existing minimum display time.
+			playing.push(
+				l.animate(from.logo ? { transform: [over(l, from.logo), "none"] } : { opacity: [0, 1] }, { ...GROW, duration: GROW.duration + 80 }),
+			);
 		}
 		// Run again (React does, in development), it must measure where things are laid out, not where they've got to.
 		return () => {
@@ -77,7 +77,7 @@ function Raised({ up, childId }: { up: Up; childId: string }) {
 	}, [up.lifting]);
 
 	return (
-		<div ref={all} className="curtain" data-lifting={up.lifting || undefined} aria-hidden>
+		<div ref={all} className="curtain" data-game={up.id} data-lifting={up.lifting || undefined} aria-hidden>
 			<div ref={back} className="curtain-back">
 				<div className="curtain-wash" style={{ backgroundImage: `url("${smallArt(up.id)}")` }} />
 			</div>
@@ -89,11 +89,18 @@ function Raised({ up, childId }: { up: Up; childId: string }) {
 			>
 				<TileArt id={up.id} look={look} sizes="100vmax" />
 			</div>
-			<div ref={words} className="curtain-foot">
-				<p className="curtain-label">{up.label ?? "Getting ready…"}</p>
-			</div>
-			<div ref={logo} className="curtain-logo" data-live={up.id === "roxy" || up.id === "town" || undefined}>
-				<TileLogo id={up.id} name={characterName(look)} />
+			<div className="curtain-title">
+				<div ref={logo} className="curtain-logo" data-live={up.id === "roxy" || up.id === "town" || undefined}>
+					<TileLogo id={up.id} name={characterName(look)} />
+				</div>
+				<div ref={words} className="curtain-foot">
+					<span className="curtain-pixels">
+						<span />
+						<span />
+						<span />
+					</span>
+					<p className="curtain-label">{up.label ?? "Getting ready…"}</p>
+				</div>
 			</div>
 		</div>
 	);

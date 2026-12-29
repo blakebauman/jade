@@ -1,3 +1,4 @@
+import "./sheets.css";
 import { BADGES, goalProgress } from "@jade/core";
 import { Lock, X } from "lucide-react";
 import { useId } from "react";
@@ -57,18 +58,18 @@ export function Sheet({
 		<dialog
 			ref={sheetRef}
 			aria-labelledby={id}
-			className="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100vw-2rem))] overflow-y-auto rounded-[1.75rem] bg-page-raised p-6 text-page-ink shadow-[0_1.5rem_3rem_-1rem_var(--tone-drop-deep)] backdrop:bg-black/55 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-safe-6 md:p-8"
+			className="home-sheet m-auto rounded-[1.75rem] bg-page-raised text-page-ink shadow-[0_1.5rem_3rem_-1rem_var(--tone-drop-deep)] backdrop:bg-black/55"
 			onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
 		>
-			<div className="mb-6 flex items-center justify-between gap-4">
+			<div className="home-sheet-head flex shrink-0 items-center justify-between gap-4">
 				<h2 id={id} className="text-2xl font-semibold">
 					{title}
 				</h2>
-				<button type="button" className="key size-12 !px-0" aria-label="Close" onClick={() => sheetRef.current?.close()}>
+				<button type="button" className="key size-12 shrink-0 !px-0" aria-label="Close" onClick={() => sheetRef.current?.close()}>
 					<X className="size-5" aria-hidden />
 				</button>
 			</div>
-			{children}
+			<div className="home-sheet-body">{children}</div>
 		</dialog>
 	);
 }

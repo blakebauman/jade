@@ -1,19 +1,23 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, LayoutGrid, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { useMuted } from "#/lib/gameSound.ts";
+import type { GameId } from "#/lib/wall.ts";
 
 /**
  * The menu every game pauses to, the same everywhere: Carry on, Start again (asked first: it drops the go), Sound, How to
  * play and Games. Pass it to `GameScreen` as `menu`. P or Escape carries on.
  */
 export function PauseMenu({
+	game,
 	childId,
 	onResume,
 	onRestart,
 	restartNote = "This go won’t count.",
 	how,
 }: {
+	game: Exclude<GameId, "roxy" | "town">;
 	childId: string;
 	onResume: () => void;
 	/** Left out where there's no go to start again (Campfire Woods keeps its island). */
@@ -46,23 +50,24 @@ export function PauseMenu({
 					else onResume();
 				}}
 			>
-				<h2 id={id} className="text-center font-display text-3xl font-semibold">
-					{asking ? "Start again?" : "Paused"}
-				</h2>
+				<header className="pause-heading">
+					<GameLogo id={game} />
+					<h2 id={id}>{asking ? "Start again?" : "Paused"}</h2>
+				</header>
 				{asking ? (
 					<>
 						<p className="text-center text-page-muted">{restartNote}</p>
-						<button type="button" className="key w-full" data-variant="go" onClick={onRestart}>
+						<button type="button" className="key w-full" onClick={onRestart}>
 							<RotateCcw className="size-5" aria-hidden /> Start again
 						</button>
-						<button ref={keep} type="button" className="key w-full" onClick={() => setAsking(false)}>
+						<button ref={keep} type="button" className="key w-full" data-variant="go" onClick={() => setAsking(false)}>
 							Keep playing this one
 						</button>
 					</>
 				) : (
 					<>
 						<button ref={first} type="button" className="key w-full" data-variant="go" onClick={onResume}>
-							<Play className="size-5" aria-hidden /> Carry on
+							<Play className="size-5 fill-current" aria-hidden /> Carry on
 						</button>
 						{onRestart && (
 							<button type="button" className="key w-full" onClick={() => setAsking(true)}>

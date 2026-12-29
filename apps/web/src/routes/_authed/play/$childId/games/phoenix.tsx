@@ -469,6 +469,7 @@ function PhoenixScreen() {
 			menu={
 				phase === "paused" && (
 					<PauseMenu
+						game="phoenix"
 						childId={child.id}
 						onResume={togglePause}
 						onRestart={start}
@@ -555,10 +556,12 @@ function PhoenixScreen() {
 				)
 			}
 			hints={
-				<>
-					<Hint keys={[...LANE_KEYS]}>hit the beat</Hint>
-					<Hint keys={["P"]}>pause</Hint>
-				</>
+				phase !== "over" && (
+					<>
+						<Hint keys={[...LANE_KEYS]}>hit the beat</Hint>
+						<Hint keys={["P"]}>pause</Hint>
+					</>
+				)
 			}
 			prompt={
 				<div aria-live="polite" className="flex flex-col items-center gap-2">

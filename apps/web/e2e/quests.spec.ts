@@ -43,7 +43,7 @@ test("today's quests show on the Play page, and a finished one pays its tickets 
 	await expect(board.getByText(`Done! ${tickets} tickets collected`)).toBeVisible();
 	await expect(board.getByRole("button", { name: /^Collect/ })).toHaveCount(2);
 	const wallet = async () => (await (await page.request.get(`/api/children/${id}/play?day=${day}`)).json()).wallet.tickets as number;
-	// The card says Done as soon as it's tapped; the payment reaches the server a moment later.
+	await expect(board.locator(".quest-summary .ticket")).toHaveText(`${tickets} tickets`);
 	await expect.poll(wallet).toBe(tickets);
 
 	// A second collect of the same quest (another tab, a resend) pays nothing more.
@@ -54,6 +54,39 @@ test("today's quests show on the Play page, and a finished one pays its tickets 
 	});
 	expect((await again.json()).earned).toBe(0);
 	expect(await wallet()).toBe(tickets);
+});
+
+test("an offline claim syncs on the home screen without another tap", async ({ page, context }) => {
+	const id = await setup(page);
+	const day = await today(page);
+	const progress = Object.fromEntries(
+		QUESTS.map((q) => [q.id, q.mode === "distinct" ? Array.from({ length: q.need }, (_, i) => String(i)) : q.need]),
+	);
+	await page.evaluate(
+		({ id, day, progress }) => localStorage.setItem(`jade.quests.${id}`, JSON.stringify({ day, progress, collected: [] })),
+		{ id, day, progress },
+	);
+	await page.goto(`/play/${id}`);
+	await page.getByRole("button", { name: "Quests, 3 to collect" }).click();
+	const board = page.getByRole("region", { name: "Today’s quests" });
+	const collect = board.getByRole("button", { name: /^Collect/ });
+	const tickets = Number((await collect.first().textContent())!.replace(/\D/g, ""));
+	await context.setOffline(true);
+	try {
+		await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+		await collect.first().click();
+		await expect(board.getByText("Waiting to sync")).toBeVisible();
+		await expect(collect).toHaveCount(2);
+		await expect(board.locator(".quest-summary .ticket")).toHaveText("0 tickets");
+		await page.getByRole("button", { name: "Close", exact: true }).click();
+		await page.getByRole("button", { name: "Quests, 2 to collect" }).click();
+	} finally {
+		await context.setOffline(false);
+	}
+	await expect(board.getByText(`Done! ${tickets} tickets collected`)).toBeVisible();
+	await expect(board.locator(".quest-summary .ticket")).toHaveText(`${tickets} tickets`);
+	await expect(collect).toHaveCount(2);
+	await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `jade.playearn.${id}`)).toBeNull();
 });
 
 test("a quest still to do takes the kid straight to its game", async ({ page }) => {

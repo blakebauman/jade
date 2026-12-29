@@ -1,9 +1,10 @@
 import { type PlaySettings, TIME_WARN_S } from "@jade/core";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "./api.ts";
 import { dayKey } from "./hooks.ts";
 import { permanent } from "./offline.ts";
+import { confirmQuest } from "./questDay.ts";
 
 /**
  * Learn and Play on the device. Games are their own world (tickets), and a parent can link them to learning per kid:
@@ -151,13 +152,32 @@ function pendingEarnings(childId: string): Earning[] {
 		return [];
 	}
 }
+const EARNINGS_CHANGED = "jade:earnings";
+function subscribeEarnings(notify: () => void) {
+	window.addEventListener(EARNINGS_CHANGED, notify);
+	window.addEventListener("storage", notify);
+	return () => {
+		window.removeEventListener(EARNINGS_CHANGED, notify);
+		window.removeEventListener("storage", notify);
+	};
+}
+export function usePendingEarnings(childId: string) {
+	const keys = useSyncExternalStore(subscribeEarnings, () =>
+		pendingEarnings(childId)
+			.map((e) => e.key)
+			.join(","),
+	);
+	return new Set(keys ? keys.split(",") : []);
+}
+
 function writeEarnings(childId: string, list: Earning[]) {
 	try {
 		if (list.length === 0) localStorage.removeItem(earnKey(childId));
 		else localStorage.setItem(earnKey(childId), JSON.stringify(list));
 	} catch {
-		// Storage blocked: it's still sent now if online.
+		// Storage blocked: no local queue.
 	}
+	window.dispatchEvent(new Event(EARNINGS_CHANGED));
 }
 
 /**
@@ -170,12 +190,22 @@ export async function earnTickets(childId: string, key: string, tickets: number)
 	return flushEarnings(childId);
 }
 
-export async function flushEarnings(childId: string): Promise<PlayStatus | null> {
+// A quick second tap on another reward must not race the first wallet response.
+const sending = new Map<string, Promise<PlayStatus | null>>();
+function flushEarnings(childId: string) {
+	const next = (sending.get(childId) ?? Promise.resolve()).then(() => sendEarnings(childId));
+	sending.set(childId, next);
+	return next.finally(() => {
+		if (sending.get(childId) === next) sending.delete(childId);
+	});
+}
+async function sendEarnings(childId: string): Promise<PlayStatus | null> {
 	let last: PlayStatus | null = null;
 	for (const e of pendingEarnings(childId)) {
 		if (!navigator.onLine) break;
 		try {
 			last = await api<PlayStatus>(`${base(childId)}/earn`, { method: "POST", json: { ...e, day: dayKey() } });
+			confirmQuest(childId, e.key, last.settings.free);
 		} catch (err) {
 			if (!permanent(err)) break;
 		}
@@ -185,4 +215,15 @@ export async function flushEarnings(childId: string): Promise<PlayStatus | null>
 		);
 	}
 	return last;
+}
+
+export function useTicketSync(childId: string) {
+	// Tickets a game paid while offline go as soon as Play opens online, and whenever the connection is back.
+	const qc = useQueryClient();
+	useEffect(() => {
+		const send = () => void flushEarnings(childId).then((s) => s && qc.setQueryData(playQuery(childId).queryKey, s));
+		send();
+		window.addEventListener("online", send);
+		return () => window.removeEventListener("online", send);
+	}, [childId, qc]);
 }

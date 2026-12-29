@@ -556,6 +556,7 @@ function JellyScreen() {
 			menu={
 				phase === "paused" && (
 					<PauseMenu
+						game="jelly"
 						childId={child.id}
 						onResume={togglePause}
 						onRestart={start}
@@ -644,14 +645,16 @@ function JellyScreen() {
 				</>
 			}
 			hints={
-				<>
-					<Hint keys={["←", "→"]}>move</Hint>
-					<Hint keys={["↑"]}>turn</Hint>
-					<Hint keys={["↓"]}>faster</Hint>
-					<Hint keys={["Space"]}>drop</Hint>
-					<Hint keys={["C"]}>hold</Hint>
-					<Hint keys={["P"]}>pause</Hint>
-				</>
+				phase !== "over" && (
+					<>
+						<Hint keys={["←", "→"]}>move</Hint>
+						<Hint keys={["↑"]}>turn</Hint>
+						<Hint keys={["↓"]}>faster</Hint>
+						<Hint keys={["Space"]}>drop</Hint>
+						<Hint keys={["C"]}>hold</Hint>
+						<Hint keys={["P"]}>pause</Hint>
+					</>
+				)
 			}
 			touch={playing && <Pad held={held} press={press} tap={tap} />}
 			prompt={

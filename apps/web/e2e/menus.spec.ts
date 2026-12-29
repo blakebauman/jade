@@ -48,6 +48,8 @@ for (const { path, opens, restart } of [
 		if (path === "woods") await page.keyboard.press("KeyP");
 		else await pause.click();
 		await expect(menu(page)).toBeVisible();
+		await expect(menu(page).locator(".game-logo-art")).toHaveAttribute("src", `/tiles/${path}-logo.webp`);
+		await expect(menu(page).getByRole("link", { name: "All games" })).toBeInViewport();
 		await expect(page.getByRole("button", { name: "Carry on" })).toBeFocused();
 
 		// Sound is one setting for every game.
@@ -107,6 +109,12 @@ test("results are the same in every game with rounds, and lead on to another", a
 		await expect(results.getByText(/best/i).first()).toBeVisible();
 		await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
 		await expect(page.getByRole("link", { name: "All games" })).toBeVisible();
+		await expect(results.locator(".next-art :is(.tile-logo, .tile-lettering)")).toHaveCount(1);
+		const replay = page.getByRole("button", { name: "Play again" });
+		const home = page.getByRole("link", { name: "All games" });
+		await expect(replay).toBeInViewport({ ratio: 0.99 });
+		await expect(home).toBeInViewport({ ratio: 0.99 });
+		expect(Math.abs((await replay.boundingBox())!.y - (await home.boundingBox())!.y)).toBeLessThan(2);
 		await expect(results.getByRole("link", { name: /^Try / })).not.toHaveAttribute("href", new RegExp(`/${path}$`));
 	}
 	await page.getByRole("region", { name: "Results" }).getByRole("link", { name: /^Try / }).click();

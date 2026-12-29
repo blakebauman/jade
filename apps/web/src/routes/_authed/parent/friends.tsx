@@ -94,41 +94,45 @@ function Friends() {
 	}
 
 	return (
-		<div className="space-y-10">
-			<div className="space-y-2">
-				<h1 className="text-4xl font-semibold">Friends</h1>
-				<p className="max-w-2xl text-page-muted">
-					Link with a friend’s family and your kids can play together on each other’s islands in Campfire Woods. There’s no chat: kids can
-					only wave, send a heart or a star, and point. Friends see your kids by their first initial.
-				</p>
-			</div>
-			<p role="status">{status}</p>
-
-			<div className="grid grid-cols-1 items-start gap-x-12 gap-y-12 lg:grid-cols-2">
-				<section className="max-w-xl space-y-4" aria-labelledby={`${id}-name`}>
+		<div className="family-page space-y-6">
+			<header className="family-woods">
+				<div>
+					<h1 className="text-4xl font-semibold">Friends</h1>
+					<p>
+						Connect with another family to visit each other’s islands in Campfire Woods. Kids see first initials and can wave, point or send
+						a heart or star. There’s no chat.
+					</p>
+				</div>
+				<img src="/tiles/woods-logo.webp" alt="" />
+			</header>
+			<p className="empty:hidden" role="status">
+				{status}
+			</p>
+			<div className="family-split">
+				<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-name`}>
 					<h2 id={`${id}-name`} className="text-2xl font-semibold">
 						Your family’s name
 					</h2>
-					<p className="text-page-muted">What friends see you called, here and on their kids’ list of islands.</p>
+					<p className="text-page-muted">Friends see this name on their island list.</p>
 					<form onSubmit={submitLabel} className="flex flex-wrap items-end gap-3">
-						<label className="flex flex-col gap-1.5">
+						<label className="flex min-w-0 max-w-full flex-col gap-1.5">
 							<span className="text-sm font-medium">Family name</span>
 							<input
-								className="field w-64"
+								className="field w-full"
 								maxLength={40}
 								placeholder={data?.shownAs}
 								value={label ?? data?.label ?? ""}
 								onChange={(e) => setLabel(e.target.value)}
 							/>
 						</label>
-						<button type="submit" className="key" data-variant="go" disabled={label === null || save.isPending}>
+						<button type="submit" className="key" disabled={label === null || save.isPending}>
 							Save
 						</button>
 					</form>
 					{save.isError && <Problem>{failure(save.error, "save that")}</Problem>}
 				</section>
 
-				<section className="patch max-w-xl space-y-4 p-6" aria-labelledby={`${id}-add`}>
+				<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-add`}>
 					<h2 id={`${id}-add`} className="text-2xl font-semibold">
 						Add a friend
 					</h2>
@@ -136,11 +140,11 @@ function Friends() {
 						Make a code and give it to the other parent, or type in the code they gave you. A code works once, for two days.
 					</p>
 					<div className="flex flex-wrap items-center gap-3">
-						<button type="button" className="key" onClick={() => code.mutate()} disabled={code.isPending}>
+						<button type="button" className="key family-primary" onClick={() => code.mutate()} disabled={code.isPending}>
 							Make a code
 						</button>
 						{made && (
-							<p className="flex items-center gap-2">
+							<p className="flex flex-wrap items-center gap-2">
 								<span className="font-mono text-2xl font-semibold tracking-[0.2em]">
 									{made.code.slice(0, 4)}-{made.code.slice(4)}
 								</span>
@@ -158,7 +162,7 @@ function Friends() {
 					</div>
 					{code.isError && <Problem>{failure(code.error, "make a code")}</Problem>}
 					<form onSubmit={submitCode} className="flex flex-wrap items-end gap-3">
-						<label className="flex flex-col gap-1.5">
+						<label className="flex min-w-0 max-w-full flex-col gap-1.5">
 							<span className="text-sm font-medium">A code from a friend</span>
 							<input
 								className="field w-48 font-mono uppercase tracking-[0.15em]"
@@ -192,7 +196,7 @@ function Friends() {
 				</section>
 			</div>
 
-			<section className="space-y-4" aria-labelledby={`${id}-list`}>
+			<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-list`}>
 				<h2 id={`${id}-list`} className="text-2xl font-semibold">
 					Your friends
 				</h2>
@@ -202,7 +206,7 @@ function Friends() {
 					<ul className="max-w-3xl divide-y divide-page-line">
 						{data.friends.map((f) => (
 							<li key={f.userId} className="flex flex-wrap items-center gap-3 py-3">
-								<span className="min-w-0 flex-1 font-medium">{f.label}</span>
+								<span className="min-w-0 flex-auto break-words font-medium">{f.label}</span>
 								<button
 									type="button"
 									className="key"

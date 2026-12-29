@@ -52,12 +52,12 @@ export function TurtleName({ child }: { child: Child }) {
 	}
 
 	return (
-		<section aria-labelledby={headingId} className="sticker mt-8 p-5 md:px-6" data-place="code">
+		<section aria-labelledby={headingId} className="practice-list mt-4 p-4 md:px-6" data-subject="code">
 			<div className="flex flex-wrap items-center gap-4">
-				<span className="vinyl-disc size-13" aria-hidden>
+				<span className="topic-icon shrink-0" aria-hidden>
 					<Turtle className="relative size-6" strokeWidth={2.4} />
 				</span>
-				<h2 id={headingId} className="min-w-0 flex-1 font-display text-xl font-medium">
+				<h2 id={headingId} className="min-w-0 flex-1 break-words font-display text-xl font-medium">
 					Your turtle is called <span className="font-semibold">{name}</span>
 				</h2>
 				<button type="button" className="key ml-auto shrink-0" data-variant="felt" aria-expanded={open} onClick={() => setOpen((o) => !o)}>

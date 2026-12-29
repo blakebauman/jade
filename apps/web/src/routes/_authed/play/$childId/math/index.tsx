@@ -1,9 +1,8 @@
 import { MATH_TOPICS, type MathTopic, TOPIC_LABEL, TOPIC_SKILLS } from "@jade/core/math";
-import { Pips } from "@jade/ui/components/tile";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpenText, Brain, ChartPie, Play, RotateCcw, X as Times } from "lucide-react";
-import { PracticeHeader } from "#/components/play/PracticeHeader.tsx";
+import { BookOpenText, Brain, ChartPie, RotateCcw, X as Times } from "lucide-react";
+import { PracticeHeader, TopicContent } from "#/components/play/PracticeHeader.tsx";
 import { useChild } from "#/lib/child.ts";
 import { progressQuery } from "#/lib/queries.ts";
 import { speaker } from "#/lib/speaker.ts";
@@ -68,7 +67,7 @@ function MathHome() {
 				<h2 className="text-2xl font-semibold">
 					<span className="sr-only">Math: </span>Pick a topic
 				</h2>
-				<ul className="math-topics">
+				<ul className="practice-topics">
 					{topics.map((t) => {
 						const Icon = TOPIC_ICON[t];
 						const level = Math.min(...TOPIC_SKILLS[t].map((s) => levels[s] ?? 1));
@@ -81,25 +80,7 @@ function MathHome() {
 									aria-label={`Play ${TOPIC_LABEL[t]}`}
 									aria-describedby={`topic-${t}`}
 								>
-									<span className="topic-icon" aria-hidden>
-										<Icon strokeWidth={2.5} />
-									</span>
-									<div className="topic-info min-w-0">
-										<h3 className="font-display text-xl font-semibold">{TOPIC_LABEL[t]}</h3>
-										<div id={`topic-${t}`} className="topic-details text-sm text-page-muted">
-											<p>{TOPIC_HINT[t]}</p>
-											<div className="topic-level">
-												<span aria-hidden className="inline-flex">
-													<Pips box={level} />
-												</span>
-												Level {level}
-												<span className="sr-only"> of 5</span>
-											</div>
-										</div>
-									</div>
-									<span className="topic-play" aria-hidden>
-										<Play className="size-4 fill-current" /> <span>Play</span>
-									</span>
+									<TopicContent id={`topic-${t}`} icon={Icon} label={TOPIC_LABEL[t]} hint={TOPIC_HINT[t]} level={level} />
 								</Link>
 							</li>
 						);
