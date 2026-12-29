@@ -69,11 +69,16 @@ test("a phone on its side keeps the studio's panel beside the scene", async ({ p
 	await page.goto(`/play/${childId}/games/roxy`);
 	const panel = page.getByRole("region", { name: "Dress-up panel" });
 	await expect(panel).toBeVisible();
+	const toggle = page.getByRole("button", { name: "Hide dress-up panel" });
+	// The wardrobe mounts behind the loading screen. Wait until the controls can receive taps.
+	await toggle.tap({ trial: true });
 	const box = (await panel.boundingBox())!;
 	const { width, height } = page.viewportSize()!;
 	expect(box.x).toBeGreaterThan(width / 2);
 	// A floating column down the right, inset from the edges: not a bottom sheet.
 	expect(box.height).toBeGreaterThan(height * 0.75);
+	const button = (await toggle.boundingBox())!;
+	expect(box.y).toBeGreaterThan(button.y + button.height);
 	await page.screenshot({ path: "test-results/phone-landscape-studio.png" });
 });
 

@@ -128,11 +128,16 @@
 
 /* Reserve a full row for navigation above the wardrobe on short screens. */
 @media (max-height: 32rem) and (max-width: 63.99rem) {
+	.scene-backdrop:has(.studio-tabs) {
+		--studio-top: max(0.75rem, var(--safe-top));
+	}
 	.scene-backdrop:has(.studio-tabs) > .contents > header {
 		right: 0;
+		padding-top: var(--studio-top);
 	}
 	section:has(> .studio-tabs) {
-		top: calc(max(1.5rem, var(--safe-top)) + 3.5rem);
+		/* Leave half a rem below the 3rem navigation buttons. */
+		top: calc(var(--studio-top) + 3.5rem);
 		padding: 0.75rem;
 	}
 	.studio-naming > span {
