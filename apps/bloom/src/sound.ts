@@ -121,6 +121,8 @@ export class StudioSound {
 		const stroke = this.stroke;
 		let pending = this.buffers.get(clip);
 		if (!pending) {
+			// The installed Jade app can serve clips offline. A standalone preview has no service worker.
+			if (!navigator.onLine && !navigator.serviceWorker?.controller) return;
 			pending = fetch(url)
 				.then((r) => r.arrayBuffer())
 				.then((data) => context.decodeAudioData(data))

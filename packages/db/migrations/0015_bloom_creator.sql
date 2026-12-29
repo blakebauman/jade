@@ -1,0 +1,1 @@
+ALTER TABLE `parent_settings` ADD `bloom_creator` text DEFAULT 'photo' NOT NULL;

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Pause } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
@@ -7,6 +8,7 @@ import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen } from "#/components/roxy/GameScreen.tsx";
 import { useMuted } from "#/lib/gameSound.ts";
 import { usePlayClockValue } from "#/lib/play.ts";
+import { parentQuery } from "#/lib/queries.ts";
 import { record } from "#/lib/records.ts";
 import { orReload } from "#/lib/recover.ts";
 
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/_authed/play/$childId/games/bloom")({ com
 function Studio() {
 	const { childId } = Route.useParams();
 	const { up } = usePlayClockValue();
+	const mode = useQuery(parentQuery).data?.bloomCreator;
 	const [muted] = useMuted();
 	const [paused, setPaused] = useState(false);
 	// WebKit can leave focus on the document after a tap inside the pause menu.
@@ -76,7 +79,8 @@ function Studio() {
 					<Suspense fallback={<GameLoading game="bloom" label="Laying out the paper…" />}>
 						<Paperbloom
 							key={childId}
-							creatorUrl="/api/bloom"
+							{...(mode === "text" || mode === "photo" ? { creatorUrl: "/api/bloom" } : {})}
+							allowPhoto={mode === "photo"}
 							storageKey={`jade.bloom.${childId}`}
 							onComplete={onComplete}
 							muted={muted || paused}

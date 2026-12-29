@@ -1,8 +1,15 @@
-import { type Appearance, DEFAULT_APPEARANCE, DEFAULT_PIN_RELOCK_MINUTES, PIN_RELOCK_MINUTES } from "@jade/core";
+import {
+	type Appearance,
+	BLOOM_CREATOR_MODES,
+	type BloomCreatorMode,
+	DEFAULT_APPEARANCE,
+	DEFAULT_PIN_RELOCK_MINUTES,
+	PIN_RELOCK_MINUTES,
+} from "@jade/core";
 import { HOLIDAY_LABEL, HOLIDAYS } from "@jade/core/roxy";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { CircleUserRound, Gift, LockKeyhole, Moon, Sun, SunMoon } from "lucide-react";
+import { CircleUserRound, Gift, LockKeyhole, Moon, Palette, Sun, SunMoon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { Confirm } from "#/components/Confirm.tsx";
 import { Problem } from "#/components/Problem.tsx";
@@ -183,6 +190,7 @@ function Settings() {
 				</section>
 				<AppearanceChoice />
 				<RoxyHolidays />
+				<BloomSettings />
 			</div>
 		</div>
 	);
@@ -298,6 +306,55 @@ function RoxyHolidays() {
 				})}
 			</div>
 			{save.isError && <Problem>{SAVE_FAILED}</Problem>}
+		</section>
+	);
+}
+
+const creatorLabels: Record<BloomCreatorMode, string> = {
+	local: "No online generation",
+	text: "Descriptions only",
+	photo: "Descriptions and photos",
+};
+
+function BloomSettings() {
+	const { data: parent } = useQuery(parentQuery);
+	const qc = useQueryClient();
+	const id = useId();
+	const save = useMutation({
+		mutationFn: (bloomCreator: BloomCreatorMode) => api("/api/parent", { method: "PUT", json: { bloomCreator } }),
+		onSuccess: (_, bloomCreator) => {
+			qc.setQueryData(parentQuery.queryKey, (old) => old && { ...old, bloomCreator });
+			return qc.invalidateQueries({ queryKey: parentQuery.queryKey });
+		},
+	});
+	const mode = save.isPending ? save.variables : parent?.bloomCreator;
+	return (
+		<section className="family-panel family-section space-y-4" aria-labelledby={id}>
+			<h2 id={id} className="flex items-center gap-3 text-2xl font-semibold">
+				<Palette className="size-5" aria-hidden />
+				Paperbloom
+			</h2>
+			<label className="flex flex-col gap-2">
+				What can your family send to Cloudflare Workers AI?
+				<select
+					className="field min-h-11 w-full text-base"
+					disabled={!parent?.bloomCreator || save.isPending}
+					value={mode ?? ""}
+					onChange={(e) => save.mutate(e.target.value as BloomCreatorMode)}
+				>
+					{!mode && <option value="">Unavailable</option>}
+					{BLOOM_CREATOR_MODES.map((value) => (
+						<option key={value} value={value}>
+							{creatorLabels[value]}
+						</option>
+					))}
+				</select>
+			</label>
+			<p className="text-page-muted">
+				This applies to all your kids on every device. Your kids can always trace photos and color sample pages locally. With photos
+				allowed, they choose whether to include a photo each time.
+			</p>
+			{save.isError ? <Problem>{SAVE_FAILED}</Problem> : save.isSuccess && <p role="status">Paperbloom settings saved.</p>}
 		</section>
 	);
 }

@@ -911,3 +911,17 @@ test("a recorder error discards partial video and returns to PNG export", async 
 	await page.getByText("Download PNG").click();
 	await expect.poll(() => downloads).toEqual(["Paperbloom.png"]);
 });
+
+test("Creator samples open offline without AI", async ({ page, context }) => {
+	await context.setOffline(true);
+	for (const [name, count] of [
+		["Sunny sunflower", 13],
+		["Splashing whale", 14],
+	] as const) {
+		await page.getByTitle("Pages", { exact: true }).click();
+		await page.getByText("AI Creator").click();
+		await page.getByRole("button", { name }).click();
+		await expect(page.getByText("0 / " + count, { exact: true })).toBeVisible();
+		expect(await state(page)).toHaveLength(count);
+	}
+});

@@ -7,10 +7,15 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	page.on("pageerror", (error) => errors.push(error.message));
 	const calls: boolean[] = [];
 	await page.route("**/api/bloom", (route) => {
-		calls.push(Boolean(route.request().postDataJSON().image));
+		const photo = "image" in route.request().postDataJSON();
+		calls.push(photo);
+		if (photo && calls.length === 1)
+			return route.fulfill({ json: { parts: Array(3).fill({ d: "M50 50 L500 50 L500 500Z", layer: 1, height: 40 }) } });
 		return route.fulfill({
 			json: {
 				parts: [
+					// The first piece is fully covered. It must never become an unreachable goal.
+					{ d: "M180 260 L220 260 L200 300Z", layer: 1, height: 20 },
 					{ d: "M80 200 L320 200 L200 650Z", layer: 1, height: 40 },
 					{ d: "M380 200 L620 200 L500 650Z", layer: 2, height: 70 },
 					{ d: "M680 200 L920 200 L800 650Z", layer: 3, height: 90 },
@@ -47,18 +52,65 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	await page.getByTitle("Pages", { exact: true }).click();
 	await page.getByText("AI Creator", { exact: true }).click();
 	await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+	await expect(page.getByText("Use outline", { exact: true })).toBeVisible();
+	expect(calls).toEqual([]);
+	const include = page.getByRole("checkbox", { name: "Include this photo in Generate" });
+	const generate = page.getByText("Generate", { exact: true });
+	await expect(generate).toBeDisabled();
+	await include.check();
+	await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+	await expect(include).not.toBeChecked();
+	await expect(generate).toBeDisabled();
+	await include.check();
+	await page.getByText("Generate", { exact: true }).click();
+	await expect(page.getByRole("alert")).toContainText("Use outline");
+	await expect(generate).toBeDisabled();
+	await include.check();
+	await page.getByText("Generate", { exact: true }).click();
+	await expect(page.getByRole("button", { name: "Use generated page" })).toBeVisible();
+	await page.getByText("Back to my idea").click();
+	await expect(page.getByAltText("Selected for this page")).toBeVisible();
+	await expect(include).not.toBeChecked();
+	await page.getByLabel("Describe a page").fill("Only my idea");
+	await generate.click();
+	await page.getByText("Back to my idea").click();
 	await page.getByText("Use outline", { exact: true }).click();
 	await expect(page.getByText("My design 1", { exact: true })).toBeVisible();
-	expect(calls).toEqual([]);
+	expect(calls).toEqual([true, true, false]);
 	await page.getByTitle("Pages", { exact: true }).click();
 	await page.getByText("AI Creator", { exact: true }).click();
 	await page.getByLabel("Describe a page").fill("Three flags");
 	await page.getByText("Generate", { exact: true }).click();
+	await page.getByRole("button", { name: "Use generated page" }).click();
 	await expect(page.getByText("0 / 3", { exact: true })).toBeVisible();
-	expect(calls).toEqual([false]);
+	expect(calls).toEqual([true, true, false, false]);
 	await page.getByRole("link", { name: "Back to Games" }).click();
 	await expect(tile).toBeVisible();
 	await expect(canvas).toHaveCount(0);
+
+	for (const mode of ["text", "local"]) {
+		await page.goto("/parent/settings");
+		const choice = page.getByLabel("What can your family send to Cloudflare Workers AI?");
+		await choice.selectOption(mode);
+		await expect(page.getByText("Paperbloom settings saved.")).toBeVisible();
+		await page.goto(home + "/games/bloom");
+		await expect(page.locator(".curtain")).toHaveCount(0, { timeout: 25000 });
+		await page.getByTitle("Pages", { exact: true }).click({ timeout: 15000 });
+		await page.getByText("AI Creator", { exact: true }).click();
+		await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+		await expect(page.getByText("Use outline", { exact: true })).toBeVisible();
+		await expect(include).toHaveCount(0);
+		await page.getByLabel("Describe a page").fill("Kitten");
+		if (mode === "text") {
+			await generate.click();
+			await expect(page.getByRole("button", { name: "Use generated page" })).toBeVisible();
+		} else {
+			await expect(generate).toHaveCount(0);
+			await page.getByText("Use outline", { exact: true }).click();
+			await expect(page.getByText("My design 3", { exact: true })).toBeVisible();
+		}
+	}
+	expect(calls).toEqual([true, true, false, false, false]);
 
 	const play = `/api/children/${id}/play`;
 	const settings = await page.request.put(play, {

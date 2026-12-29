@@ -90,6 +90,9 @@ export const parentSettings = sqliteTable("parent_settings", {
 	appearance: text("appearance", { enum: ["auto", "day", "night"] })
 		.notNull()
 		.default("auto"),
+	bloomCreator: text("bloom_creator", { enum: ["local", "text", "photo"] })
+		.notNull()
+		.default("photo"),
 	/** What friends see this family called ("The Baumans"): in a friend's parent area, and on their kids' island picker. */
 	familyLabel: text("family_label"),
 	/** Campfire Woods: friends visiting this family's island may build, or only look round. */

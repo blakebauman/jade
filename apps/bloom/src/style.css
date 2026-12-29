@@ -1099,3 +1099,31 @@
 	padding: 0;
 	min-width: 0;
 }
+
+.pb-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+	gap: 12px;
+}
+.pb .pb-choices button {
+	background: var(--wash);
+	flex-direction: column;
+	padding: 10px;
+	white-space: normal;
+}
+.pb .pb-choices svg {
+	width: 100%;
+	height: min(35cqh, 260px);
+	background: white;
+	border-radius: 12px;
+}
+
+.pb .pb-samples {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pb .pb-samples svg {
+	height: 108px;
+}
+.pb .pb-samples button {
+	min-width: 0;
+}

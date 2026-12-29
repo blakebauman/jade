@@ -1,4 +1,4 @@
-import { illustrations, maps, type Part } from "./pages.ts";
+import { generatedParts, illustrations, type Part } from "./pages.ts";
 export interface Provider {
 	create(prompt: string, image?: string): Promise<Part[]>;
 }
@@ -31,8 +31,7 @@ export function worker(url: string, signal: AbortSignal): Provider {
 			});
 			if (!r.ok) throw Error("Unavailable");
 			const { parts } = (await r.json()) as { parts: Part[] };
-			maps(parts);
-			return parts;
+			return generatedParts(parts);
 		},
 	};
 }
