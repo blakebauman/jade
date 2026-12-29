@@ -64,6 +64,7 @@ import {
 	type Pay,
 	roxyApi,
 	roxyQuery,
+	type SavedLook,
 	type Studio as StudioData,
 	tryOn,
 	useRevealed,
@@ -477,14 +478,12 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 
 					{saving && (
 						<SaveLook
-							childId={childId}
-							look={draft.look}
+							onSave={draft.save}
 							online={online}
 							onDone={async (saved) => {
 								setSaving(false);
 								if (saved) {
 									sound.saved();
-									draft.settle(saved.look, saved.id);
 									setFlash((n) => n + 1);
 									setMessage(`Saved “${saved.name}” to your looks. No one else in Jade’s World has this exact look.`);
 									await refresh();
@@ -1001,15 +1000,13 @@ function HolidayPanel({
 }
 
 function SaveLook({
-	childId,
-	look,
+	onSave,
 	online,
 	onDone,
 }: {
-	childId: string;
-	look: Look;
+	onSave: (name: string) => Promise<SavedLook>;
 	online: boolean;
-	onDone: (saved: { id: string; name: string; look: Look } | null) => void;
+	onDone: (saved: SavedLook | null) => void;
 }) {
 	const ref = useRevealed<HTMLFormElement>();
 	const [name, setName] = useState(LOOK_NAMES[Math.floor(Math.random() * LOOK_NAMES.length)]!);
@@ -1021,7 +1018,7 @@ function SaveLook({
 		setBusy(true);
 		setError(null);
 		try {
-			const saved = await roxyApi.save(childId, name.trim(), look);
+			const saved = await onSave(name.trim());
 			onDone(saved);
 		} catch (err) {
 			sound.nope();
