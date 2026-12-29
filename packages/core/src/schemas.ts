@@ -194,6 +194,10 @@ export const PIN_RELOCK_MINUTES = [1, 5, 15, 30] as const;
 export const DEFAULT_PIN_RELOCK_MINUTES = 5;
 export const pinRelockMinutesSchema = z.union(PIN_RELOCK_MINUTES.map((m) => z.literal(m)));
 
+export const BLOOM_CREATOR_MODES = ["local", "text", "photo"] as const;
+export type BloomCreatorMode = (typeof BLOOM_CREATOR_MODES)[number];
+export const DEFAULT_BLOOM_CREATOR: BloomCreatorMode = "photo";
+
 /** How the album is lit: Auto follows the device's light or dark setting; Day and Night hold whatever the device says. */
 export const APPEARANCES = ["auto", "day", "night"] as const;
 export type Appearance = (typeof APPEARANCES)[number];

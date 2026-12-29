@@ -27,6 +27,23 @@ function photo(width: number) {
 }
 
 describe("Paperbloom Creator", () => {
+	it("enforces each family’s Creator mode before calling AI", async () => {
+		const cookie = await signUp();
+		const { ai, calls } = fakeAi({ [textModel]: () => completion({ parts }) });
+		const change = (bloomCreator: string) => call("/api/parent", { method: "PUT", cookie, json: { bloomCreator } });
+		const generate = (image?: string) => call("/api/bloom", { ...request, cookie, json: { prompt: "Kite", image } }, ai);
+		expect((await change("invalid")).status).toBe(400);
+		expect((await change("local")).ok).toBe(true);
+		await call("/api/parent", { method: "PUT", cookie, json: { appearance: "day" } });
+		expect((await generate()).status).toBe(403);
+		expect((await generate(photo(50))).status).toBe(403);
+		expect((await change("text")).ok).toBe(true);
+		expect((await generate(photo(50))).status).toBe(403);
+		expect(calls).toHaveLength(0);
+		expect((await generate()).ok).toBe(true);
+		expect(await (await call("/api/parent", { cookie })).json()).toMatchObject({ appearance: "day", bloomCreator: "text" });
+		expect(await (await call("/api/parent", { cookie: await signUp() })).json()).toMatchObject({ bloomCreator: "photo" });
+	});
 	it("requires a parent session and validates before spending Workers AI", async () => {
 		const { ai, calls } = fakeAi();
 		expect((await call("/api/bloom", request, ai)).status).toBe(401);

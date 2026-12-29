@@ -1,4 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
+import { DEFAULT_BLOOM_CREATOR } from "@jade/core";
+import { schema } from "@jade/db";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -104,6 +107,12 @@ export const bloomRoutes = new Hono<AppEnv>().post(
 	zValidator("json", input),
 	async (c) => {
 		const { prompt, image } = c.req.valid("json");
+		const settings = await c.var.db.query.parentSettings.findFirst({
+			columns: { bloomCreator: true },
+			where: eq(schema.parentSettings.userId, c.var.userId),
+		});
+		const mode = settings?.bloomCreator ?? DEFAULT_BLOOM_CREATOR;
+		if (mode !== "photo" && (mode !== "text" || image)) return c.json({ error: "Your family settings don’t allow this request." }, 403);
 		const text = prompt || "Draw this photo";
 		const content = image
 			? [

@@ -60,7 +60,14 @@ import { patterns, type Symmetry } from "./symmetry.ts";
 
 const icons = [PaintBucket, Pencil, Highlighter, Brush, SprayCan, Sparkles, Eraser];
 
-type Props = { storageKey: string; logo?: string; muted?: boolean; onComplete?: (id: string) => void; creatorUrl?: string };
+type Props = {
+	storageKey: string;
+	logo?: string;
+	muted?: boolean;
+	onComplete?: (id: string) => void;
+	allowPhoto?: boolean;
+	creatorUrl?: string;
+};
 function load<T>(key: string, fallback: T): T {
 	try {
 		return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
@@ -68,7 +75,7 @@ function load<T>(key: string, fallback: T): T {
 		return fallback;
 	}
 }
-export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUrl }: Props) {
+export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUrl, allowPhoto = false }: Props) {
 	const ref = useRef<HTMLDivElement>(null),
 		engine = useRef<Engine>(null),
 		audio = useRef<StudioSound>(null),
@@ -726,7 +733,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 								started={(page) => !!load<{ log?: Stroke[] }>(`${key}.${page}`, {}).log?.length}
 							/>
 						)}
-						{sheet === "AI Creator" && <CreatorPanel creatorUrl={creatorUrl} onCreate={createPage} />}
+						{sheet === "AI Creator" && <CreatorPanel allowPhoto={allowPhoto} creatorUrl={creatorUrl} onCreate={createPage} />}
 						{sheet === "Share" && (
 							<>
 								{canSharePicture() && (

@@ -21,6 +21,8 @@ Run `pnpm --filter @jade/bloom test:e2e` for the studio. Use `JADE_LOCAL_ONLY=1 
 
 ### Creator privacy and offline artwork
 
+Parent Settings → Paperbloom controls the whole family. **No online generation** disables generation. **Descriptions only** allows prompts and keeps tracing local. **Descriptions and photos** preserves existing access and requires a separate photo choice per generation. Migration 0015 adds this default to existing settings. If settings have not loaded the studio offers local tools only. The Worker checks the current setting on every request before inference and returns 403 for disallowed input. An older tab can still send data to the Worker until settings refresh. The parent PIN is a convenience gate and does not authenticate changes to settings.
+
 Sunny sunflower and Splashing whale are bundled paths from a Claude Sonnet 5.6 comparison using a synthetic description and illustration. Opening either page runs locally. No player requests go to Anthropic or OpenAI. Photo inclusion resets when the photo changes, Creator closes, the browser goes offline or a request starts, including failed attempts. A server fallback can process the same image within that request.
 
 Before enabling external models for children, verify provider terms, retention for the exact route and credentials, age and parental controls, content moderation and reporting. The photo checkbox controls one upload. It does not verify parental permission.

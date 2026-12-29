@@ -14,7 +14,15 @@ function Drawing({ parts }: { parts: Part[] }) {
 		</svg>
 	);
 }
-export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | undefined; onCreate: (parts: Part[]) => void }) {
+export function CreatorPanel({
+	creatorUrl,
+	allowPhoto,
+	onCreate,
+}: {
+	allowPhoto: boolean;
+	creatorUrl: string | undefined;
+	onCreate: (parts: Part[]) => void;
+}) {
 	const [prompt, describe] = useState(""),
 		[selected, attach] = useState<Awaited<ReturnType<typeof photo>>>(),
 		[working, work] = useState(false),
@@ -36,6 +44,10 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 		};
 	}, []);
 	const image = selected?.jpeg;
+	const sendPhoto = Boolean(creatorUrl && allowPhoto && image && includePhoto);
+	useEffect(() => {
+		if (!allowPhoto) setIncludePhoto(false);
+	}, [allowPhoto]);
 	const outline = useMemo(() => {
 		if (!selected) return;
 		try {
@@ -78,7 +90,7 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 		[],
 	);
 	async function generate(live: boolean) {
-		const upload = live && includePhoto ? image : undefined;
+		const upload = live && sendPhoto ? image : undefined;
 		setIncludePhoto(false);
 		const job = new AbortController();
 		creation.current = job;
@@ -197,7 +209,7 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 				<>
 					{online ? (
 						<>
-							{image && (
+							{image && allowPhoto && (
 								<label>
 									Include this photo in Generate
 									<input
@@ -210,7 +222,7 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 							)}
 							{!working && (
 								<p>
-									{includePhoto
+									{sendPhoto
 										? "Generate sends this photo and any description to Cloudflare Workers AI."
 										: image
 											? "Generate sends only your description to Cloudflare Workers AI. Your photo stays here."
@@ -224,7 +236,7 @@ export function CreatorPanel({ creatorUrl, onCreate }: { creatorUrl: string | un
 					<button
 						type="button"
 						className={image ? "" : "pb-go"}
-						disabled={!online || reading || working || (!prompt.trim() && !includePhoto)}
+						disabled={!online || reading || working || (!prompt.trim() && !sendPhoto)}
 						onClick={() => generate(true)}
 					>
 						{working ? "Making a page…" : "Generate"}

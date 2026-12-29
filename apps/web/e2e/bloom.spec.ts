@@ -88,6 +88,30 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	await expect(tile).toBeVisible();
 	await expect(canvas).toHaveCount(0);
 
+	for (const mode of ["text", "local"]) {
+		await page.goto("/parent/settings");
+		const choice = page.getByLabel("What can your family send to Cloudflare Workers AI?");
+		await choice.selectOption(mode);
+		await expect(page.getByText("Paperbloom settings saved.")).toBeVisible();
+		await page.goto(home + "/games/bloom");
+		await expect(page.locator(".curtain")).toHaveCount(0, { timeout: 25000 });
+		await page.getByTitle("Pages", { exact: true }).click({ timeout: 15000 });
+		await page.getByText("AI Creator", { exact: true }).click();
+		await page.locator("input[type=file]").setInputFiles("public/tiles/bloom-512.webp");
+		await expect(page.getByText("Use outline", { exact: true })).toBeVisible();
+		await expect(include).toHaveCount(0);
+		await page.getByLabel("Describe a page").fill("Kitten");
+		if (mode === "text") {
+			await generate.click();
+			await expect(page.getByRole("button", { name: "Use generated page" })).toBeVisible();
+		} else {
+			await expect(generate).toHaveCount(0);
+			await page.getByText("Use outline", { exact: true }).click();
+			await expect(page.getByText("My design 3", { exact: true })).toBeVisible();
+		}
+	}
+	expect(calls).toEqual([true, true, false, false, false]);
+
 	const play = `/api/children/${id}/play`;
 	const settings = await page.request.put(play, {
 		headers,
