@@ -5,6 +5,7 @@ import builder from "./assets/models/builder.webp";
 import cat from "./assets/models/cat.webp";
 import rabbit from "./assets/models/rabbit.webp";
 import windigo from "./assets/models/windigo.webp";
+import { windigo as rigWindigo } from "./windigo";
 import { toys } from "./workshop";
 
 // All motion is parallel to the chamber glass. Sculpt the visible surface in
@@ -24,21 +25,7 @@ const cast = {
 			[0.9, 0.47, 0.091, 0.16, 0.12],
 		],
 	},
-	windigo: {
-		url: windigo,
-		width: 1.52,
-		forms: [
-			[0.66, 0.2, 0.12, 0.075, 0.31],
-			[0.45, 0.27, 0.21, 0.13, 0.24],
-			[0.49, 0.43, 0.13, 0.17, 0.16],
-			[0.13, 0.45, 0.052, 0.13, 0.075],
-			[0.83, 0.45, 0.052, 0.13, 0.075],
-			[0.08, 0.69, 0.064, 0.1, 0.08],
-			[0.91, 0.69, 0.064, 0.1, 0.08],
-			[0.36, 0.61, 0.08, 0.18, 0.12],
-			[0.63, 0.61, 0.08, 0.18, 0.12],
-		],
-	},
+	windigo: { url: windigo, width: 1.52, forms: [] },
 	blob: { url: blob, width: 1.5, forms: [[0.5, 0.56, 0.46, 0.58, 0.38]] },
 	cat: {
 		url: cat,
@@ -98,6 +85,10 @@ export function character(kind: Character) {
 	const { width, forms } = cast[kind];
 	const group = new THREE.Group();
 	group.name = kind;
+	if (kind === "windigo") {
+		group.add(rigWindigo(materials.get(kind)!, width * 1.04, toys[kind][2] * 1.03));
+		return group;
+	}
 	// Compensate for the transparent texel gutter around each cutout.
 	const geometry = new THREE.PlaneGeometry(width * 1.04, toys[kind][2] * 1.03, 24, 32);
 	const position = geometry.getAttribute("position"),

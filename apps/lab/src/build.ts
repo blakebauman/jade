@@ -1,4 +1,6 @@
 import R from "@dimforge/rapier2d-compat";
+import { knockout } from "./combat";
+import { isFloor } from "./floors";
 import type { Game } from "./game";
 import { canEquip, gear, type Life, life } from "./living";
 import { toy } from "./workshop";
@@ -8,6 +10,7 @@ export function snapshot(game: Game, speed: number) {
 	const parts = [...game.parts.values()];
 	return {
 		version: 1,
+		floors: parts.flatMap((p) => (p.floor ? [p.floor] : [])),
 		actors: parts.flatMap((p, i) => (p.life ? [{ index: i, ...p.life }] : [])),
 		speed,
 		gravity: game.world.gravity.y,
@@ -52,6 +55,11 @@ function validate(data: Build) {
 		return false;
 	const { poses, kinds, held, links } = data;
 	if (!Array.isArray(kinds) || kinds.length > 113 || !Array.isArray(poses) || !Array.isArray(links) || links.length > 50) return false;
+	if (
+		data.floors !== undefined &&
+		(!Array.isArray(data.floors) || data.floors.length !== kinds.filter((k) => k === "floor").length || !data.floors.every(isFloor))
+	)
+		return false;
 	const actors = new Map<number, string>();
 	let count = 0,
 		validHead = held === -1;
@@ -87,6 +95,12 @@ function validate(data: Build) {
 
 function validLife(a: Life, kind: string) {
 	return (
+		[a.ko, a.rise, a.attack, a.walk, a.stride].every((n) => n === undefined || (Number.isFinite(n) && n >= 0)) &&
+		(a.ko ?? 0) <= (kind === "windigo" ? 0 : 5) &&
+		(a.rise ?? 0) <= 0.75 &&
+		(a.attack ?? 0) <= 0.68 &&
+		(a.walk ?? 0) <= 1 &&
+		(a.stride ?? 0) <= 1.2 &&
 		gear.includes(a.gear) &&
 		(a.gear === "bare" || canEquip(kind)) &&
 		["", "uranium", "radium"].includes(a.form) &&
@@ -109,7 +123,8 @@ export function parseBuild(raw: string) {
 
 export function restore(game: Game, data: Build) {
 	game.clear();
-	for (const kind of data.kinds) game.spawn(kind, 0, 0);
+	let floor = 0;
+	for (const kind of data.kinds) game.spawn(kind, 0, 0, 0, kind === "floor" ? data.floors?.[floor++] : undefined);
 	const parts = [...game.parts.values()];
 	for (const [i, p] of parts.entries()) {
 		const [x, y, angle, vx, vy, spin, fuse, until] = data.poses[i]!;
@@ -120,9 +135,11 @@ export function restore(game: Game, data: Build) {
 		p.fuse = fuse < 0 ? Infinity : fuse;
 		p.until = until;
 	}
-	for (const { index, gear, form, remaining, clock, wait, swing, facing } of data.actors ?? []) {
+	for (const { index, gear, form, remaining, clock, wait, swing, facing, ko, rise = 0, attack = 0, walk = 0, stride = 0 } of data.actors ??
+		[]) {
 		const p = parts[index]!;
-		p.life = { gear, form, remaining, clock, wait, swing, facing };
+		p.life = { gear, form, remaining, clock, wait, swing, facing, ko: 0, rise, attack, walk, stride };
+		if (ko) knockout(p, ko);
 		if (form === "radium") p.body.setGravityScale(0.35, true);
 	}
 	game.held = parts[data.held];

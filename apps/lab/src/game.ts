@@ -1,12 +1,26 @@
 import R from "@dimforge/rapier2d-compat";
 import * as T from "three";
+import { knockout } from "./combat";
+import { type Floor, platform } from "./floors";
 import { decorate, expose, type Life, life, tick } from "./living";
 import { model } from "./models";
 import { rig } from "./rig";
 import { toy } from "./workshop";
 
 type Point = { x: number; y: number };
-export type Part = { life?: Life; body: R.RigidBody; kind: string; mesh: T.Group; id: number; until: number; speed: number; fuse: number };
+export type Part = {
+	torso?: Part;
+	motors?: { joint: R.RevoluteImpulseJoint; strength: number }[];
+	floor?: Floor;
+	life?: Life;
+	body: R.RigidBody;
+	kind: string;
+	mesh: T.Group;
+	id: number;
+	until: number;
+	speed: number;
+	fuse: number;
+};
 const zero = { x: 0, y: 0 };
 const size: Record<string, [number, number]> = {
 	head: [0.72, 0.62],
@@ -26,7 +40,7 @@ export function dimensions(name: string): [number, number] {
 	const item = toy(name);
 	return item ? [item[1], item[2]] : size[name]!;
 }
-export type Cue = "bass" | "push" | "pull" | "blast" | "hit" | "launch" | "add" | "click";
+export type Cue = "swipe" | "bass" | "push" | "pull" | "blast" | "hit" | "launch" | "add" | "click";
 export class Game {
 	world = new R.World({ x: 0, y: -16 });
 	queue = new R.EventQueue(true);
@@ -83,6 +97,7 @@ export class Game {
 	}
 	walls: R.Collider[] = [];
 	bounds(width: number, height: number) {
+		if (!this.held && this.crane.position.y >= this.height) this.crane.position.y = height + 4;
 		this.width = width;
 		this.height = height;
 		for (const wall of this.walls) this.world.removeCollider(wall, true);
@@ -99,7 +114,7 @@ export class Game {
 		for (const { body, id, kind } of this.parts.values()) {
 			const t = body.translation();
 			// Older Windigo saves use a shorter body. Keep the new silhouette inside the chamber.
-			if (kind === "wall" || kind === "windigo") {
+			if (kind === "wall" || kind === "floor" || kind === "windigo") {
 				body.setTranslation(this.placement(kind, t, body.rotation()), true);
 				continue;
 			}
@@ -124,7 +139,7 @@ export class Game {
 			dy = (w * s + h * c) / 2;
 		return { x: T.MathUtils.clamp(point.x, -this.width + dx, this.width - dx), y: T.MathUtils.clamp(point.y, dy, this.height - dy) };
 	}
-	spawn(kind: string, x: number, y: number, angle = 0) {
+	spawn(kind: string, x: number, y: number, angle = 0, floor: Floor = "deck") {
 		if (this.parts.size > 112) return false;
 		const id = ++this.serial;
 		const part = (name: string, dx = 0, dy = 0) => {
@@ -136,7 +151,7 @@ export class Game {
 					.setAngularDamping(0.65)
 					.setLinearDamping(0.12),
 			);
-			if (name === "wall" || name === "spring" || name === "fan") body.setBodyType(R.RigidBodyType.Fixed, true);
+			if (name === "wall" || name === "floor" || name === "spring" || name === "fan") body.setBodyType(R.RigidBodyType.Fixed, true);
 			const shape =
 				name === "ball" || name === "wheel" || name === "bomb"
 					? R.ColliderDesc.ball(w / 2)
@@ -145,9 +160,19 @@ export class Game {
 			if (name === "sofa" || name === "blob") shape.setRestitution(0.8).setRestitutionCombineRule(R.CoefficientCombineRule.Max);
 			if (name === "ball") shape.setFriction(0.35).setRestitution(0.94).setRestitutionCombineRule(R.CoefficientCombineRule.Max);
 			const collider = this.world.createCollider(shape, body);
-			const mesh = model(name);
+			const mesh = name === "floor" ? platform(floor) : model(name);
 			this.scene.add(mesh);
-			const p = { life: life(name), body, kind: name, id, mesh, until: 0, speed: 0, fuse: name === "bomb" ? this.time + 1.6 : Infinity };
+			const p: Part = {
+				floor: name === "floor" ? floor : undefined,
+				life: life(name),
+				body,
+				kind: name,
+				id,
+				mesh,
+				until: 0,
+				speed: 0,
+				fuse: name === "bomb" ? this.time + 1.6 : Infinity,
+			};
 			this.parts.set(collider.handle, p);
 			return p;
 		};
@@ -170,7 +195,11 @@ export class Game {
 			) as R.RevoluteImpulseJoint;
 			j.setContactsEnabled(false);
 			j.setLimits(-limit, limit);
-			j.configureMotorPosition(0, name === "leg" ? 12 : 1, 0.6);
+			limb.torso = torso;
+			const strength = name === "leg" ? 12 : 1;
+			torso.motors ??= [];
+			torso.motors.push({ joint: j, strength });
+			j.configureMotorPosition(0, strength, 0.6);
 		};
 		hinge("head", 0, 0.77, 0, 0.45, 0.5);
 		for (const s of [-1, 1]) {
@@ -291,7 +320,8 @@ export class Game {
 				dx = v.x - origin.x,
 				dy = v.y - origin.y;
 			const d = Math.hypot(dx, dy);
-			if (d > 6) continue;
+			if (d > 6 || q.body.isFixed()) continue;
+			if (d < 3.8 && q.id !== this.drag?.id && q.id !== this.held?.id) knockout(q);
 			if (q.life) q.life.clock = 0;
 			if (q.kind === "barrel" || q.kind === "bomb") q.fuse = Math.min(q.fuse, this.time + 0.15 + d * 0.045);
 			const f = (6 - d) * 4;
@@ -359,6 +389,14 @@ export class Game {
 					this.cue("hit", o.body.translation());
 					this.award(25);
 				}
+				if (
+					(q.life || q.torso) &&
+					q.id !== this.drag?.id &&
+					q.id !== this.held?.id &&
+					o?.kind !== "spring" &&
+					Math.max(q.speed, o?.speed ?? 0) > 12
+				)
+					knockout(q);
 				if (q.until > this.time) continue;
 				const b = q.body,
 					v = b.linvel(),

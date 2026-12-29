@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import chamberUrl from "./assets/room/chamber.webp?url";
 import tallUrl from "./assets/room/tall.webp?url";
+import { type Floor, finish } from "./floors";
 import { landscape } from "./scenery";
+import { toys } from "./workshop";
 
 const shell = 0x172330;
 const recess = 0x070e17;
@@ -114,11 +116,27 @@ export function makeRoom(scene: THREE.Scene, signal: AbortSignal) {
 		trim.setColorAt(i, color);
 	});
 	chamber.add(trim);
+	// Keep the original steel deck visible until a different finish is chosen.
+	const lip = new THREE.PlaneGeometry(24, toys.floor[2]);
+	const uv = lip.getAttribute("uv");
+
+	const floor = new THREE.Mesh(lip, finish("deck"));
+	floor.position.set(0, -toys.floor[2] / 2, 0.2);
+	floor.visible = false;
+	chamber.add(floor);
 	addBubbles(chamber);
 	return {
 		resize(width: number, height: number) {
 			ratio = width / Math.max(1, height);
+			// Chamber art stretches on rotation. Keep each 3 × 0.5 swatch at its native aspect.
+			const repeats = (ratio * 10.5) / toys.floor[1];
+			for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) ? repeats : 0);
+			uv.needsUpdate = true;
 			setWall();
+		},
+		changeFloor(style: Floor) {
+			floor.visible = style !== "deck";
+			floor.material = finish(style);
 		},
 		changeScene(name: string, image?: HTMLImageElement) {
 			selected = name;
