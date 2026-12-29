@@ -1,6 +1,7 @@
 // Width and height in chamber units. Keep the palette, save format and
 // collision shapes in step as new toys are added.
 export const toys = {
+	floor: ["Floor", 3, 0.5, "A fixed platform. Line up pieces to build another storey."],
 	wall: ["Wall", 0.46, 3, "Fixed in place. Use Turn to make a shelf."],
 	chair: ["Chair", 1.2, 1.8, "Stack chairs or launch them off a pad."],
 	table: ["Table", 2.8, 1.4, "Build a platform for your inventions."],
@@ -11,7 +12,7 @@ export const toys = {
 	sword: ["Ice sword", 0.42, 2.4, "Hit a linked part to cut its links."],
 	saber: ["Sun sword", 0.42, 2.4, "Hit a linked part to cut its links."],
 	builder: ["Brick", 1.2, 2.1, "A block builder. Give Brick a sword or mallet."],
-	windigo: ["Windigo", 1.5, 3.6, "Chases Brick, bots and balls. Runs from bombs."],
+	windigo: ["Windigo", 1.5, 3.6, "Swipes at characters and balls. Grab a dizzy friend to wake them."],
 	blob: ["Slime", 1.5, 1.15, "Chases bots and balls. Runs from bombs."],
 	rabbit: ["Bunny", 1, 1.45, "Chases balls and naps. Grab to wake."],
 	cat: ["Cat", 1.18, 1.3, "Pounces on balls and flees monsters."],

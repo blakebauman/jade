@@ -2,11 +2,21 @@
 
 Play Dr. Havoc from a remote science console. Grab the hanging robot to release it over a launch pad. Chain impacts and explosions within three simulation seconds to build a multiplier up to 12×. Jade’s World keeps a local best for each child.
 
+## Windigo and upper floors
+
+Open **Tools → Floors** to pick Deck, Wood, Grass, Ice or checker Tile. The choice changes only the look of the ground. Each child keeps their own choice on this device.
+
+Choose **Floor** under Parts & characters to place a fixed platform. With Snap to grid on, tap six grid spaces apart to join two pieces. Copy keeps a piece’s finish and angle. Turn tilts it 45° at a time. Erase removes it. Changing the ground leaves every platform as built.
+
+Windigo walks after Brick, bots, Slime, Bunny, Cat and balls. Watch for the raised arm. A swipe sends nearby loose toys flying, swords cut links and a mallet adds an extra shove. Windigo leaps over obstacles and away from bombs. In zero gravity it drifts.
+
+A swipe, nearby blast or hard collision can make a character go limp. The stars last five simulation seconds. Grab the character (any limb on a bot) to wake them early. Windigo ignores dizzy characters and always gets back up itself. Autosaves, blueprints and Undo detonation keep the platforms, attack phase and time left on the stars.
+
 ## Living sandbox v3
 
 Open the folder, choose **Try an experiment**, then press Play. Pause to change one thing and test again.
 
-- **Monster chase** starts with Brick cutting a link. Windigo and Slime chase Brick, bots or balls and jump away from bombs. Open Tools, choose Ice, Sun or Mallet, then tap Brick, Windigo or any bot limb. Swords cut nearby links. Mallets send loose objects flying. Use Clear to take gear off.
+- **Monster chase** starts with Brick cutting a link. Windigo and Slime chase targets and jump away from bombs. Open Tools, choose Ice, Sun or Mallet, then tap Brick, Windigo or any bot limb. Swords cut nearby links. Mallets send loose objects flying. Use Clear to take gear off.
 - **Mutation station** gives Bunny a green crest and higher jumps. Cat gets purple wings and falls slowly. Move them away from the source and watch the change wear off after six simulation seconds.
 - **Fetch and snooze** gives two pets a ball. They wander, chase the ball, flee monsters and nap after seven seconds. Grab a pet or add a boombox to wake it.
 
@@ -22,7 +32,7 @@ Open **Tools** beside Detonate. The simulation waits while the drawer is open. P
 
 - **Build a room.** Walls stay fixed. Tap a wall twice with Turn to make a shelf. Stack a chair on a table or bounce a ball off the sofa. Hammer knocks a loose part away. Snip disconnects a part without erasing it.
 - **Test a sword.** Link two crates, then drop an ice or sun sword onto one from above. A moving sword cuts the links on impact. Try linking a sword to Brick, the block builder.
-- **Meet the creatures.** Windigo leaps, Slime bounces, Bunny hops and Cat pounces. Place a boombox nearby to make them jump with its bass pulses. The sound control mutes the beat while the physics keep running.
+- **Meet the creatures.** Windigo walks and leaps, Slime bounces, Bunny hops and Cat pounces. Place a boombox nearby to make them jump with its bass pulses. The sound control mutes the beat while the physics keep running.
 - **Try the radioactive toys.** Uranium pushes and radium pulls in short bursts. These are make-believe game effects.
 - **Change the scene.** Lab, Forest and Orbit are remembered per profile on this device, independently of blueprints. Photo accepts a local JPG, PNG or WebP up to 12 MB. A photo is never uploaded or saved. Leaving the lab or switching scenes discards it.
 
@@ -31,7 +41,7 @@ Open **Tools** beside Detonate. The simulation waits while the drawer is open. P
 Open the folder, choose **Try an experiment**, then choose **Empty room** for a blank floor. Save a blueprint first if you want to keep your current build.
 
 1. Open Tools and turn on **Snap to grid**. This pauses the chamber. The dots mark where the centers of parts snap when you place or drag them. Play hides the grid and Pause brings it back.
-2. Place a Wall, then use Turn twice to make a horizontal shelf.
+2. Place a Floor for a shelf, or turn a Wall twice.
 3. Choose **Copy** and tap the shelf. Tap more places to repeat it at the same angle. Choose Grab to finish. Copy takes one part without its links or motion. Any bot limb gives you a whole upright bot.
 4. Add furniture or a ball and press Play.
 
@@ -80,7 +90,7 @@ Open the folder and choose **Try an experiment**. Each setup replaces the curren
 
 ## Dependencies
 
-`@dimforge/rapier2d-compat` stays on 0.19. From 0.20 its inlined WebAssembly takes the lab's bundle over the 2 MiB the service worker will precache, and Jade's World's production build fails.
+`@dimforge/rapier2d-compat` stays on 0.19. In the web app, version 0.20’s inlined WebAssembly takes the lab's bundle over the 2 MiB the service worker will precache, and Jade's World's production build fails.
 
 ## Verification
 

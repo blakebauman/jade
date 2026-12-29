@@ -23,7 +23,10 @@ import {
 	Wrench,
 } from "lucide";
 import * as T from "three";
+import { wake } from "./combat";
+import { type Floor, floors, isFloor, swatch } from "./floors";
 import { equip, gear } from "./living";
+import { gearError } from "./windigo";
 import { actions, toy, toys } from "./workshop";
 import "@fontsource/barlow-condensed/900-italic.css";
 import "@fontsource/barlow-condensed/800-italic.css";
@@ -306,21 +309,29 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		portrait = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 15);
 	portrait.position.z = 5;
 	renderer.setSize(128, 128, false);
+	const floorKey = `${buildKey}.floor`;
+	let selectedFloor: Floor = "deck";
+	let copiedFloor: Floor | undefined;
 	function image(name: string) {
+		if (name === "floor") return swatch(selectedFloor);
 		if (isCharacter(name)) return `<img alt="" src="${portraitUrl(name)}">`;
 		thumb.clear();
 		lights(thumb);
-		const m = model(name === "bot" ? "head" : name);
+		const m = model(name === "bot" ? "head" : name, true);
 		thumb.add(m);
 		if (name === "fan") m.remove(m.getObjectByName("airflow")!);
 		m.rotation.set(0.18, -0.33, name === "beam" ? 0.48 : -0.08);
 		const box = new T.Box3().setFromObject(m).getSize(new T.Vector3());
 		m.scale.setScalar(1.82 / Math.max(box.x, box.y));
 		renderer.render(thumb, portrait);
+		m.traverse((o) => {
+			if (o instanceof T.Mesh) o.geometry.dispose();
+		});
 		return `<img alt="" src="${canvas.toDataURL()}">`;
 	}
 	let placementAngle = 0;
-	function select(name: string) {
+	function select(name: string, copy?: Floor) {
+		copiedFloor = copy;
 		placementAngle = 0;
 		tool = name;
 		game.first = undefined;
@@ -328,7 +339,9 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		const extra = toy(name);
 		const action = actions[name as keyof typeof actions];
 		opener.setAttribute("aria-pressed", String(!!extra || !!action));
-		opener.innerHTML = extra ? el(name).querySelector("img")!.outerHTML + extra[0] : action ? el(name).innerHTML : `${icon("wrench")}Tools`;
+		if (copy) opener.innerHTML = `${swatch(copy)}Floor`;
+		else if (extra || action) opener.innerHTML = el(name).innerHTML;
+		else opener.innerHTML = `${icon("wrench")}Tools`;
 		refresh();
 		for (const b of root.querySelectorAll("#extras button,#actions-extra button,#gear button"))
 			b.setAttribute("aria-pressed", String(b.id === name));
@@ -411,6 +424,30 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		choice.title = hint;
 		choice.setAttribute("aria-description", hint);
 	}
+	function changeFloor(style: Floor) {
+		selectedFloor = style;
+		room.changeFloor(style);
+		for (const b of el("floors").children) b.setAttribute("aria-pressed", String(b.id === `floor-${style}`));
+		el("floor").innerHTML = `${swatch(style)}Floor`;
+		if (tool === "floor") select("floor");
+	}
+	for (const style of floors) {
+		const label = style[0]!.toUpperCase() + style.slice(1);
+		button("floors", `floor-${style}`, `${label} floor`, swatch(style) + label, () => {
+			changeFloor(style);
+			if (!inspecting) {
+				try {
+					localStorage.setItem(floorKey, style);
+				} catch {}
+			}
+			workshop.close();
+		});
+	}
+	try {
+		const savedFloor = !inspecting && localStorage.getItem(floorKey);
+		if (isFloor(savedFloor)) selectedFloor = savedFloor;
+	} catch {}
+	changeFloor(selectedFloor);
 	const sceneKey = `${buildKey}.scene`;
 	function backdrop(name: string, photo?: HTMLImageElement) {
 		room.changeScene(name, photo);
@@ -607,7 +644,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 			if (tool === "copy") {
 				const bot = ["head", "torso", "leg", "arm"].includes(part.kind);
 				const kind = bot ? "bot" : part.kind;
-				select(kind);
+				select(kind, part.floor);
 				placementAngle = bot ? 0 : part.body.rotation();
 				tell(`Tap to place copies · ${el(kind).getAttribute("aria-label")}`);
 				return;
@@ -622,7 +659,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 		if (tool === "grab") {
 			if (!part) return;
 			if (game.held?.id === part.id) game.release();
-			if (part.life) part.life.clock = 0;
+			wake(part);
 			game.drag = part;
 			game.target = pos;
 			canvas.setPointerCapture(e.pointerId);
@@ -636,7 +673,7 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 			}
 		} else {
 			const target = game.placement(tool, align(pos), placementAngle);
-			if (game.spawn(tool, target.x, target.y, placementAngle)) effects.emit("add", target);
+			if (game.spawn(tool, target.x, target.y, placementAngle, copiedFloor ?? selectedFloor)) effects.emit("add", target);
 			else tell("Chamber full · Erase some parts");
 		}
 	};
@@ -691,6 +728,20 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 	if (inspecting) {
 		Object.assign(window, {
 			__THREE_GAME_TEST_HOOKS__: {
+				setBuild(raw: string) {
+					const data = parseBuild(raw);
+					if (!data) throw Error("Invalid test build");
+					loadChamber(data);
+					frozen = true;
+				},
+				advance(steps: number) {
+					if (!frozen) throw Error("Freeze before stepping");
+					for (let i = 0; i < steps; i++) {
+						game.step();
+						effects.update(game.world.timestep);
+					}
+					game.sync(0);
+				},
 				setPausedForScreenshot(v: boolean) {
 					frozen = v;
 				},
@@ -753,7 +804,19 @@ export async function mountLab(host: HTMLElement, signal: AbortSignal, profile?:
 						paused,
 						speed,
 						links: game.links.length,
-						actors: [...game.parts.values()].flatMap((p) => (p.life ? [{ kind: p.kind, ...p.life, ...p.body.translation() }] : [])),
+						actors: [...game.parts.values()].flatMap((p) =>
+							p.life
+								? [
+										{
+											kind: p.kind,
+											gearError: p.kind === "windigo" ? gearError(p.mesh) : undefined,
+											angle: p.body.rotation(),
+											...p.life,
+											...p.body.translation(),
+										},
+									]
+								: [],
+						),
 						rabbitY: [...game.parts.values()].find((p) => p.kind === "rabbit")?.body.translation().y,
 						ballY: [...game.parts.values()].find((p) => p.kind === "ball")?.body.translation().y,
 						beamY: [...game.parts.values()].find((p) => p.kind === "beam")?.body.translation().y,

@@ -1,12 +1,27 @@
+import { hunt, recover } from "./combat";
 import type { Game, Part } from "./game";
 import { model } from "./models";
+import { pose } from "./windigo";
 import { toys } from "./workshop";
 
 export const gear = ["bare", "sword", "saber", "mallet"] as const;
 type Gear = (typeof gear)[number];
 export function life(kind: string) {
 	if (!["builder", "torso", "rabbit", "cat", "windigo", "blob"].includes(kind)) return;
-	return { gear: "bare" as Gear, form: "" as "" | "uranium" | "radium", remaining: 0, clock: 0, wait: 0, swing: 0, facing: 1 };
+	return {
+		gear: "bare" as Gear,
+		form: "" as "" | "uranium" | "radium",
+		remaining: 0,
+		clock: 0,
+		wait: 0,
+		swing: 0,
+		facing: 1,
+		stride: 0,
+		walk: 0,
+		attack: 0,
+		ko: 0,
+		rise: 0,
+	};
 }
 export type Life = NonNullable<ReturnType<typeof life>>;
 const pet = (p: Part) => p.kind === "cat" || p.kind === "rabbit";
@@ -37,7 +52,7 @@ function nearest(game: Game, p: Part, range: number, accept: (q: Part) => boolea
 	const pos = p.body.translation();
 	let best: Part | undefined;
 	for (const q of game.parts.values()) {
-		if (q.id === p.id || !accept(q)) continue;
+		if (q.id === p.id || q.life?.ko || q.torso?.life?.ko || !accept(q)) continue;
 		const t = q.body.translation();
 		const d = Math.hypot(t.x - pos.x, t.y - pos.y);
 		if (d < range) {
@@ -79,6 +94,8 @@ export function tick(game: Game, p: Part, a: Life) {
 		a.clock = 0;
 		return;
 	}
+	if (recover(p, a, dt)) return;
+	if (p.kind === "windigo") return hunt(game, p, a);
 	if (pet(p)) a.clock = (a.clock + dt) % 10;
 	a.swing = Math.max(0, a.swing - dt);
 	a.wait = Math.max(0, a.wait - dt);
@@ -108,22 +125,24 @@ export function tick(game: Game, p: Part, a: Life) {
 				? 1
 				: -1;
 	if (!danger && goal?.kind === "ball" && Math.abs(dx) < 1.6) goal.body.setLinvel({ x: direction * 6, y: 6 }, true);
-	const jump = p.kind === "windigo" ? 9 : p.kind === "cat" ? 4 : 6;
+	const jump = p.kind === "cat" ? 4 : 6;
 	p.body.setAngvel(-p.body.rotation() * 2, true);
 	p.body.setLinvel({ x: direction * (goal ? 4 : 1.8), y: a.form === "uranium" ? jump * 1.5 : jump }, true);
 	a.wait = Math.max(a.wait, monster(p) ? 0.85 : 1.25);
 }
 
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 // Accessories share the model cache and follow the actor without extra colliders.
 export function decorate(p: Part, a: Life, time: number) {
+	const palm = p.kind === "windigo" ? pose(p.mesh, a, time) : undefined;
 	const height = p.kind === "torso" ? 1.1 : toys[p.kind as keyof typeof toys][2] / 2;
-	const effect = a.clock >= 7 ? "sleep" : a.form;
+	const effect = a.ko ? "dizzy" : a.clock >= 7 ? "sleep" : a.form;
 	const gearName = a.gear === "bare" ? "" : a.gear;
 	for (const [index, name] of [gearName, effect].entries()) {
 		const key = index ? "effect" : "gear";
 		let item = p.mesh.getObjectByName(key);
 		if (item && item.userData.variant !== name) {
-			p.mesh.remove(item);
+			item.removeFromParent();
 			item = undefined;
 		}
 		if (!name) continue;
@@ -131,17 +150,31 @@ export function decorate(p: Part, a: Life, time: number) {
 			item = model(name === "uranium" ? "crest" : name === "radium" ? "wings" : name);
 			item.name = key;
 			item.userData.variant = name;
-			p.mesh.add(item);
+			(!index && palm ? palm : p.mesh).add(item);
 		}
 		if (!index) {
+			item.scale.setScalar(0.76);
+			const grip = (name === "mallet" ? 0.75 : 0.86) * item.scale.y;
+			if (palm) {
+				item.position.y = grip;
+				continue;
+			}
 			const angle = 0.5 + a.swing * 3.6;
 			item.rotation.z = -a.facing * angle;
-			item.scale.setScalar(0.76);
-			// Pivot around the glove, keeping the grip in the hand through a swing.
-			const handX = p.kind === "windigo" ? 0.65 : p.kind === "builder" ? 0.405 : 0.54;
-			const handY = p.kind === "windigo" ? -0.71 : p.kind === "builder" ? -0.11 : -0.19;
-			const grip = name === "mallet" ? 0.57 : 0.65;
+			// Brick and the bot have fixed gloves.
+			const handX = p.kind === "builder" ? 0.405 : 0.54;
+			const handY = p.kind === "builder" ? -0.11 : -0.19;
 			item.position.set(a.facing * (handX + grip * Math.sin(angle)), handY + grip * Math.cos(angle), 0.78);
+		} else if (name === "dizzy") {
+			const angle = p.mesh.rotation.z;
+			const h =
+				p.kind === "torso"
+					? 1.1
+					: height * Math.abs(Math.cos(angle)) + (toys[p.kind as keyof typeof toys][1] / 2) * Math.abs(Math.sin(angle));
+			const beat = reduced.matches ? 0 : Math.sin(time * 6);
+			const y = h + 0.41 + 0.06 * beat;
+			item.position.set(y * Math.sin(angle), y * Math.cos(angle), 1);
+			item.rotation.z = -angle + beat * 0.16;
 		} else if (name === "radium") {
 			item.scale.x = 1 + 0.13 * Math.sin(8 * time);
 			item.position.z = -0.38;

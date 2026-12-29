@@ -72,6 +72,7 @@ export class Effects {
 				push: [355, 880, 0.18],
 				pull: [860, 250, 0.18],
 				blast: [120, 26, 0.38],
+				swipe: [520, 60, 0.145],
 				hit: [220, 54, 0.09],
 				launch: [140, 960, 0.22],
 				add: [390, 680, 0.1],
@@ -95,12 +96,14 @@ export class Effects {
 				this.lastPulse.set(c, this.audio.currentTime);
 			}
 		} else this.sound(c);
+		const swipe = c === "swipe",
+			reduced = swipe && matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const blast = c === "blast",
 			fire = blast || c === "hit";
 		if (blast && !matchMedia("(prefers-reduced-motion: reduce)").matches) this.shake = 0.21;
-		for (let i = 0; i < (blast ? 82 : pulse ? 20 : 10); i++) {
-			const r = pulse ? (i * Math.PI) / 10 : this.random() * 6.28,
-				v = pulse ? 10 : (0.18 + this.random()) * (blast ? 13 : 4);
+		for (let i = 0; i < (swipe ? (reduced ? 4 : 18) : blast ? 82 : pulse ? 20 : 10); i++) {
+			const r = swipe ? (i * Math.PI) / 9 : pulse ? (i * Math.PI) / 10 : this.random() * 6.28,
+				v = swipe ? (reduced ? 1 : i % 2 ? 6 : 10) : pulse ? 10 : (0.18 + this.random()) * (blast ? 13 : 4);
 			this.particles.push({
 				x,
 				y,
@@ -108,7 +111,21 @@ export class Effects {
 				vy: v * Math.sin(r) + (pulse ? 1 : 3),
 				t: 0,
 				life: pulse ? 0.4 : (0.35 + this.random()) * (blast ? 0.7 : 0.29),
-				color: new T.Color(c === "push" ? 0x96ff2a : c === "pull" ? 0xd487ff : fire ? (i % 2 ? 0xff6515 : 0xffed92) : 0x5ffaff),
+				color: new T.Color(
+					swipe
+						? i % 2
+							? 0xffffff
+							: 0xc0ff38
+						: c === "push"
+							? 0x96ff2a
+							: c === "pull"
+								? 0xd487ff
+								: fire
+									? i % 2
+										? 0xff6515
+										: 0xffed92
+									: 0x5ffaff,
+				),
 			});
 		}
 		if (blast) {

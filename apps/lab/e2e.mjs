@@ -10,6 +10,8 @@ try {
 	await import("./library.mjs");
 	await import("./rotation.mjs");
 	await import("./living.mjs");
+	await import("./combat.mjs");
+	await import("./floors.mjs");
 } finally {
 	await server.close();
 }

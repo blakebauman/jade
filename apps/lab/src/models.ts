@@ -231,6 +231,21 @@ function build(kind: string) {
 				box(cyan, 0.071, 0.39, 0.055, i * 0.44, i * 0.36, 0, 0, -0.75);
 			}
 			break;
+		case "dizzy":
+			for (const i of [-1, 0, 1]) {
+				const star = new THREE.Shape();
+				for (let j = 0; j < 10; j++) {
+					const angle = (j * Math.PI) / 5,
+						r = j % 2 ? 0.089 : 0.2;
+					if (j) star.lineTo(r * Math.sin(angle), r * Math.cos(angle));
+					else star.moveTo(0, r);
+				}
+				star.closePath();
+				const face = new THREE.ShapeGeometry(star);
+				add(face.clone().scale(1.24, 1.24, 1), ink, i * 0.46, -Math.abs(i) * 0.13, 0, -i * 0.32);
+				add(face, cyan, i * 0.46, -Math.abs(i) * 0.13, 0.025, -i * 0.32);
+			}
+			break;
 		case "crest":
 			for (const i of [-1, 0, 1]) {
 				box(0x96ff2a, 0.21, i ? 0.5 : 0.72, 0.17, i * 0.29, 0, 0, 0.045, -i * 0.42);
@@ -276,10 +291,28 @@ function build(kind: string) {
 	return group;
 }
 
-export function model(kind: string): THREE.Group {
+// The chamber camera looks straight down Z and Rapier can only turn
+// objects around Z. Skip the hidden half of each baked toy on every draw.
+// Keep all faces for the drawer thumbnails, which tilt towards the light.
+function facingCamera(object: THREE.Object3D) {
+	if (!(object instanceof THREE.Mesh) || object.geometry.index || object.material.side !== THREE.FrontSide) return;
+	const position = object.geometry.getAttribute("position");
+	const indices: number[] = [];
+	for (let i = 0; i < position.count; i += 3) {
+		const x = position.getX(i),
+			y = position.getY(i);
+		const area = (position.getX(i + 1) - x) * (position.getY(i + 2) - y) - (position.getY(i + 1) - y) * (position.getX(i + 2) - x);
+		if (area > 0) indices.push(i, i + 1, i + 2);
+	}
+	object.geometry.setIndex(indices);
+}
+
+export function model(kind: string, thumbnail = false): THREE.Group {
+	if (thumbnail) return build(kind);
 	let template = templates.get(kind);
 	if (!template) {
 		template = build(kind);
+		template.traverse(facingCamera);
 		templates.set(kind, template);
 	}
 	return template.clone();
