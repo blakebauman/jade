@@ -1,9 +1,9 @@
 import { characterName } from "@jade/core/roxy";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef } from "react";
 import { TileLogo } from "#/components/home/GameLogo.tsx";
-import { TileArt } from "#/components/home/TileArt.tsx";
+import { artWidth, smallArt, TileArt } from "#/components/home/TileArt.tsx";
 import { type Box, drop, type Curtain as Up, useCurtain } from "#/lib/curtain.ts";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { roxyQuery, shownLook } from "#/lib/roxy.ts";
@@ -19,8 +19,8 @@ function over(el: HTMLElement, box: Box) {
 }
 
 /**
- * A game's loading screen (`lib/curtain.ts`): its tile's picture grown to fill the screen, with its logo and what's
- * happening. It fades away when the game is ready. With reduced motion it only fades. Hidden from a reader, who hears
+ * A game's loading screen (`lib/curtain.ts`): its tile's picture grown to fill the screen (on a wide one, as big as it stays
+ * sharp, over a soft wash of itself), with its logo and what's happening. It fades away when the game is ready. With reduced motion it only fades. Hidden from a reader, who hears
  * `GameLoading` instead.
  */
 export function Curtain({ childId }: { childId: string }) {
@@ -78,9 +78,15 @@ function Raised({ up, childId }: { up: Up; childId: string }) {
 
 	return (
 		<div ref={all} className="curtain" data-lifting={up.lifting || undefined} aria-hidden>
-			<div ref={back} className="curtain-back" />
+			<div ref={back} className="curtain-back">
+				<div className="curtain-wash" style={{ backgroundImage: `url("${smallArt(up.id)}")` }} />
+			</div>
 			{/* What was pressed is already drawn, so it stands in while the bigger picture loads. */}
-			<div ref={art} className="curtain-art" style={from?.src ? { backgroundImage: `url("${from.src}")` } : undefined}>
+			<div
+				ref={art}
+				className="curtain-art"
+				style={{ "--art-px": artWidth(up.id), backgroundImage: from?.src && `url("${from.src}")` } as CSSProperties}
+			>
 				<TileArt id={up.id} look={look} sizes="100vmax" />
 			</div>
 			<div ref={words} className="curtain-foot">

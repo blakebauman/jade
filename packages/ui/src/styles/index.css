@@ -913,11 +913,29 @@
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		width: 100vmax;
-		height: 100vmax;
-		margin: -50vmax 0 0 -50vmax;
+		--side: 100vmax;
+		width: var(--side);
+		height: var(--side);
+		margin: calc(var(--side) / -2) 0 0 calc(var(--side) / -2);
 		overflow: hidden;
 		background-size: cover;
+	}
+	.curtain-wash { display: none; }
+	/* Filling a wide screen would stretch the picture until it blurs. It stops at 3/4 of its own pixels (1.5x on a
+	   retina screen), and its edges melt into a soft wash of itself. */
+	@media (min-width: 48rem) {
+		.curtain-art {
+			--side: min(100vmax, var(--art-px) * 0.75px);
+			mask: radial-gradient(closest-side, #000 76%, transparent);
+		}
+		.curtain-wash {
+			display: block;
+			position: absolute;
+			inset: -12rem;
+			background-position: center;
+			background-size: cover;
+			filter: blur(6rem);
+		}
 	}
 	/* The words read on any picture. */
 	.curtain-foot { position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, rgb(12 14 18 / 0.75)); }
