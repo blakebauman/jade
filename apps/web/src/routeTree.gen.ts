@@ -18,6 +18,7 @@ import { Route as AuthedParentAdminRouteImport } from './routes/_authed/parent/a
 import { Route as AuthedParentFriendsRouteImport } from './routes/_authed/parent/friends'
 import { Route as AuthedParentKidsRouteImport } from './routes/_authed/parent/kids'
 import { Route as AuthedParentSettingsRouteImport } from './routes/_authed/parent/settings'
+import { Route as AuthedPlayIndexRouteImport } from './routes/_authed/play/index'
 import { Route as AuthedPlayChildIdRouteImport } from './routes/_authed/play/$childId'
 import { Route as AuthedParentListsListIdRouteImport } from './routes/_authed/parent/lists.$listId'
 import { Route as AuthedParentProgressChildIdRouteImport } from './routes/_authed/parent/progress.$childId'
@@ -89,6 +90,11 @@ const AuthedParentSettingsRoute = AuthedParentSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AuthedParentRoute,
+} as any)
+const AuthedPlayIndexRoute = AuthedPlayIndexRouteImport.update({
+  id: '/play/',
+  path: '/play/',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedPlayChildIdRoute = AuthedPlayChildIdRouteImport.update({
   id: '/play/$childId',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/parent/settings': typeof AuthedParentSettingsRoute
   '/play/$childId': typeof AuthedPlayChildIdRouteWithChildren
   '/parent/': typeof AuthedParentIndexRoute
+  '/play/': typeof AuthedPlayIndexRoute
   '/play/$childId/games': typeof AuthedPlayChildIdGamesRouteRouteWithChildren
   '/parent/lists/$listId': typeof AuthedParentListsListIdRoute
   '/parent/progress/$childId': typeof AuthedParentProgressChildIdRoute
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/parent/kids': typeof AuthedParentKidsRoute
   '/parent/settings': typeof AuthedParentSettingsRoute
   '/parent': typeof AuthedParentIndexRoute
+  '/play': typeof AuthedPlayIndexRoute
   '/parent/lists/$listId': typeof AuthedParentListsListIdRoute
   '/parent/progress/$childId': typeof AuthedParentProgressChildIdRoute
   '/play/$childId/profile': typeof AuthedPlayChildIdProfileRoute
@@ -333,6 +341,7 @@ export interface FileRoutesById {
   '/_authed/parent/settings': typeof AuthedParentSettingsRoute
   '/_authed/play/$childId': typeof AuthedPlayChildIdRouteWithChildren
   '/_authed/parent/': typeof AuthedParentIndexRoute
+  '/_authed/play/': typeof AuthedPlayIndexRoute
   '/_authed/play/$childId/games': typeof AuthedPlayChildIdGamesRouteRouteWithChildren
   '/_authed/parent/lists/$listId': typeof AuthedParentListsListIdRoute
   '/_authed/parent/progress/$childId': typeof AuthedParentProgressChildIdRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/parent/settings'
     | '/play/$childId'
     | '/parent/'
+    | '/play/'
     | '/play/$childId/games'
     | '/parent/lists/$listId'
     | '/parent/progress/$childId'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/parent/kids'
     | '/parent/settings'
     | '/parent'
+    | '/play'
     | '/parent/lists/$listId'
     | '/parent/progress/$childId'
     | '/play/$childId/profile'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/_authed/parent/settings'
     | '/_authed/play/$childId'
     | '/_authed/parent/'
+    | '/_authed/play/'
     | '/_authed/play/$childId/games'
     | '/_authed/parent/lists/$listId'
     | '/_authed/parent/progress/$childId'
@@ -541,6 +553,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/parent/settings'
       preLoaderRoute: typeof AuthedParentSettingsRouteImport
       parentRoute: typeof AuthedParentRoute
+    }
+    '/_authed/play/': {
+      id: '/_authed/play/'
+      path: '/play'
+      fullPath: '/play/'
+      preLoaderRoute: typeof AuthedPlayIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_authed/play/$childId': {
       id: '/_authed/play/$childId'
@@ -833,12 +852,14 @@ interface AuthedRouteChildren {
   AuthedParentRoute: typeof AuthedParentRouteWithChildren
   AuthedProfilesRoute: typeof AuthedProfilesRoute
   AuthedPlayChildIdRoute: typeof AuthedPlayChildIdRouteWithChildren
+  AuthedPlayIndexRoute: typeof AuthedPlayIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedParentRoute: AuthedParentRouteWithChildren,
   AuthedProfilesRoute: AuthedProfilesRoute,
   AuthedPlayChildIdRoute: AuthedPlayChildIdRouteWithChildren,
+  AuthedPlayIndexRoute: AuthedPlayIndexRoute,
 }
 
 const AuthedRouteWithChildren =
