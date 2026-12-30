@@ -235,19 +235,19 @@ describe("clothes she's never without", () => {
 describe("the character's name", () => {
 	const look = starterLook("namer");
 
-	it("is Roxy until the kid picks one, and isn't part of the look", async () => {
-		expect(characterName(look)).toBe("Roxy");
+	it("is Jade until the kid picks one, and isn't part of the look", async () => {
+		expect(characterName(look)).toBe("Jade");
 		const named = normalizeLook({ ...look, name: "  Max " })!;
 		expect(named.name).toBe("Max");
 		expect(characterName(named)).toBe("Max");
-		expect(characterName(normalizeLook({ ...look, name: "   " })!)).toBe("Roxy");
+		expect(characterName(normalizeLook({ ...look, name: "   " })!)).toBe("Jade");
 		expect(normalizeLook({ ...look, name: "x".repeat(NAME_MAX + 1) })).toBeNull();
 		expect(await fingerprint(named)).toBe(await fingerprint(look));
 	});
 
-	it("goes into lines written about Roxy", () => {
-		expect(withName("Take Roxy to the park", "Kai")).toBe("Take Kai to the park");
-		expect(withName("Take Roxy to the park", "Roxy")).toBe("Take Roxy to the park");
+	it("goes into lines written about Jade", () => {
+		expect(withName("Take Jade to the park", "Kai")).toBe("Take Kai to the park");
+		expect(withName("Jade’s Sky City in Jade’s World", "Kai")).toBe("Kai’s Sky City in Jade’s World");
 	});
 });
 

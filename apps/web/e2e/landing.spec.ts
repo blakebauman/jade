@@ -54,10 +54,10 @@ test("every game has its artwork and logo on the public homepage", async ({ page
 	await expect(bloom.locator(".tile-logo")).toHaveAttribute("src", "/tiles/bloom-logo.webp");
 	await bloom.click();
 	await expect(gallery.getByRole("heading", { name: "Paperbloom" })).toBeVisible();
-	const studio = gallery.getByRole("button", { name: "Roxy’s studio" });
+	const studio = gallery.getByRole("button", { name: "Jade’s studio" });
 	await expect(studio.locator("svg:not(.tile-lettering)")).toBeVisible();
 	await studio.click();
-	await expect(gallery.getByRole("heading", { name: "Roxy’s studio" })).toBeVisible();
+	await expect(gallery.getByRole("heading", { name: "Jade’s studio" })).toBeVisible();
 });
 
 test("a returning parent signs in from the homepage", async ({ page }) => {

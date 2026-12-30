@@ -23,7 +23,7 @@ web
 
 **Primary: the child.** In spelling they're the speller; the UI calls them kids.
 - Built first for one 4th grader, who was 9 in October 2026. The design, content and games grow with that child: pitch them at that age now, not younger, and let them get older as the child does.
-- **Coed:** Jade's World is for boys and girls alike. Copy never assumes the kid's gender: it says "your kid", "they" or the kid's own name. (Roxy is a character, and her pronouns are hers.)
+- **Coed:** Jade's World is for boys and girls alike. Copy never assumes the kid's gender: it says "your kid", "they" or the kid's own name. The dress-up character is called Jade until the kid picks a name.
 - Aged 8–11, in the middle grades.
 - Practices on a family laptop with a physical keyboard, or on an iPad using touch, the on-screen keyboard, or a keyboard case.
 - Usually practices at home after school, or before a class spelling test, a spelling bee or a math quiz.
@@ -56,7 +56,7 @@ Success means the child spells the week's list correctly and without help. Misse
 
 **Code** has the child write real Python to steer Tuck the turtle round a small garden: to the flag, picking seeds, lighting lanterns, drawing with a chalk pen. Each puzzle's goal is read aloud; the child builds the program from a toolbox of maple keys (or types it on a keyboard), presses Run and watches Tuck act it out line by line. A run that goes wrong stops on the line that did it and says why in plain words; there's no failing, only another run. Puzzles ask the child to write, fix a bug, read code and predict where Tuck ends up, draw, and make code shorter with a loop. Six units open in order (Steps, Numbers, Loops, Names, Choices, Recipes), each with levels that adjust on their own, and tricky puzzles come back in a new garden through spaced review. Every program is valid Python.
 
-**Play** is pure play, never built on the kid's lists, facts or practice: Havoc Lab, a physics sandbox; Squishy Studio; Roxy's dress-up studio, home and town; Gobble Town; Jelly Blocks; Phoenix DJ Party, a rooftop rhythm game; and Campfire Woods, a block island the family plays on live, with linked friends. Three daily quests run across the games. Games pay their own tickets; how play meets practice is the parent's choice.
+**Play** is pure play, never built on the kid's lists, facts or practice: Havoc Lab, a physics sandbox; Squishy Studio; a dress-up studio and the Sky City, a dollhouse in the clouds; Gobble Town; Jelly Blocks; Phoenix DJ Party, a rooftop rhythm game; and Campfire Woods, a block island the family plays on live, with linked friends. Three daily quests run across the games. Games pay their own tickets; how play meets practice is the parent's choice.
 
 ## Positioning
 
@@ -99,7 +99,8 @@ Success means the child spells the week's list correctly and without help. Misse
 - **Havoc Lab:** a physics sandbox: build machines, fling a robot and set off chain reactions for a score. It pays tickets at three chaos-point goals a day.
 - **Paperbloom** lets kids color a page, lift its shapes into a 3D picture and keep it in a gallery on this device.
 - **Squishy Studio:** mix, knead and dress a squishy, then feed, wash and play with it. No score and no tickets: it's for making.
-- **Roxy:** a dress-up studio (clothes, pets, holiday collections, saved looks no one else has), her home to decorate, and a 3D town (park, pet shop, school) with five finds hidden in each place.
+- **Dress-up studio:** clothes, pets, holiday collections and saved looks no one else has.
+- **Sky City:** a digital dollhouse of six floating places. Pick anyone up and put them anywhere, hand them things, mix things in machines, open secret rooms and decorate the loft. It all stays where it was left. Three places hide five finds each.
 - **Gobble Town:** steer a hole through a toy town, swallow what fits and grow, against computer players, two minutes a go.
 - **Jelly Blocks:** falling blocks in a jar, made of wobbling jelly, at a slow, medium or fast start.
 - **Campfire Woods:** a first-person block island per family: dig, build and keep the campfire fed through the night, live with family and linked friends (no chat, four emotes).
@@ -125,9 +126,9 @@ Success means the child spells the week's list correctly and without help. Misse
 - "fact" is a times-table or division fact.
 - "review" means words or facts that are due.
 - "kids" is the parent-facing word for child profiles.
-- "place" is somewhere in Roxy's town: the park, pet shop or school.
+- "place" is somewhere in the Sky City: the loft, park, pet shop, school, café or station.
 - "tickets" are what games pay and cost; "stars" are what practice earns.
-- "look" is a saved Roxy outfit (never "avatar", which is the number on a kid's tile).
+- "look" is a saved outfit (never "avatar", which is the number on a kid's tile).
 
 ## Brand Commitments
 

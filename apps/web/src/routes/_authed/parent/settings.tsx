@@ -280,11 +280,11 @@ function RoxyHolidays() {
 		<section className="family-panel family-section space-y-4" aria-labelledby={`${id}-holidays`}>
 			<h2 id={`${id}-holidays`} className="flex items-center gap-3 text-2xl font-semibold">
 				<Gift className="size-5" aria-hidden />
-				Holidays in Roxy
+				Holidays in Jade’s studio
 			</h2>
 			<p className="text-page-muted">
-				In the week before each holiday, Roxy shows its collection and a free gift. Turn off any your family would rather skip; its items
-				are hidden too.
+				In the week before each holiday, the studio shows its collection and a free gift. Turn off any your family would rather skip; its
+				items are hidden too.
 			</p>
 			<div className="flex flex-wrap gap-2">
 				{HOLIDAYS.map((h) => {

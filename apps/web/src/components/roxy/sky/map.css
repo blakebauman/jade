@@ -1,0 +1,198 @@
+/* The city from above: six islands over the clouds, each a picture of the place as it is. */
+.sky-map-page {
+	position: relative;
+	min-height: 100dvh;
+	overflow-x: clip;
+	color: #3d1738;
+}
+.sky-map-page > .sky-air {
+	position: fixed;
+}
+/* The far city, softened so the islands stand out in front of it. */
+.sky-map-page > .sky-air::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(#ffe9dcd9, #ffe3d5a6 45%, #f6d6dfb8);
+}
+.sky-map-in {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
+	max-width: 88rem;
+	margin-inline: auto;
+}
+.sky-map-head {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 0.75rem;
+}
+.sky-map-head > :first-child {
+	justify-self: start;
+}
+.sky-map-head > :last-child {
+	justify-self: end;
+}
+.sky-map-head h1 {
+	height: clamp(4.5rem, 13dvh, 8rem);
+	max-width: 52vw;
+}
+.sky-map-head .town-total {
+	margin: 0.4rem auto 0;
+}
+.sky-map {
+	--isle: min(26rem, calc((100vw - 8rem) / 3), calc((100dvh - 15rem) * 0.44));
+	display: grid;
+	grid-template-columns: repeat(3, max(13rem, var(--isle)));
+	flex: 1;
+	place-content: center;
+	gap: 0.5rem clamp(0.5rem, 3vw, 3.5rem);
+	padding-block: 0.5rem 1rem;
+}
+/* The middle ones ride lower, so the city isn't in rows. */
+.sky-map > li:nth-child(3n + 2) {
+	translate: 0 1.4rem;
+}
+.sky-isle {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	border-radius: 2rem;
+	outline: 4px solid transparent;
+	outline-offset: 2px;
+	touch-action: manipulation;
+}
+.sky-isle-art {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1024 / 881;
+	transition: scale 0.28s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.sky-isle-art > img {
+	width: 100%;
+	height: 100%;
+	filter: drop-shadow(0 1.1rem 0.9rem #a4506a47);
+	animation: sky-bob 6s ease-in-out infinite alternate;
+	animation-delay: calc(var(--n) * -1.7s);
+}
+@keyframes sky-bob {
+	from {
+		translate: 0 -0.25rem;
+	}
+	to {
+		translate: 0 0.35rem;
+	}
+}
+.sky-isle-name {
+	position: relative;
+	display: block;
+	width: 78%;
+	height: 3rem;
+	margin-top: -2.4rem;
+}
+.sky-isle-name > .place-lettering {
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.sky-isle-note {
+	margin: 0.1rem 0 0.4rem;
+	text-align: center;
+	font-size: 0.95rem;
+	font-weight: 600;
+	text-wrap: balance;
+}
+.sky-isle .town-finds {
+	gap: 0.45rem;
+	padding: 0.3rem 0.65rem;
+	font-size: 0.8rem;
+	white-space: nowrap;
+}
+.sky-isle .find-slot {
+	width: 1.15rem;
+}
+.sky-isle:active .sky-isle-art {
+	scale: 0.97;
+}
+.sky-isle:focus-visible {
+	outline-color: var(--color-select);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.sky-isle:hover .sky-isle-art {
+		scale: 1.05;
+	}
+}
+/* Upright: two by three. */
+@media (max-width: 56rem) and (orientation: portrait) {
+	.sky-map {
+		--isle: min(24rem, calc((100vw - 2.5rem) / 2));
+		grid-template-columns: repeat(2, minmax(0, var(--isle)));
+		gap: 1.25rem 0.5rem;
+	}
+	.sky-map > li:nth-child(n) {
+		translate: 0 0;
+	}
+	.sky-map > li:nth-child(even) {
+		translate: 0 1.2rem;
+	}
+	.sky-map {
+		padding-bottom: 2.2rem;
+	}
+}
+@media (max-width: 40rem) and (orientation: portrait) {
+	.sky-isle-name {
+		width: 92%;
+		height: 2.4rem;
+		margin-top: -1.7rem;
+	}
+	.sky-isle-note {
+		font-size: 0.8rem;
+	}
+	.sky-isle .find-slots {
+		display: none;
+	}
+	.sky-map-head .key {
+		font-size: 0;
+		gap: 0;
+		padding: 0;
+		width: 3rem;
+	}
+	.sky-map-head .key svg {
+		width: 1.25rem;
+	}
+}
+/* A phone on its side: all six at once. */
+@media (max-height: 32rem) and (orientation: landscape) {
+	.sky-map-head h1 {
+		height: 3rem;
+	}
+	.sky-map-head .town-total {
+		margin-top: 0.1rem;
+		padding: 0.25rem 0.6rem;
+		font-size: 0.75rem;
+	}
+	.sky-map {
+		grid-template-columns: repeat(3, minmax(0, 11rem));
+		gap: 0.25rem 1rem;
+	}
+	.sky-isle-name {
+		height: 2rem;
+		margin-top: -1.5rem;
+	}
+	.sky-isle-note {
+		display: none;
+	}
+	.sky-isle .find-slots {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.sky-isle-art,
+	.sky-isle-art > img {
+		animation: none;
+		transition: none;
+	}
+}

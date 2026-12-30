@@ -33,7 +33,7 @@ it("with no quests left, suggests the game played longest ago", () => {
 });
 
 it("names Roxy’s games after the kid’s character", () => {
-	expect(gameName("town", "Moon")).toBe("Moon’s town");
+	expect(gameName("town", "Moon")).toBe("Moon’s Sky City");
 	expect(gameName("jelly", "Moon")).toBe("Jelly Blocks");
 });
 

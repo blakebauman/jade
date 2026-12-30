@@ -30,7 +30,8 @@ Missed words come back in spaced review until they stick. Every round ends with 
 - **[Ridgeline](docs/games/ridge.md)** brings downhill bike racing to generated mountain trails. Ride through gates and land spins for points.
 - **Havoc Lab:** a physics sandbox. Build machines, fling a robot and set off chain reactions.
 - **Squishy Studio:** mix, knead, dress and look after a squishy.
-- **Roxy:** a dress-up studio with pets and holiday collections, her home to decorate, and a 3D town (park, pet shop, school) with hidden finds.
+- **Dress-up studio:** clothes, pets and holiday collections.
+- **Sky City:** a dollhouse in the clouds with six places, where anything can be picked up, handed over, worn, eaten or mixed.
 - **Gobble Town:** a hole in a toy town that swallows whatever fits and grows, against computer players.
 - **Jelly Blocks:** falling blocks in a jar, made of wobbling jelly.
 - **Campfire Woods:** a first-person block island per family. Dig, build and keep the campfire going through the night, live with family and linked friends.

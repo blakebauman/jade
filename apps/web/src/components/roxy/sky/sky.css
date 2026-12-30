@@ -1,0 +1,270 @@
+/* The sky behind the room: a painted city over a sea of cloud, seen through the windows and round the platform. */
+.sky-air {
+	position: absolute;
+	inset: 0;
+	background: #f3c3b5 url("/sky/skyline.webp") 50% 62% / cover no-repeat;
+}
+
+/* The drawer: brass-rimmed portholes, like the ones along the platform. */
+.sky-dock {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	/* As wide as what's in it, up to the room there is. */
+	width: fit-content;
+	min-width: min(20rem, 100%);
+	max-width: min(46rem, calc(100vw - 4rem - var(--sky-beside, 0rem) - var(--safe-left) - var(--safe-right)));
+}
+/* The drawer has the bottom to itself, so the count of what's hidden hangs under the title at every size. */
+main:has(.sky-dock) .scene-status {
+	position: fixed;
+	top: calc(max(0.75rem, var(--safe-top)) + 3.6rem);
+	left: calc(max(0.75rem, var(--safe-left)) + 3.75rem);
+}
+@media (min-width: 48rem) and (min-height: 32.01rem) {
+	main:has(.sky-dock) .scene-status {
+		top: calc(max(1.5rem, var(--safe-top)) + 6rem);
+		left: max(1.5rem, var(--safe-left));
+	}
+}
+@media (orientation: landscape) and (max-height: 32rem) {
+	main:has(.sky-dock) .scene-status {
+		left: max(1.5rem, var(--safe-left));
+	}
+}
+/* With "What's here" beside the room, the drawer keeps to what it leaves. */
+@media (min-width: 64rem) {
+	[data-panel="open"] .sky-dock {
+		--sky-beside: 29.5rem;
+	}
+}
+@media (orientation: landscape) and (max-height: 32rem) and (max-width: 63.99rem) {
+	[data-panel="open"] .sky-dock {
+		--sky-beside: 21rem;
+	}
+}
+.sky-strip {
+	display: flex;
+	gap: 0.15rem;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	touch-action: pan-x;
+	scrollbar-width: none;
+	padding: 0.35rem 0.25rem 0.15rem;
+	/* Centred when they fit, scrolling from the first when they don't. */
+	> li {
+		flex: none;
+	}
+	> li:first-child {
+		margin-left: auto;
+	}
+	> li:last-child {
+		margin-right: auto;
+	}
+}
+.sky-strip::-webkit-scrollbar {
+	display: none;
+}
+.sky-chip {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.2rem;
+	width: 5rem;
+	border-radius: 1rem;
+	touch-action: pan-x;
+	cursor: grab;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.sky-port {
+	display: grid;
+	place-items: center;
+	width: 3.5rem;
+	height: 3.5rem;
+	border-radius: 999px;
+	overflow: hidden;
+	background: radial-gradient(circle at 35% 25%, #fffaf2, #ffe5d2 65%, #f7c9c4);
+	box-shadow:
+		0 0 0 3px #dba94f,
+		0 0 0 4px #8d5f1f55,
+		inset 0 3px 6px #8d3f4a40,
+		0 5px 9px -2px #4a1f3a59;
+	transition: transform 0.16s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.sky-port > img {
+	width: 2.9rem;
+	height: 2.9rem;
+	pointer-events: none;
+}
+.sky-port > svg {
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+.sky-chip:active .sky-port {
+	transform: scale(0.93);
+}
+@media (hover: hover) {
+	.sky-chip:hover .sky-port {
+		transform: translateY(-3px) scale(1.05);
+	}
+}
+.sky-chip:focus-visible,
+.sky-tabs button:focus-visible,
+.sky-row button:focus-visible {
+	outline: 3px solid var(--color-select);
+	outline-offset: 1px;
+}
+/* Already in the room: lit from behind. */
+.sky-chip[aria-pressed="true"] .sky-port {
+	box-shadow:
+		0 0 0 3px #3fcfc6,
+		0 0 12px 3px #5fe3dc99,
+		inset 0 3px 6px #8d3f4a30;
+}
+.sky-chip-name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font: 600 0.72rem / 1.2 var(--font-body);
+}
+.sky-tabs {
+	display: flex;
+	justify-content: center;
+	gap: 0.3rem;
+}
+.sky-tabs button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2.75rem;
+	padding: 0 0.9rem;
+	border-radius: 1rem;
+	font: 600 1rem / 1 var(--font-display);
+	touch-action: manipulation;
+}
+.sky-tabs svg {
+	width: 1.2rem;
+	height: 1.2rem;
+}
+.sky-tabs button[aria-expanded="true"] {
+	background: #5a2147;
+	color: #fff;
+	box-shadow: inset 0 1px #ffffff40;
+}
+
+.sky-note {
+	width: fit-content;
+	max-width: min(25rem, 85vw);
+	padding: 0.65rem 1.1rem;
+	border-radius: 1.2rem;
+	background: linear-gradient(160deg, #6a2653f7, #331637f7);
+	box-shadow:
+		inset 0 1px #ffffff44,
+		0 6px 14px #2d133140;
+	color: #fff;
+	font: 600 1.05rem / 1.25 var(--font-display);
+	text-align: center;
+	text-wrap: balance;
+	animation: sky-note 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes sky-note {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.92);
+	}
+}
+
+.sky-row > button {
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0.5rem 0.8rem;
+	border-radius: 0.9rem;
+	text-align: left;
+	background: color-mix(in oklab, var(--color-page-ink) 7%, transparent);
+}
+.sky-acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	padding: 0.5rem 0.25rem 0.25rem;
+}
+.sky-acts button {
+	min-height: 2.75rem;
+	padding: 0.4rem 0.85rem;
+	border-radius: 0.9rem;
+	font: 600 0.95rem / 1.15 var(--font-display);
+	background: #5a2147;
+	color: #fff;
+}
+
+/* Room to spare: the tabs stand beside the drawer, and the drawer is half as tall. */
+@media (min-width: 64rem) {
+	.sky-dock {
+		flex-direction: row;
+		align-items: center;
+		max-width: calc(100vw - max(24rem, var(--sky-beside, 0rem) + 5rem));
+	}
+	.sky-strip {
+		flex: 1;
+		min-width: 0;
+	}
+	.sky-tabs {
+		flex-direction: column;
+		gap: 0;
+		order: -1;
+	}
+	.sky-tabs button {
+		min-height: 1.9rem;
+		padding: 0 0.7rem;
+		font-size: 0.95rem;
+	}
+}
+/* A phone on its side: the drawer gives the room back its height. */
+@media (max-height: 32rem) and (orientation: landscape) {
+	.sky-dock {
+		flex-direction: row-reverse;
+		align-items: center;
+		max-width: min(40rem, calc(100vw - max(9rem, var(--sky-beside, 0rem) + 4rem)));
+	}
+	.sky-strip {
+		flex: 1;
+		min-width: 0;
+		padding-block: 0.3rem;
+	}
+	.sky-chip {
+		width: 3.4rem;
+	}
+	.sky-port {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+	.sky-port > img {
+		width: 2.3rem;
+		height: 2.3rem;
+	}
+	.sky-chip-name {
+		display: none;
+	}
+	.sky-tabs button {
+		padding: 0 0.7rem;
+		font-size: 0;
+		gap: 0;
+	}
+}
+@media (max-width: 30rem) {
+	.sky-tabs button {
+		padding: 0 0.65rem;
+		font-size: 0.92rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.sky-note {
+		animation: none;
+	}
+	.sky-port {
+		transition: none;
+	}
+}
