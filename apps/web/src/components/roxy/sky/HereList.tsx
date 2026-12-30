@@ -1,7 +1,7 @@
 import {
 	type Actor,
-	PLACE_KIT,
 	type PlacedThing,
+	type PlaceKit,
 	type PlaceState,
 	RECIPES,
 	type SkyPlaceId,
@@ -26,7 +26,8 @@ const TOPS: Record<string, string> = {
 	shelf: "the wall shelf",
 	"table-a": "the front table",
 	"table-b": "the booth table",
-	rim: "the pond’s edge",
+	rim: "the fountain’s edge",
+	books: "the bookcase",
 	bench: "the workbench",
 	teacher: "the big desk",
 	"desk-a": "the desk by the door",
@@ -51,19 +52,20 @@ export function clearSpot(s: Surface, things: readonly PlacedThing[]): Vec {
 
 export function HereList({
 	place,
+	kit,
 	state,
 	nameOf,
 	onAct,
 	onDoor,
 }: {
 	place: SkyPlaceId;
+	kit: PlaceKit;
 	state: PlaceState;
 	nameOf: (a: Actor) => string;
 	onAct: (a: Action) => void;
 	onDoor: () => void;
 }) {
 	const [open, setOpen] = useState<string | null>(null);
-	const kit = PLACE_KIT[place];
 	const taken = new Set(state.actors.flatMap((a) => ("seat" in a.at ? [a.at.seat] : [])));
 	const where = (t: PlacedThing) => {
 		if ("held" in t.at) {
@@ -79,7 +81,7 @@ export function HereList({
 		const { x, y, z } = t.at;
 		if (y <= 0.05) return "on the floor";
 		const s = kit.surfaces.find((o) => Math.abs(o.y - y) < 0.1 && x >= o.x0 - 0.2 && x <= o.x1 + 0.2 && z >= o.z0 - 0.2 && z <= o.z1 + 0.2);
-		return s ? `on ${TOPS[s.id] ?? "a table"}` : "";
+		return s ? `on ${s.label ?? TOPS[s.id] ?? "a table"}` : "";
 	};
 	const row = (id: string, name: string, note: string, actions: () => { label: string; act: Action }[]) => (
 		<li key={id} className="sky-row">
@@ -149,7 +151,7 @@ export function HereList({
 							...kit.surfaces
 								.filter((s) => !s.secret)
 								.map((s) => ({
-									label: `On ${TOPS[s.id] ?? s.id}`,
+									label: `On ${s.label ?? TOPS[s.id] ?? "a table"}`,
 									act: { do: "put", uid: t.uid, at: clearSpot(s, state.things) } as Action,
 								})),
 							{ label: "Put away", act: { do: "away", uid: t.uid } },

@@ -1,12 +1,16 @@
 import "./sky.css";
+import { FIND_TICKETS } from "@jade/core";
 import {
 	type Actor,
 	addActor,
 	carryAlong,
 	characterName,
+	FIND_BY_ID,
+	FINDS,
 	giveThing,
 	ITEMS,
 	type Look,
+	loftKit,
 	moveActor,
 	openSecret,
 	PLACE_KIT,
@@ -17,6 +21,7 @@ import {
 	runMachine,
 	SKY_INFO,
 	type SkyPlaceId,
+	settle,
 	THING,
 	TOWNSFOLK,
 	takeFromShelf,
@@ -26,21 +31,24 @@ import {
 	type Who,
 	type World,
 } from "@jade/core/roxy";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Cherry, Sparkles, UsersRound } from "lucide-react";
+import { ArrowLeft, BookOpen, Calculator, Cherry, Paintbrush, PawPrint, Search, Sparkles, UsersRound } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { useOnline } from "#/lib/hooks.ts";
 import { useGamesFree } from "#/lib/play.ts";
 import { newsOf, played } from "#/lib/records.ts";
 import { orReload } from "#/lib/recover.ts";
-import { type Studio, shownLook } from "#/lib/roxy.ts";
+import { pendingFinds, recordFind, roxyQuery, type Studio, shownLook, useHomeDraft, useSendFinds } from "#/lib/roxy.ts";
+import { speaker } from "#/lib/speaker.ts";
 import { useWorld } from "#/lib/world.ts";
 import { Destinations } from "../Destinations.tsx";
 import { GameLoading } from "../GameLoading.tsx";
 import { GameScreen, Hint } from "../GameScreen.tsx";
 import { SoundOrb } from "../SoundOrb.tsx";
 import * as sound from "../sound.ts";
+import { FindMark, TownFinds } from "../TownFinds.tsx";
 import type { Landing } from "./drag.ts";
 import { type Action, HereList } from "./HereList.tsx";
 import { dropActor, dropThing, freeHand, type Happening, openSpot } from "./play.ts";
@@ -76,6 +84,13 @@ let count = 0;
 const newId = (what: string) => `${what.slice(0, 8)}-${Date.now().toString(36)}${(count++ % 1296).toString(36)}`;
 /** Where each kid was last, so what they carry comes along. */
 const lastPlace = new Map<string, SkyPlaceId>();
+/** What the friend who lives in each place says. */
+const FRIEND_LINES: Partial<Record<SkyPlaceId, string>> = {
+	cafe: "Beep boop! Fresh smoothies!",
+	park: "The gardener bot waters a daisy.",
+	school: "The teacher bot flashes a smile.",
+	tram: "All aboard! Beep beep!",
+};
 const GREETINGS: Pose[] = ["wave", "cheer", "twirl"];
 
 export function SkyScreen({ childId, place, data }: { childId: string; place: SkyPlaceId; data: Studio }) {
@@ -85,6 +100,12 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 	const name = characterName(look);
 	const { world, set, now } = useWorld(childId, data.world);
 	const here = world.places[place];
+	const { home } = useHomeDraft(childId, data.home);
+	const kit = useMemo(() => (place === "loft" ? loftKit(home) : PLACE_KIT[place]), [place, home]);
+	// Furniture may have moved since they were last here.
+	useEffect(() => {
+		if (place === "loft") set(settle(now(), place, kit));
+	}, [place, kit, set, now]);
 	const looks = useMemo<ReadonlyMap<string, Look>>(() => new Map(data.looks.map((l) => [l.id, l.look])), [data.looks]);
 	const [noScene, setNoScene] = useState(false);
 	const [tray, setTray] = useState<"things" | "people" | null>("things");
@@ -199,7 +220,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		}
 	}
 	function drop(kind: "thing" | "actor", uid: string, l: Landing) {
-		const { world: next, what } = kind === "thing" ? dropThing(now(), place, uid, l) : dropActor(now(), place, uid, l);
+		const { world: next, what } = kind === "thing" ? dropThing(now(), place, uid, l, kit) : dropActor(now(), place, uid, l, kit);
 		set(next);
 		happen(what);
 	}
@@ -218,9 +239,9 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		const t = setTimeout(() => {
 			setBusy(false);
 			const id = newId("made");
-			const { in: from, out } = PLACE_KIT[place].machine;
+			const { in: from, out } = kit.machine;
 			handle.current?.from(id, { ...from, y: from.y - 0.5 });
-			const next = runMachine(now(), place, id);
+			const next = runMachine(now(), place, id, kit);
 			if (!next) return;
 			set(next);
 			sound.made();
@@ -232,7 +253,34 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 			clearTimeout(t);
 			setBusy(false);
 		};
-	}, [ready, full, place, now, set, say]);
+	}, [ready, full, place, kit, now, set, say]);
+
+	// ── Finds ──
+	const qc = useQueryClient();
+	useSendFinds(childId);
+	const finds = useMemo(() => FINDS.filter((f) => f.place === place), [place]);
+	// Finds this device hasn't got onto the server yet count too, so they survive a reload offline.
+	const [found, setFound] = useState(() => new Set([...data.finds, ...pendingFinds(childId)]));
+	/** Opens the panel when the board or the pets are tapped (a new value each time). */
+	const [reveal, setReveal] = useState<string | null>(null);
+	const hidden = finds.filter((f) => !found.has(f.id));
+	function pickUp(findId: string) {
+		const find = FIND_BY_ID.get(findId);
+		if (!find || found.has(findId)) return;
+		sound.found();
+		setFound((s) => new Set([...s, findId]));
+		const left = hidden.length - 1;
+		// Free games have no tickets to count.
+		const paid = data.wallet.free ? "" : ` That’s ${FIND_TICKETS} tickets.`;
+		say(`You found the ${find.label.toLowerCase()}!${paid} ${left === 0 ? "That’s everything here!" : `${left} more hiding here.`}`, true);
+		handle.current?.find(findId);
+		// Kept on this device and sent now, or when the connection is back (finding twice changes nothing).
+		void recordFind(childId, findId).then((sent) => {
+			if (!sent) return;
+			void qc.invalidateQueries({ queryKey: roxyQuery(childId).queryKey });
+			void qc.invalidateQueries({ queryKey: ["play", childId] });
+		});
+	}
 
 	// ── Taps ──
 	function pose(uid: string, p: Pose, ms = 1700) {
@@ -243,7 +291,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		const n = [...a.uid].reduce((s, c) => s + c.charCodeAt(0), 0);
 		sound.hello(n);
 		if (a.who.kind !== "pet") pose(a.uid, GREETINGS[Math.floor(Math.random() * GREETINGS.length)]!);
-		const at = "x" in a.at ? a.at : PLACE_KIT[place].seats.find((s) => s.id === (a.at as { seat: string }).seat);
+		const at = "x" in a.at ? a.at : kit.seats.find((s) => s.id === (a.at as { seat: string }).seat);
 		if (at) handle.current?.burst("hello", { x: at.x, y: a.who.kind === "pet" ? 0.8 : 2, z: at.z });
 		say(`${nameOf(a)[0]!.toUpperCase()}${nameOf(a).slice(1)} says hello.`);
 	}
@@ -258,7 +306,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		if (busy) return;
 		const n = now().places[place].machine.length;
 		sound.tap();
-		const m = PLACE_KIT[place].machine.in;
+		const m = kit.machine.in;
 		handle.current?.burst("fizz", m);
 		say(n === 1 ? "One more thing and it’ll make something!" : `Drop two things in the ${RECIPES[place].label.toLowerCase()}.`, true);
 	}
@@ -273,9 +321,13 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		} else if (t.on === "spot") {
 			if (t.id === "machine") tapMachine();
 			else if (t.id === "door") toggleDoor();
-			else {
+			else if (t.id.startsWith("find:")) pickUp(t.id.slice(5));
+			else if (t.id === "board" || t.id === "adopt") {
+				sound.tap();
+				setReveal(`${t.id}:${Date.now()}`);
+			} else {
 				sound.beep();
-				say("Beep boop!", true);
+				say(FRIEND_LINES[place] ?? "Beep boop!", true);
 			}
 		} else if (t.on === "floor") walkMe(t.at);
 	}
@@ -305,16 +357,20 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 			e.preventDefault();
 			const me = now().places[place].actors.find((a) => a.who.kind === "me");
 			if (!me) return;
-			const at = "x" in me.at ? me.at : PLACE_KIT[place].start;
+			const at = "x" in me.at ? me.at : kit.start;
 			// Across and up the screen, as the camera sees the floor.
 			const [x, y] = d;
 			walk.current({ x: at.x + (x * 0.81 + y * 0.59) * 0.7, z: at.z + (x * -0.59 + y * 0.81) * 0.7 });
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [now, place]);
+	}, [now, place, kit]);
 
 	// ── The tray ──
+	function openTray(tab: "things" | "people") {
+		sound.tap();
+		setTray(tray === tab ? null : tab);
+	}
 	const guests = useMemo<Guest[]>(
 		() => [
 			{ id: "me", who: { kind: "me" }, name, look },
@@ -339,7 +395,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 	function take(kind: string, held?: Finger) {
 		const id = newId(kind);
 		const w = now();
-		const spot = openSpot(w, place);
+		const spot = openSpot(w, place, kit);
 		const next = takeFromShelf(w, place, kind, id, { ...spot, y: 0 });
 		if (!next) {
 			sound.nope();
@@ -353,14 +409,14 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		const me = next.places[place].actors.find((a) => a.who.kind === "me");
 		const hand = me && freeHand(next, place, me.uid, id);
 		const empty = me && !next.places[place].things.some((t) => "held" in t.at && t.at.held === me.uid && t.at.hand === hand);
-		set(empty ? giveThing(next, place, id, me.uid, hand!) : next);
+		set(empty ? giveThing(next, place, id, me.uid, hand!, kit) : next);
 		say(empty ? `${name} is holding ${label(kind)}.` : `${label(kind)} is on the floor.`);
 	}
 	function invite(g: Guest, held?: Finger) {
 		const there = inRoom(g);
 		if (there) return sendHome(there.uid);
 		const id = newId(g.who.kind);
-		const at = openSpot(now(), place);
+		const at = openSpot(now(), place, kit);
 		const next = addActor(now(), place, g.who, id, at);
 		if (!next) {
 			sound.nope();
@@ -378,10 +434,10 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 	function sendHome(uid: string) {
 		const a = actorOf(now(), uid);
 		if (!a) return;
-		const at = "x" in a.at ? a.at : PLACE_KIT[place].seats.find((s) => s.id === (a.at as { seat: string }).seat);
+		const at = "x" in a.at ? a.at : kit.seats.find((s) => s.id === (a.at as { seat: string }).seat);
 		if (at) handle.current?.beam({ x: at.x, y: 0, z: at.z });
 		sound.beam(false);
-		set(removeActor(now(), place, uid));
+		set(removeActor(now(), place, uid, kit));
 		say(`${nameOf(a)} went home.`);
 	}
 	function putAway(kind: "thing" | "actor", uid: string) {
@@ -409,29 +465,33 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 			return who && greet(who);
 		}
 		if (a.do === "sit") return drop("actor", a.uid, { kind: "seat", seat: a.seat, at: a.at });
-		if (a.do === "stand") return drop("actor", a.uid, { kind: "floor", at: { ...openSpot(now(), place), y: 0 } });
-		if (a.do === "machine") return drop("thing", a.uid, { kind: "machine", at: PLACE_KIT[place].machine.in });
+		if (a.do === "stand") return drop("actor", a.uid, { kind: "floor", at: { ...openSpot(now(), place, kit), y: 0 } });
+		if (a.do === "machine") return drop("thing", a.uid, { kind: "machine", at: kit.machine.in });
 		if (a.do === "put") return drop("thing", a.uid, { kind: "surface", at: a.at });
 		if (!("to" in a)) return;
 		const who = actorOf(now(), a.to);
 		if (!who) return;
-		const seat = "seat" in who.at && PLACE_KIT[place].seats.find((s) => s.id === (who.at as { seat: string }).seat);
+		const seat = "seat" in who.at && kit.seats.find((s) => s.id === (who.at as { seat: string }).seat);
 		const at: Vec = "x" in who.at ? { ...who.at, y: 1.6 } : { x: seat ? seat.x : 5, y: 1.4, z: seat ? seat.z : 5 };
 		drop("thing", a.uid, { kind: "person", uid: a.to, do: a.do, at });
 	}
 
-	const things = PLACE_KIT[place].shelf;
+	const things = kit.shelf;
 	return (
 		<GameScreen
 			panelLabel="What’s here"
 			panelKey="sky"
 			panelOpen={false}
+			reveal={reveal}
 			scene={
 				<div className="sky-air">
 					<NoWebGL onFail={() => setNoScene(true)}>
 						<Suspense fallback={<GameLoading game="town" label="On the way…" />}>
 							<SkyScene
 								place={place}
+								kit={kit}
+								home={home}
+								found={found}
 								state={here}
 								look={look}
 								looks={looks}
@@ -464,9 +524,22 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 			orbs={
 				<>
 					<SoundOrb scene={place} />
+					{place === "loft" && (
+						<Link
+							to="/play/$childId/games/roxy/home"
+							params={{ childId }}
+							className="orb glass"
+							aria-label="Decorate"
+							title="Decorate"
+							onClick={() => sound.tap()}
+						>
+							<Paintbrush aria-hidden />
+						</Link>
+					)}
 					<Destinations childId={childId} here={place} />
 				</>
 			}
+			{...(finds.length > 0 && { status: <TownFinds finds={finds} found={found} /> })}
 			hints={
 				<>
 					<Hint keys={["Drag"]}>move anything</Hint>
@@ -496,18 +569,10 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 						/>
 					)}
 					<div className="sky-tabs">
-						<button
-							type="button"
-							aria-expanded={tray === "things"}
-							onClick={() => (sound.tap(), setTray(tray === "things" ? null : "things"))}
-						>
+						<button type="button" aria-expanded={tray === "things"} onClick={() => openTray("things")}>
 							<Cherry aria-hidden /> Things
 						</button>
-						<button
-							type="button"
-							aria-expanded={tray === "people"}
-							onClick={() => (sound.tap(), setTray(tray === "people" ? null : "people"))}
-						>
+						<button type="button" aria-expanded={tray === "people"} onClick={() => openTray("people")}>
 							<UsersRound aria-hidden /> Friends
 						</button>
 						<button type="button" onClick={tidy}>
@@ -516,7 +581,63 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 					</div>
 				</div>
 			}
-			panel={<HereList place={place} state={here} nameOf={nameOf} onAct={act} onDoor={toggleDoor} />}
+			panel={
+				<div className="space-y-6">
+					{place === "school" && (
+						<section aria-labelledby="sky-board" className="patch space-y-3 p-4">
+							<h2 id="sky-board" className="font-display text-xl font-semibold">
+								The big board
+							</h2>
+							<p className="text-page-muted">Practice earns stars for {name}’s wardrobe and home.</p>
+							<div className="flex flex-wrap gap-2">
+								<Link to="/play/$childId/spelling" params={{ childId }} className="key" onClick={() => speaker.unlock()}>
+									<BookOpen className="size-5" aria-hidden /> Spelling
+								</Link>
+								<Link to="/play/$childId/math" params={{ childId }} className="key" onClick={() => speaker.unlock()}>
+									<Calculator className="size-5" aria-hidden /> Math
+								</Link>
+							</div>
+						</section>
+					)}
+					{place === "petshop" && (
+						<section aria-labelledby="sky-adopt" className="patch space-y-3 p-4">
+							<h2 id="sky-adopt" className="font-display text-xl font-semibold">
+								Adopt a pet
+							</h2>
+							<p className="text-page-muted">Cats, dogs, bunnies, lizards and more. Pick one to walk with {name}.</p>
+							<Link to="/play/$childId/games/roxy" params={{ childId }} search={{ tab: "pets" }} className="key">
+								<PawPrint className="size-5" aria-hidden /> Choose a pet
+							</Link>
+						</section>
+					)}
+					{finds.length > 0 && (
+						<section aria-labelledby="sky-finds" className="space-y-3">
+							<h2 id="sky-finds" className="font-display text-xl font-semibold">
+								Hidden here
+							</h2>
+							<ul className="flex flex-wrap gap-2">
+								{finds.map((f) => (
+									<li key={f.id} className={found.has(f.id) ? "town-prize" : "slot px-3 py-1.5 text-sm text-page-muted"}>
+										{found.has(f.id) ? (
+											<>
+												<FindMark find={f} /> {f.label}
+											</>
+										) : (
+											"Still hidden"
+										)}
+									</li>
+								))}
+							</ul>
+							{hidden.length > 0 && (
+								<button type="button" className="key" onClick={() => pickUp(hidden[0]!.id)}>
+									<Search className="size-5" aria-hidden /> Help me look
+								</button>
+							)}
+						</section>
+					)}
+					<HereList place={place} kit={kit} state={here} nameOf={nameOf} onAct={act} onDoor={toggleDoor} />
+				</div>
+			}
 		/>
 	);
 }

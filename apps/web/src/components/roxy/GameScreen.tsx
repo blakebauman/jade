@@ -93,6 +93,7 @@ export function GameScreen({
 	return (
 		<main
 			data-walk={walking ? (sheet ? "panel" : "scene") : undefined}
+			data-panel={sheet ? "open" : undefined}
 			className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink"
 		>
 			<div className="contents" inert={!!menu}>

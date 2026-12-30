@@ -79,10 +79,30 @@ export function plate(x0: number, z0: number, x1: number, z1: number, r: number,
 	return g;
 }
 
-export function shell(p: Palette, back: readonly Arch[], left: readonly Arch[]): Piece[] {
+/** The left wall is drawn along its own length, then turned: along it is z. */
+const SIDE_ON: Put = { r: [0, -Math.PI / 2, 0] };
+
+function walls(p: Palette, back: readonly Arch[], left: readonly Arch[], papered: boolean): Piece[] {
+	const { matte, satin } = FINISH;
+	return [
+		// ── Walls ──
+		part(wall(10, back), p.wall, { p: [0, 0, -THICK] }, matte),
+		part(wall(8, [...left, DOOR]), p.side, SIDE_ON, matte),
+		part(box(10.35, 0.2, 0.46, 0.45), p.trim, { p: [4.86, WALL_H + 0.02, -0.16] }, satin),
+		part(box(0.46, 0.2, 8.4, 0.45), p.trim, { p: [-0.16, WALL_H + 0.02, 3.84] }, satin),
+		part(box(10, 0.2, 0.1, 0.35), p.trim, { p: [5, 0.1, 0.05] }, satin),
+		part(box(0.1, 0.2, DOOR.at - DOOR.w / 2, 0.35), p.trim, { p: [0.05, 0.1, (DOOR.at - DOOR.w / 2) / 2] }, satin),
+		part(box(0.1, 0.2, 8 - DOOR.at - DOOR.w / 2, 0.35), p.trim, { p: [0.05, 0.1, (8 + DOOR.at + DOOR.w / 2) / 2] }, satin),
+		// Panelling to waist height, in the place's second colour (a papered room keeps its walls clear).
+		...(papered ? [] : panels(p)),
+		// A picture rail, so tall walls have a second line.
+		part(box(10, 0.07, 0.06, 0.4), p.trim, { p: [5, WALL_H - 0.42, 0.03] }, matte),
+		part(box(0.06, 0.07, 8, 0.4), p.trim, { p: [0.03, WALL_H - 0.42, 4] }, matte),
+	];
+}
+
+export function shell(p: Palette, back: readonly Arch[], left: readonly Arch[], look: { papered?: boolean; open?: boolean } = {}): Piece[] {
 	const { matte, satin, vinyl, wet } = FINISH;
-	// The left wall is drawn along its own length, then turned: along it is z.
-	const side: Put = { r: [0, -Math.PI / 2, 0] };
 	const out: Piece[] = [
 		// ── Platform ──
 		part(plate(-0.55, -0.55, 10.35, 8.35, 0.9, 0.2), p.base, { p: [0, -0.03, 0] }, satin),
@@ -90,19 +110,7 @@ export function shell(p: Palette, back: readonly Arch[], left: readonly Arch[]):
 		part(plate(-0.62, -0.62, 10.42, 8.42, 0.95, 0.07, 0.02), "#7df0e4", { p: [0, -0.9, 0] }, wet, "glow"),
 		part(plate(-0.45, -0.45, 10.25, 8.25, 0.9, 0.5, 0.2), p.trim, { p: [0, -0.96, 0] }, satin),
 		part(plate(0.9, 0.9, 8.9, 6.9, 1.6, 0.6, 0.25), p.hull, { p: [0, -1.44, 0] }, vinyl),
-		// ── Walls ──
-		part(wall(10, back), p.wall, { p: [0, 0, -THICK] }, matte),
-		part(wall(8, [...left, DOOR]), p.side, side, matte),
-		part(box(10.35, 0.2, 0.46, 0.45), p.trim, { p: [4.86, WALL_H + 0.02, -0.16] }, satin),
-		part(box(0.46, 0.2, 8.4, 0.45), p.trim, { p: [-0.16, WALL_H + 0.02, 3.84] }, satin),
-		part(box(10, 0.2, 0.1, 0.35), p.trim, { p: [5, 0.1, 0.05] }, satin),
-		part(box(0.1, 0.2, DOOR.at - DOOR.w / 2, 0.35), p.trim, { p: [0.05, 0.1, (DOOR.at - DOOR.w / 2) / 2] }, satin),
-		part(box(0.1, 0.2, 8 - DOOR.at - DOOR.w / 2, 0.35), p.trim, { p: [0.05, 0.1, (8 + DOOR.at + DOOR.w / 2) / 2] }, satin),
-		// Panelling to waist height, in the place's second colour.
-		...panels(p),
-		// A picture rail, so tall walls have a second line.
-		part(box(10, 0.07, 0.06, 0.4), p.trim, { p: [5, WALL_H - 0.42, 0.03] }, satin),
-		part(box(0.06, 0.07, 8, 0.4), p.trim, { p: [0.03, WALL_H - 0.42, 4] }, satin),
+		...(look.open ? [] : walls(p, back, left, !!look.papered)),
 		// ── The alcove ──
 		part(box(1.75, 0.12, 2.3, 0.1), p.base, { p: [-1.12, -0.07, DOOR.at] }, satin),
 		part(box(0.14, 3.2, 2.5, 0.2), p.nook, { p: [-2, 1.55, DOOR.at] }, matte),
@@ -123,7 +131,7 @@ export function shell(p: Palette, back: readonly Arch[], left: readonly Arch[]):
 		out.push(part(frame(a, 0.1), p.trim, { p: [0, 0, 0.02] }, satin));
 		out.push(part(box(a.w + 0.42, 0.1, 0.34, 0.4), p.trim, { p: [a.at, a.y0 - 0.02, 0.06] }, satin));
 	}
-	for (const a of [...left, DOOR]) out.push(part(frame(a, 0.1), p.trim, { p: [0.02, 0, 0], ...side }, vinyl));
+	for (const a of [...left, DOOR]) out.push(part(frame(a, 0.1), p.trim, { p: [0.02, 0, 0], ...SIDE_ON }, vinyl));
 	// Portholes and vents along the platform's two near sides, and what holds it up.
 	for (const x of [1.4, 2.15])
 		out.push(
@@ -146,12 +154,12 @@ function panels(p: Palette): Piece[] {
 	for (let i = 0; i < 8; i++) out.push(part(box(1.12, h, 0.05, 0.3), p.panel, { p: [0.68 + i * 1.235, 0.72, 0.025] }, FINISH.satin));
 	for (const z of [0.68, 1.95, 2.55 + 3.2, 3.8 + 3.2])
 		out.push(part(box(0.05, h, 1.12, 0.3), p.panel, { p: [0.025, 0.72, z] }, FINISH.satin));
-	out.push(part(box(10, 0.08, 0.09, 0.4), p.trim, { p: [5, 1.24, 0.045] }, FINISH.satin));
+	out.push(part(box(10, 0.08, 0.09, 0.4), p.trim, { p: [5, 1.24, 0.045] }, FINISH.matte));
 	for (const [a, b] of [
 		[0, DOOR.at - DOOR.w / 2],
 		[DOOR.at + DOOR.w / 2, 8],
 	] as const)
-		out.push(part(box(0.09, 0.08, b - a, 0.4), p.trim, { p: [0.045, 1.24, (a + b) / 2] }, FINISH.satin));
+		out.push(part(box(0.09, 0.08, b - a, 0.4), p.trim, { p: [0.045, 1.24, (a + b) / 2] }, FINISH.matte));
 	return out;
 }
 type Put = { p?: V3; r?: V3 };
@@ -171,6 +179,19 @@ const thruster = (x: number, z: number, p: Palette) =>
 		],
 		{ p: [x, -2.02, z] },
 	);
+
+/** A wall inside its corners, for wallpaper: the left one, less the secret door, drawn from its front end; or the back. */
+export function papered(left = true) {
+	const s = new Shape();
+	s.moveTo(0, 0.2);
+	const w = left ? 8 : 10;
+	s.lineTo(w, 0.2);
+	s.lineTo(w, WALL_H - 0.08);
+	s.lineTo(0, WALL_H - 0.08);
+	s.closePath();
+	if (left) s.holes.push(arch(new Path(), { ...DOOR, at: 8 - DOOR.at, y0: 0.201 }));
+	return s;
+}
 
 /** The secret door: the same arch, a little bigger than the hole it hides behind. */
 export function doorPieces(p: Palette): Piece[] {

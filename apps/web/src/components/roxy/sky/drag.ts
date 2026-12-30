@@ -1,4 +1,4 @@
-import { type Actor, type PlaceKit, THING, type Vec } from "@jade/core/roxy";
+import { type Actor, openFloor, type PlaceKit, THING, type Vec } from "@jade/core/roxy";
 
 /**
  * Picking up and putting down, as plain geometry: which thing a finger touched, and where what's in the hand would
@@ -113,6 +113,8 @@ export function landing(ray: Ray, kit: PlaceKit, bodies: readonly Body[], held: 
 
 /** Out from under a counter or a table: the nearest open floor to a spot that's inside one. */
 export function clearOf(kit: PlaceKit, spot: Vec, pad = 0.12): Vec {
+	if (kit.blocks?.some((b) => spot.x > b.x0 && spot.x < b.x1 && spot.z > b.z0 && spot.z < b.z1))
+		return { ...openFloor(kit, spot), y: spot.y };
 	for (const s of kit.surfaces) {
 		// Wall shelves are over their floor, not on it.
 		if (s.secret || s.y > 1.5 || s.y <= 0) continue;

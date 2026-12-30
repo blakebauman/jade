@@ -4,11 +4,12 @@ import {
 	giveThing,
 	type Hand,
 	moveActor,
+	openFloor,
 	PLACE_KIT,
+	type PlaceKit,
 	putThing,
 	type SkyPlaceId,
 	seatActor,
-	seatIn,
 	THING,
 	type Vec,
 	type World,
@@ -28,7 +29,13 @@ export function freeHand(w: World, place: SkyPlaceId, uid: string, except?: stri
 }
 
 /** Lets go of a thing where it would land. */
-export function dropThing(w: World, place: SkyPlaceId, uid: string, l: Landing): { world: World; what: Happening } {
+export function dropThing(
+	w: World,
+	place: SkyPlaceId,
+	uid: string,
+	l: Landing,
+	kit: PlaceKit = PLACE_KIT[place],
+): { world: World; what: Happening } {
 	const t = w.places[place].things.find((o) => o.uid === uid);
 	if (!t) return { world: w, what: { did: "nothing" } };
 	const thing = t.kind;
@@ -40,11 +47,14 @@ export function dropThing(w: World, place: SkyPlaceId, uid: string, l: Landing):
 			const what: Happening = { did: r.ate === "last" ? "eaten" : drink ? "sip" : "bite", at: l.at, thing, who: l.uid };
 			// What's left stays in their hand, or at a pet's feet.
 			if (r.ate === "last") return { world: r.world, what };
-			const held = giveThing(r.world, place, uid, l.uid, freeHand(r.world, place, l.uid, uid));
+			const held = giveThing(r.world, place, uid, l.uid, freeHand(r.world, place, l.uid, uid), kit);
 			return { world: held === r.world ? putThing(r.world, place, uid, { x: l.at.x + 0.5, y: 0, z: l.at.z + 0.35 }) : held, what };
 		}
-		if (l.do === "wear") return { world: wearThing(w, place, uid, l.uid), what: { did: "wear", at: l.at, thing, who: l.uid } };
-		return { world: giveThing(w, place, uid, l.uid, freeHand(w, place, l.uid, uid)), what: { did: "give", at: l.at, thing, who: l.uid } };
+		if (l.do === "wear") return { world: wearThing(w, place, uid, l.uid, kit), what: { did: "wear", at: l.at, thing, who: l.uid } };
+		return {
+			world: giveThing(w, place, uid, l.uid, freeHand(w, place, l.uid, uid), kit),
+			what: { did: "give", at: l.at, thing, who: l.uid },
+		};
 	}
 	if (l.kind === "machine") {
 		const next = feedMachine(w, place, uid);
@@ -54,16 +64,25 @@ export function dropThing(w: World, place: SkyPlaceId, uid: string, l: Landing):
 }
 
 /** Lets go of someone where they would land. */
-export function dropActor(w: World, place: SkyPlaceId, uid: string, l: Landing): { world: World; what: Happening } {
+export function dropActor(
+	w: World,
+	place: SkyPlaceId,
+	uid: string,
+	l: Landing,
+	kit: PlaceKit = PLACE_KIT[place],
+): { world: World; what: Happening } {
 	if (!w.places[place].actors.some((a) => a.uid === uid)) return { world: w, what: { did: "nothing" } };
-	if (l.kind === "seat") return { world: seatActor(w, place, uid, l.seat), what: { did: "sit", at: l.at, who: uid } };
+	if (l.kind === "seat") return { world: seatActor(w, place, uid, l.seat, kit), what: { did: "sit", at: l.at, who: uid } };
 	return { world: moveActor(w, place, uid, l.at), what: { did: "stand", at: l.at, who: uid } };
 }
 
 /** Somewhere on the floor near the front that no one's standing on, for someone new. */
-export function openSpot(w: World, place: SkyPlaceId): { x: number; z: number } {
-	const kit = PLACE_KIT[place];
-	const taken = w.places[place].actors.map((a) => ("seat" in a.at ? (seatIn(place, a.at.seat) ?? kit.start) : a.at));
+export function openSpot(w: World, place: SkyPlaceId, kit: PlaceKit = PLACE_KIT[place]): { x: number; z: number } {
+	const taken = w.places[place].actors.map((a) => {
+		const { at } = a;
+		return "seat" in at ? (kit.seats.find((s) => s.id === at.seat) ?? kit.start) : at;
+	});
 	const spots = [5.5, 4.4, 6.6, 3.3, 7.7, 2.2, 8.8, 1.2].flatMap((x) => [7.2, 6.4].map((z) => ({ x, z })));
+	if (kit.blocks) return openFloor(kit, { x: 5.5, z: 7 }, taken);
 	return spots.find((s) => taken.every((t) => Math.hypot(t.x - s.x, t.z - s.z) > 0.95)) ?? kit.start;
 }

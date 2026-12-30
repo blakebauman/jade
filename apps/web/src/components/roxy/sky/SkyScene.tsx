@@ -1,8 +1,9 @@
 import {
 	type Actor,
+	type Home,
 	type Look,
-	PLACE_KIT,
 	type PlacedThing,
+	type PlaceKit,
 	type PlaceState,
 	type Pose,
 	type SkyPlaceId,
@@ -40,6 +41,7 @@ import { softwareGl } from "../world/software.ts";
 import { Thrift } from "../world/stage.tsx";
 import { aim, hold, type View } from "./camera.ts";
 import { type Body, bodyOf, FINGER, type Held, type Landing, landing, MOUSE, PERSON, pick, type Ray, type Target } from "./drag.ts";
+import { Finds } from "./Finds.tsx";
 import { Effects, type Fx } from "./fx.tsx";
 import { modelOf } from "./models.ts";
 import { Built, Toy } from "./paint.tsx";
@@ -61,12 +63,19 @@ export type SkyHandle = {
 	burst: Fx["burst"];
 	beam: Fx["beam"];
 	chew: (uid: string) => void;
+	/** A find was picked up: a shower of stars where it was. */
+	find: (id: string) => void;
 };
 /** What was tapped, other than a drag. */
 export type Tap = { on: "thing" | "actor" | "spot"; id: string } | { on: "floor"; at: Vec };
 
 type Props = {
 	place: SkyPlaceId;
+	/** Where people sit and things stand here. */
+	kit: PlaceKit;
+	home: Home;
+	/** Finds already picked up. */
+	found: ReadonlySet<string>;
 	state: PlaceState;
 	look: Look;
 	/** The kid's saved looks, by id. */
@@ -163,8 +172,7 @@ const liveOf = (s: Stage, uid: string): Live => {
 const facing = Math.atan2(8, 11);
 
 export function SkyScene(props: Props) {
-	const { place, label } = props;
-	const kit = PLACE_KIT[place];
+	const { place, kit, label } = props;
 	const onCreated = useContextLoss();
 	const software = useMemo(softwareGl, []);
 	const stage = useRef<Stage>(null as unknown as Stage);
@@ -213,11 +221,15 @@ export function SkyScene(props: Props) {
 		from: (uid, at) => void stage.current.from.set(uid, at),
 		burst: (...a) => fx.current?.burst(...a),
 		beam: (at) => fx.current?.beam(at),
+		find: (id) => {
+			const at = SKY[latest.current.place].finds?.[id];
+			if (at) fx.current?.burst("made", at);
+		},
 		chew: (uid) => {
 			liveOf(stage.current, uid).act.current.bite = performance.now();
 		},
 	}));
-	const def = SKY[place]!;
+	const def = SKY[place];
 	return (
 		<div ref={box} className="h-full w-full cursor-grab select-none" style={{ touchAction: "none" }} data-testid="sky">
 			<Canvas
@@ -239,7 +251,8 @@ export function SkyScene(props: Props) {
 					{import.meta.env.DEV && <Diagnostics />}
 					<TownLights area={kit.area} rig={GOLDEN} />
 					<Rigging stage={stage} pad={props.pad} />
-					<def.Room machine={props.machine} open={props.state.open} />
+					<def.Room machine={props.machine} open={props.state.open} home={props.home} />
+					{def.finds && <Finds at={def.finds} found={props.found} />}
 					<Door open={props.state.open} palette={def.palette} />
 					<Engines />
 					{props.state.actors.map((a) => (
@@ -255,7 +268,7 @@ export function SkyScene(props: Props) {
 					{props.state.things.map((t) => (
 						<Thing3D key={t.uid} thing={t} stage={stage} />
 					))}
-					<Director stage={stage} state={props.state} place={place} fx={fx} />
+					<Director stage={stage} state={props.state} kit={kit} fx={fx} />
 					<Effects ref={fx} />
 				</Pace>
 			</Canvas>
@@ -420,13 +433,17 @@ function useHands(
 			s.want = hold({ zoom: next.zoom, x: s.want.x + (x - el.clientWidth / 2) * gain, y: s.want.y - (y - el.clientHeight / 2) * gain });
 		};
 		const spotAt = (x: number, y: number) => {
-			const { place } = latest.current;
-			const def = SKY[place]!;
-			const m = PLACE_KIT[place].machine.in;
+			const { place, kit, found } = latest.current;
+			const def = SKY[place];
+			const m = kit.machine.in;
 			const spots = [
+				...Object.entries(def.finds ?? {})
+					.filter(([id]) => !found.has(id))
+					.map(([id, at]) => ({ id: `find:${id}`, at: { ...at, y: at.y + 0.15 }, r: 0.3 })),
 				{ id: "machine", at: { ...m, y: m.y - 0.6 }, r: 0.75 },
 				{ id: "door", at: { x: 0, y: 1.4, z: DOOR.at }, r: 0.95 },
 				...(def.friend ? [{ id: "friend", ...def.friend }] : []),
+				...(def.spots ?? []),
 			];
 			return spots.find((o) => {
 				const p = onScreen(camera.current!, el, o.at.x, o.at.y, o.at.z);
@@ -462,14 +479,8 @@ function useHands(
 			const c = at(e);
 			const spot = spotAt(c.x, c.y);
 			if (spot) return onTap({ on: "spot", id: spot });
-			const { place, state } = latest.current;
-			const l = landing(
-				rayAt(camera.current, el, c.x, c.y),
-				{ ...PLACE_KIT[place], seats: [] },
-				[],
-				{ kind: "actor", uid: "", pet: false },
-				state.open,
-			);
+			const { kit, state } = latest.current;
+			const l = landing(rayAt(camera.current, el, c.x, c.y), { ...kit, seats: [] }, [], { kind: "actor", uid: "", pet: false }, state.open);
 			onTap({ on: "floor", at: l.at });
 		};
 		const wheel = (e: WheelEvent) => {
@@ -494,9 +505,14 @@ function useHands(
 }
 
 /** Where what a finger holds would land now. */
-function where(s: Stage, camera: PerspectiveCamera, el: HTMLElement, p: Pointer, { place, state }: Props): Landing | null {
+function where(
+	s: Stage,
+	camera: PerspectiveCamera,
+	el: HTMLElement,
+	p: Pointer,
+	{ kit, state }: Pick<Props, "kit" | "state">,
+): Landing | null {
 	if (!p.target) return null;
-	const kit = PLACE_KIT[place];
 	const x = p.x + p.dx;
 	const y = p.y + p.dy;
 	if (p.target.kind === "thing") {
@@ -630,18 +646,7 @@ const o3 = new Object3D();
 const DISCS = 80;
 
 /** Moves everyone and everything, once a frame. */
-function Director({
-	stage,
-	state,
-	place,
-	fx,
-}: {
-	stage: RefObject<Stage>;
-	state: PlaceState;
-	place: SkyPlaceId;
-	fx: RefObject<Fx | null>;
-}) {
-	const kit = PLACE_KIT[place];
+function Director({ stage, state, kit, fx }: { stage: RefObject<Stage>; state: PlaceState; kit: PlaceKit; fx: RefObject<Fx | null> }) {
 	const camera = useThree((s) => s.camera) as PerspectiveCamera;
 	const el = useThree((s) => s.gl.domElement);
 	const wake = useWake();
@@ -652,6 +657,7 @@ function Director({
 	const grid = useMemo(
 		() =>
 			makeGrid(kit.area, [
+				...(kit.blocks ?? []),
 				...kit.surfaces.filter((s) => !s.secret && s.y > 0 && s.y < 1.5),
 				...kit.seats.map((s) => ({ cx: s.x, cz: s.z, r: 0.35 })),
 			]),
@@ -699,7 +705,7 @@ function Director({
 			const lift = p.target.kind === "thing" ? (p.touch ? -46 : -10) : (p.touch ? 1.5 : 1.15) * px * 0.8;
 			p.dx += (0 - p.dx) * k;
 			p.dy += (lift - p.dy) * k;
-			s.land = where(s, camera, el, p, { place, state } as Props);
+			s.land = where(s, camera, el, p, { kit, state });
 			const l = liveOf(s, p.target.uid);
 			// In front of where it would land, so nothing hides it.
 			const ray = rayAt(camera, el, p.x + p.dx, p.y + p.dy);

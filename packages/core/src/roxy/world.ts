@@ -94,6 +94,7 @@ const seat = (id: string, label: string, x: number, y: number, z: number, face: 
 	pose,
 });
 const top = (id: string, x0: number, z0: number, x1: number, z1: number, y: number): Surface => ({ id, x0, z0, x1, z1, y });
+const block = (x0: number, z0: number, x1: number, z1: number): Block2 => ({ x0, z0, x1, z1 });
 /** Behind the left wall: the same alcove in every place. */
 const nook: Surface = { id: "nook", x0: -1.7, z0: 3.1, x1: -0.15, z1: 5.1, y: 0, secret: true };
 
@@ -138,20 +139,21 @@ export const PLACE_KIT: Record<SkyPlaceId, PlaceKit> = {
 	park: {
 		area: AREA,
 		start: { x: 5.2, z: 5.6 },
-		surfaces: [top("rim", 6.3, 2, 8.7, 2.5, 0.5), nook],
+		surfaces: [top("rim", 6.85, 3.98, 8.15, 4.3, 0.56), nook],
+		blocks: [block(6.2, 1.7, 8.8, 4.3), block(6.9, 5.4, 9.5, 7.2), block(2, 1.2, 4.2, 2.1), block(3.9, 0.3, 6, 1.1)],
 		seats: [
 			seat("bench-a", "Bench, left", 2.6, 0.5, 1.7, 0),
 			seat("bench-b", "Bench, right", 3.6, 0.5, 1.7, 0),
 			seat("swing-a", "Hover swing", 1.7, 0.6, 5.7, HALF, "ride"),
 			seat("cloud", "Cloud bed", 8.2, 0.55, 6.3, -HALF, "lie"),
 		],
-		machine: { in: { x: 7.5, y: 1.6, z: 3 }, out: { x: 7.5, y: 0, z: 4.6 } },
+		machine: { in: { x: 7.5, y: 1.6, z: 3 }, out: { x: 6.2, y: 0, z: 4.9 } },
 		shelf: ["ball", "kite", "flower", "banana", "cookie", "bone"],
 		starts: [
 			["ball", 4.6, 0, 4.4],
-			["kite", 9, 0, 4.4],
-			["flower", 1, 0, 2.6],
-			["flower", 4.9, 0, 1.2],
+			["kite", 5.7, 0, 6.6],
+			["flower", 3.2, 0, 4.4],
+			["flower", 4.9, 0, 2.9],
 			["cookie", 3.1, 0.5, 1.75],
 		],
 		secret: [
@@ -163,12 +165,13 @@ export const PLACE_KIT: Record<SkyPlaceId, PlaceKit> = {
 		area: AREA,
 		start: { x: 5.2, z: 5.8 },
 		surfaces: [top("counter", 1, 1.2, 4.4, 2.2, 1), top("shelf", 7.6, 0.12, 9.6, 0.62, 1.75), top("bench", 6, 1.2, 9.3, 2.1, 0.9), nook],
+		blocks: [block(4.4, 1, 5.8, 2.4), block(8.1, 2.9, 9.7, 4.4), block(6.7, 4.8, 9.2, 6.5), block(1.4, 5.3, 2.6, 6.5)],
 		seats: [
 			seat("stool-a", "Round stool", 2.2, 0.55, 3.2, Math.PI),
 			seat("pillow", "Giant pet pillow", 7.9, 0.3, 5.6, -HALF, "lie"),
 			seat("groom", "Grooming chair", 2, 0.55, 5.9, HALF),
 		],
-		machine: { in: { x: 5.1, y: 2.2, z: 1.7 }, out: { x: 5.1, y: 0, z: 3 } },
+		machine: { in: { x: 5.1, y: 2.2, z: 1.7 }, out: { x: 5.1, y: 0, z: 3.1 } },
 		shelf: ["bone", "yarn", "gear", "bolt", "ball", "milk"],
 		starts: [
 			["bone", 7.9, 1.75, 0.38],
@@ -190,14 +193,16 @@ export const PLACE_KIT: Record<SkyPlaceId, PlaceKit> = {
 			top("desk-a", 2.1, 4, 3.5, 4.8, 0.78),
 			top("desk-b", 6.1, 4, 7.5, 4.8, 0.78),
 			top("shelf", 7.6, 0.12, 9.6, 0.62, 1.75),
+			top("books", 0.12, 0.5, 0.6, 2.7, 1),
 			nook,
 		],
+		blocks: [block(7.5, 1.7, 9.3, 3.5), block(8.3, 5.7, 9.7, 7.1)],
 		seats: [
 			seat("desk-seat-a", "Desk by the door", 2.8, 0.5, 5.3, Math.PI),
 			seat("desk-seat-b", "Desk by the lab", 6.8, 0.5, 5.3, Math.PI),
-			seat("orbit", "Orbit chair", 9, 0.6, 6.4, -HALF, "ride"),
+			seat("orbit", "Rocket chair", 9, 0.6, 6.4, 0, "ride"),
 		],
-		machine: { in: { x: 8.4, y: 2.2, z: 2.6 }, out: { x: 8.4, y: 0, z: 3.9 } },
+		machine: { in: { x: 8.4, y: 2.2, z: 2.6 }, out: { x: 8.4, y: 0, z: 4.1 } },
 		shelf: ["book", "crayon", "flask", "rocket", "orange"],
 		starts: [
 			["book", 2.8, 0.78, 4.4],
@@ -235,15 +240,16 @@ export const PLACE_KIT: Record<SkyPlaceId, PlaceKit> = {
 	tram: {
 		area: AREA,
 		start: { x: 5.4, z: 6.4 },
-		surfaces: [top("kiosk", 7.3, 1.3, 9.3, 2.2, 1), top("bench-top", 1.1, 6, 1.5, 7, 0.5), nook],
+		surfaces: [top("kiosk", 7.3, 1.3, 9.3, 2.2, 1), top("bench-top", 0.85, 5.9, 1.45, 7.1, 0.5), nook],
+		blocks: [block(1.3, 0.9, 6.5, 2.8), block(8.3, 2.9, 9.7, 4.3), block(7.1, 4.4, 8.1, 6.7)],
 		seats: [
 			seat("tram-a", "Tram, front seat", 2.6, 0.75, 1.9, 0, "sit"),
 			seat("tram-b", "Tram, middle seat", 3.9, 0.75, 1.9, 0, "sit"),
 			seat("tram-c", "Tram, back seat", 5.2, 0.75, 1.9, 0, "sit"),
-			seat("wait-a", "Waiting bench, left", 7.4, 0.5, 5, -HALF),
-			seat("wait-b", "Waiting bench, right", 7.4, 0.5, 6.1, -HALF),
+			seat("wait-a", "Waiting bench, left", 7.6, 0.5, 5, HALF),
+			seat("wait-b", "Waiting bench, right", 7.6, 0.5, 6.1, HALF),
 		],
-		machine: { in: { x: 9, y: 2.2, z: 3.6 }, out: { x: 8.2, y: 0, z: 3.7 } },
+		machine: { in: { x: 9, y: 2.2, z: 3.6 }, out: { x: 9, y: 0, z: 4.9 } },
 		shelf: ["suitcase", "parcel", "cap", "donut", "book"],
 		starts: [
 			["suitcase", 6.2, 0, 4.6],

@@ -1,17 +1,7 @@
 import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
 import { type Ref, useEffect, useMemo, useRef } from "react";
-import {
-	AdditiveBlending,
-	CanvasTexture,
-	Color,
-	DoubleSide,
-	type Group,
-	type Mesh,
-	type MeshBasicMaterial,
-	ShaderMaterial,
-	SRGBColorSpace,
-} from "three";
+import { Color, DoubleSide, type Group, type Mesh, ShaderMaterial } from "three";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { Model } from "../../world/Model.tsx";
 import { useWake } from "../../world/pace.tsx";
@@ -20,6 +10,7 @@ import { Built, materials } from "../paint.tsx";
 import { type Arch, type Palette, plate, shell } from "../room.ts";
 import { ball, bend, box, cyl, dome, group, type Piece, part, ring, turned, type V3 } from "../sculpt.ts";
 import { Floor } from "./Floor.tsx";
+import { Bot, BRASS, CORAL, CREAM, Holo, LILAC, lamp, MINT, plant, secretShelves, wallShelf } from "./kit.tsx";
 import type { MachineState, SkyPlace } from "./types.ts";
 
 /** The Cloud Café: a smoothie machine, a pastry case, a curved booth, and a pantry behind the wall. */
@@ -35,10 +26,6 @@ const palette: Palette = {
 	nook: "#b7a3e6",
 	panel: "#dcefe4",
 };
-const CORAL = "#f0897c";
-const MINT = "#93dbc6";
-const CREAM = "#fff6e8";
-const BRASS = "#dba94f";
 
 const BACK: Arch[] = [
 	{ at: 1.7, w: 1.5, y0: 1.5, y1: 3.65 },
@@ -87,30 +74,6 @@ const table = (x: number, z: number): Piece[] =>
 		{ p: [x, 0, z] },
 	);
 
-const pendant = (x: number, z: number, drop: number, r: number): Piece[] => [
-	part(cyl(0.016, 0.016, drop, 6), BRASS, { p: [x, WALL_TOP - drop / 2, z] }, wet),
-	part(cyl(0.07, 0.1, 0.1, 14), BRASS, { p: [x, WALL_TOP - drop, z] }, wet),
-	part(ball(r, 20), "#fff3d6", { p: [x, WALL_TOP - drop - r * 0.92, z] }, wet, "glass"),
-	part(ball(r * 0.42, 12), "#ffe9a8", { p: [x, WALL_TOP - drop - r * 0.8, z] }, wet, "glow"),
-];
-const WALL_TOP = 4.25;
-/** The brass arms the lamps hang from. */
-const arm = (x: number, reach: number) =>
-	part(
-		bend(
-			[
-				[x, WALL_TOP - 0.1, 0],
-				[x, WALL_TOP + 0.05, reach * 0.4],
-				[x, WALL_TOP, reach],
-			],
-			0.028,
-			12,
-		),
-		BRASS,
-		{},
-		wet,
-	);
-
 function room(): Piece[] {
 	const out = shell(palette, BACK, LEFT);
 	// ── The counter: panels between two coral bands under a pale stone top ──
@@ -154,33 +117,7 @@ function room(): Piece[] {
 		[7.47, 2.18],
 	] as const)
 		out.push(part(cyl(0.035, 0.035, 0.72, 10), CORAL, { p: [x, 1.02, z] }, wet));
-	// ── The fruit shelf: a long pill on the wall ──
-	out.push(
-		part(box(2.1, 0.12, 0.62, 0.45), MINT, { p: [8.7, 1.69, 0.36] }, wet),
-		part(box(2.1, 0.12, 0.62, 0.45), MINT, { p: [8.7, 2.63, 0.36] }, wet),
-		part(box(0.12, 1.06, 0.62, 0.45), MINT, { p: [7.66, 2.16, 0.36] }, wet),
-		part(box(0.12, 1.06, 0.62, 0.45), MINT, { p: [9.74, 2.16, 0.36] }, wet),
-		part(box(2, 0.9, 0.06, 0.2), CREAM, { p: [8.7, 2.16, 0.08] }, satin),
-	);
-	for (const [x, c] of [
-		[8.1, CORAL],
-		[9.25, "#b9a2ec"],
-	] as const)
-		out.push(
-			part(cyl(0.13, 0.09, 0.17, 16), c, { p: [x, 2.78, 0.36] }, satin),
-			...[0, 1.26, 2.5, 3.77, 5.03].map((a) =>
-				part(
-					ball(0.12, 10),
-					"#6cc27a",
-					{
-						p: [x + Math.cos(a) * 0.09, 2.94, 0.36 + Math.sin(a) * 0.09],
-						r: [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6],
-						s: [0.45, 1.3, 0.45],
-					},
-					satin,
-				),
-			),
-		);
+	out.push(...wallShelf(MINT, CREAM), ...plant([8.1, 2.695, 0.36], CORAL), ...plant([9.25, 2.695, 0.36], LILAC));
 	// ── Tables, a mat under each, and lamps ──
 	out.push(
 		part(cyl(1.75, 1.75, 0.02, 44), "#ffd9c7", { p: [3.2, 0.006, 5.4] }, matte),
@@ -189,12 +126,9 @@ function room(): Piece[] {
 		part(cyl(1.78, 1.78, 0.022, 44), "#e2f6ee", { p: [7.4, 0.008, 5.2] }, matte),
 		...table(3.2, 5.4),
 		...table(7.4, 5.7),
-		arm(7.1, 1.1),
-		...pendant(7.1, 1.1, 0.6, 0.24),
-		arm(2.7, 0.9),
-		...pendant(2.7, 0.9, 0.42, 0.2),
-		arm(4.7, 0.9),
-		...pendant(4.7, 0.9, 0.7, 0.22),
+		...lamp(7.1, 1.1, 0.6, 0.24),
+		...lamp(2.7, 0.9, 0.42, 0.2),
+		...lamp(4.7, 0.9, 0.7, 0.22),
 	);
 	// ── A round clock and two framed prints by the door ──
 	out.push(
@@ -211,14 +145,7 @@ function room(): Piece[] {
 		]),
 	);
 	// ── The pantry: shelves of glowing jars ──
-	for (const y of [1.15, 1.85]) {
-		out.push(part(box(0.4, 0.06, 2.1, 0.4), "#d9a869", { p: [-1.74, y, 4.1] }, satin));
-		for (const [i, c] of (["#ff9ec1", "#8ff1ff", "#ffe08a", "#a9e07a", "#c9b8ff"] as const).entries())
-			out.push(
-				part(cyl(0.1, 0.1, 0.18, 14), c, { p: [-1.72, y + 0.13, 3.3 + i * 0.4] }, wet, i % 2 ? "glow" : "solid"),
-				part(cyl(0.105, 0.105, 0.05, 14), BRASS, { p: [-1.72, y + 0.25, 3.3 + i * 0.4] }, wet),
-			);
-	}
+	out.push(...secretShelves("#d9a869", ["#ff9ec1", "#8ff1ff", "#ffe08a", "#a9e07a", "#c9b8ff"]));
 	return out;
 }
 
@@ -287,8 +214,8 @@ function Room({ machine }: { machine: MachineState; open: boolean }) {
 				}
 			/>
 			<Smoothies {...machine} />
-			<Waiter />
-			<Menu />
+			<Bot at={WAITER} />
+			<Holo draw={menu} at={[3.75, 3.35, 1.7]} size={[2.5, 1.25]} turn={[-0.12, 0.12, 0]} />
 		</>
 	);
 }
@@ -493,109 +420,46 @@ function Smoothies({ inside, busy }: MachineState) {
 	);
 }
 
-export const WAITER: V3 = [9.15, 0.5, 2.9];
-const waiterStandIn = () => [part(ball(0.45, 20), CREAM, { p: [0, 0.5, 0] }, wet), part(ball(0.38, 20), CREAM, { p: [0, 1.1, 0] }, wet)];
-/** The café's robot, hovering by the shelf. */
-function Waiter() {
-	const g = useRef<Group>(null);
-	const reduced = useMemo(prefersReducedMotion, []);
-	const wake = useWake();
-	useFrame(({ clock }) => {
-		if (!g.current || reduced) return;
-		const t = clock.elapsedTime;
-		g.current.position.y = WAITER[1] + Math.sin(t * 1.6) * 0.07;
-		g.current.rotation.y = 0.35 + Math.sin(t * 0.5) * 0.25;
-		wake("ambient");
-	});
-	return (
-		<group ref={g} position={WAITER} userData={{ noCast: true }}>
-			<Model id="sky-robot" height={1.65} at={[0, 0, 0]} rot={-Math.PI / 2} fallback={<Built make={waiterStandIn} cast={false} />} />
-		</group>
-	);
-}
-
-/** The menu: a sheet of light over the counter, drawn in code, with a slow scan down it. */
-function Menu() {
-	const map = useMemo(() => {
-		const c = document.createElement("canvas");
-		c.width = 512;
-		c.height = 256;
-		const x = c.getContext("2d");
-		if (x) {
-			x.strokeStyle = x.fillStyle = "#ffffff";
-			x.lineWidth = 7;
-			x.lineCap = x.lineJoin = "round";
-			x.beginPath();
-			x.roundRect(8, 8, 496, 240, 40);
-			x.globalAlpha = 0.16;
-			x.fill();
-			x.globalAlpha = 0.9;
-			x.stroke();
-			// A tall glass, a cupcake and a star: no words to read.
-			x.beginPath();
-			x.moveTo(70, 90);
-			x.lineTo(86, 200);
-			x.lineTo(138, 200);
-			x.lineTo(154, 90);
-			x.closePath();
-			x.moveTo(112, 88);
-			x.lineTo(134, 40);
-			x.lineTo(156, 36);
-			x.moveTo(76, 130);
-			x.lineTo(148, 130);
-			x.stroke();
-			x.beginPath();
-			x.moveTo(214, 140);
-			x.lineTo(230, 200);
-			x.lineTo(290, 200);
-			x.lineTo(306, 140);
-			x.closePath();
-			x.moveTo(206, 138);
-			x.bezierCurveTo(204, 84, 316, 84, 314, 138);
-			x.stroke();
-			x.beginPath();
-			x.arc(260, 78, 12, 0, 7);
-			x.fill();
-			x.beginPath();
-			for (let i = 0; i < 10; i++) {
-				const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-				const r = i % 2 ? 26 : 56;
-				x.lineTo(412 + Math.cos(a) * r, 132 + Math.sin(a) * r);
-			}
-			x.closePath();
-			x.stroke();
-		}
-		const t = new CanvasTexture(c);
-		t.colorSpace = SRGBColorSpace;
-		return t;
-	}, []);
-	const m = useRef<MeshBasicMaterial>(null);
-	const scan = useRef<Mesh>(null);
-	const reduced = useMemo(prefersReducedMotion, []);
-	useFrame(({ clock }) => {
-		if (!m.current || reduced) return;
-		const t = clock.elapsedTime;
-		// Mostly steady, with a stutter every few seconds.
-		const glitch = t % 5.3 < 0.16 ? 0.45 + 0.4 * Math.abs(Math.sin(t * 90)) : 1;
-		m.current.opacity = (0.86 + Math.sin(t * 2) * 0.06) * glitch;
-		if (scan.current) scan.current.position.y = 0.52 - ((t * 0.3) % 1) * 1.04;
-	});
-	return (
-		<group position={[3.75, 3.35, 1.7]} rotation={[-0.12, 0.12, 0]}>
-			<mesh userData={{ noShadow: true }} renderOrder={3}>
-				<planeGeometry args={[2.5, 1.25]} />
-				<meshBasicMaterial ref={m} map={map} color="#35c9c4" transparent depthWrite={false} side={DoubleSide} />
-			</mesh>
-			<mesh ref={scan} position={[0, 0, 0.01]} userData={{ noShadow: true }} renderOrder={4}>
-				<planeGeometry args={[2.36, 0.05]} />
-				<meshBasicMaterial color="#8ffff6" transparent opacity={0.5} depthWrite={false} blending={AdditiveBlending} />
-			</mesh>
-		</group>
-	);
+const WAITER: V3 = [9.15, 0.5, 2.9];
+/** The menu, in pictures: no words to read. */
+function menu(x: CanvasRenderingContext2D) {
+	// A tall glass, a cupcake and a star: no words to read.
+	x.beginPath();
+	x.moveTo(70, 90);
+	x.lineTo(86, 200);
+	x.lineTo(138, 200);
+	x.lineTo(154, 90);
+	x.closePath();
+	x.moveTo(112, 88);
+	x.lineTo(134, 40);
+	x.lineTo(156, 36);
+	x.moveTo(76, 130);
+	x.lineTo(148, 130);
+	x.stroke();
+	x.beginPath();
+	x.moveTo(214, 140);
+	x.lineTo(230, 200);
+	x.lineTo(290, 200);
+	x.lineTo(306, 140);
+	x.closePath();
+	x.moveTo(206, 138);
+	x.bezierCurveTo(204, 84, 316, 84, 314, 138);
+	x.stroke();
+	x.beginPath();
+	x.arc(260, 78, 12, 0, 7);
+	x.fill();
+	x.beginPath();
+	for (let i = 0; i < 10; i++) {
+		const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+		const r = i % 2 ? 26 : 56;
+		x.lineTo(412 + Math.cos(a) * r, 132 + Math.sin(a) * r);
+	}
+	x.closePath();
+	x.stroke();
 }
 
 export const cafe: SkyPlace = {
 	palette,
 	Room,
-	friend: { at: { x: WAITER[0], y: 1.3, z: WAITER[2] }, r: 0.75, line: "The robot waiter gives a happy beep." },
+	friend: { at: { x: WAITER[0], y: 1.3, z: WAITER[2] }, r: 0.75 },
 };
