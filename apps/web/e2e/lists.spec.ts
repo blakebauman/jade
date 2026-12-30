@@ -27,7 +27,7 @@ test("leaving a list with unsaved changes asks first, and the changes survive a 
 	await addWord(page, "friend");
 	await expect(page.getByText("Unsaved changes")).toBeVisible();
 
-	await page.getByRole("link", { name: "Kids", exact: true }).click();
+	await page.getByRole("link", { name: "Players", exact: true }).click();
 	const ask = page.getByRole("alertdialog", { name: "Leave without saving?" });
 	await expect(ask).toBeVisible();
 	await page.getByRole("button", { name: "Keep editing" }).click();

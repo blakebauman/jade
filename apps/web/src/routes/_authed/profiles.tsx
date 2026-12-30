@@ -33,7 +33,7 @@ function Profiles() {
 					<div className="mx-auto max-w-sm space-y-5 text-center">
 						<p className="text-page-muted">Add your first player to start exploring the games.</p>
 						<Link to="/parent/kids" className="key" data-variant="go">
-							Add a child
+							Add a player
 						</Link>
 					</div>
 				) : (

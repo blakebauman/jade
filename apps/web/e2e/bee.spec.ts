@@ -20,9 +20,9 @@ test("parent sets up a list, speller plays a Bee round and sees missed words", a
 	await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
 
 	// Adds a child.
-	await page.getByRole("link", { name: "Kids" }).click();
+	await page.getByRole("link", { name: "Players" }).click();
 	await page.getByLabel("First name").fill("Jade");
-	await page.getByRole("button", { name: "Add child" }).click();
+	await page.getByRole("button", { name: "Add player" }).click();
 	await expect(page.getByRole("heading", { name: "Jade", level: 2 })).toBeVisible();
 
 	// Pastes a list.

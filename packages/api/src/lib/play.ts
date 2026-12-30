@@ -5,11 +5,15 @@ import { and, eq, sql } from "drizzle-orm";
 
 export type PlayRow = PlaySettings & { minutesBought: number; secondsUsed: number };
 
-/** A kid's play settings, with the defaults when none are saved. */
+/** A player's play settings, with the defaults when none are saved. A parent's games are always open and free. */
 export async function playRow(db: Db, childId: string): Promise<PlayRow> {
-	const row = await db.query.childPlay.findFirst({ where: eq(schema.childPlay.childId, childId) });
-	if (!row) return { ...DEFAULT_PLAY, minutesBought: 0, secondsUsed: 0 };
-	const { free, stars, practiceFirst, goal, timeCosts, minutesBought, secondsUsed } = row;
+	const [row, player] = await Promise.all([
+		db.query.childPlay.findFirst({ where: eq(schema.childPlay.childId, childId) }),
+		db.query.children.findFirst({ where: eq(schema.children.id, childId), columns: { role: true } }),
+	]);
+	const { minutesBought, secondsUsed } = row ?? { minutesBought: 0, secondsUsed: 0 };
+	if (player?.role === "parent") return { ...DEFAULT_PLAY, free: true, minutesBought, secondsUsed };
+	const { free, stars, practiceFirst, goal, timeCosts } = row ?? DEFAULT_PLAY;
 	return { free, stars, practiceFirst, goal, timeCosts, minutesBought, secondsUsed };
 }
 

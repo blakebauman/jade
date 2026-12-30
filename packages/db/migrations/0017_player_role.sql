@@ -1,0 +1,1 @@
+ALTER TABLE `children` ADD `role` text DEFAULT 'kid' NOT NULL;

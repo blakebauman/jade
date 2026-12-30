@@ -107,6 +107,10 @@ export const children = sqliteTable(
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
 		name: text("name").notNull(),
+		/** A `parent` plays as themselves (see `PLAYER_ROLES` in @jade/core). It opens nothing in the parent area. */
+		role: text("role", { enum: ["kid", "parent"] })
+			.notNull()
+			.default("kid"),
 		avatar: text("avatar").notNull(),
 		/** What the kid picked from what their level has opened (`FRAMES` and `TITLES` in @jade/core). */
 		frame: text("frame"),

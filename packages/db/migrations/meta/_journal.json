@@ -120,6 +120,13 @@
       "when": 1798592207242,
       "tag": "0016_sky_city",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798606588456,
+      "tag": "0017_player_role",
+      "breakpoints": true
     }
   ]
 }

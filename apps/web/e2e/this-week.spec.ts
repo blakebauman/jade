@@ -60,7 +60,7 @@ test("math levels are nudged from the kid's editor, with an example of each leve
 	await expect(page.getByText("Times tables · level 2 of 5")).toBeVisible();
 	await page.goto(`/parent/progress/${maya}`);
 	await expect(page.getByText("level 2 of 5").first()).toBeVisible();
-	await page.getByRole("link", { name: "Change in Kids" }).click();
+	await page.getByRole("link", { name: "Change in Players" }).click();
 	await expect(page.getByRole("button", { name: "Make Times tables easier" })).toBeEnabled();
 });
 
@@ -80,7 +80,7 @@ test("family overview opens the right child’s progress and play settings", asy
 	await expect(switcher).toHaveValue(theo);
 	await switcher.selectOption(maya);
 	await expect(page.getByRole("heading", { name: "Maya’s progress" })).toBeVisible();
-	await expect(page.getByRole("link", { name: "Change in Kids" })).toHaveAttribute("href", new RegExp(`edit=${maya}`));
+	await expect(page.getByRole("link", { name: "Change in Players" })).toHaveAttribute("href", new RegExp(`edit=${maya}`));
 	await nav.getByRole("link", { name: "Home" }).click();
 	await page.getByRole("link", { name: "Theo’s play settings" }).click();
 	await expect(page.getByRole("button", { name: "Edit Theo" })).toHaveAttribute("aria-expanded", "true");

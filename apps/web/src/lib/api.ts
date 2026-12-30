@@ -1,4 +1,4 @@
-import type { ChildSettings, Mode, WordInfo } from "@jade/core";
+import type { ChildSettings, Mode, PlayerRole, WordInfo } from "@jade/core";
 
 export class ApiError extends Error {
 	constructor(
@@ -41,6 +41,8 @@ export function failure(err: unknown, what: string) {
 export type Child = {
 	id: string;
 	name: string;
+	/** Missing from players cached before parents could play: they're all kids. */
+	role?: PlayerRole;
 	avatar: string;
 	/** Missing from kids cached before there were levels. */
 	frame?: string | null;
@@ -48,6 +50,8 @@ export type Child = {
 	grade: number | null;
 	settings: ChildSettings;
 };
+/** Whether a player is a parent playing as themselves. */
+export const isParent = (p: Pick<Child, "role">) => p.role === "parent";
 export type ListSummary = {
 	id: string;
 	name: string;

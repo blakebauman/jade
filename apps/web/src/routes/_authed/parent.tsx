@@ -173,7 +173,7 @@ const NAV = [
 	{ to: "/parent", label: "Lists", icon: BookOpen, match: (path: string) => path.startsWith("/parent/lists") },
 	{
 		to: "/parent/kids",
-		label: "Kids",
+		label: "Players",
 		icon: ContactRound,
 		match: (path: string) => path.startsWith("/parent/kids") || path.startsWith("/parent/progress"),
 	},
