@@ -1,0 +1,181 @@
+.pf-tour {
+	border: 0;
+	padding: 0;
+	margin: 0;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+}
+.pf-venue {
+	--lamp: var(--mint);
+	--scene: url("./foundry.webp");
+	position: relative;
+	isolation: isolate;
+	border-radius: 11px;
+	background:
+		linear-gradient(#0709160f, #0809144a 28%, #090a14ed 60%),
+		var(--scene) center 35% / cover;
+	box-shadow:
+		inset 0 0 0 1px #77798e,
+		0 2px #070713;
+	padding-top: clamp(26px, 4.5cqh, 55px);
+}
+.pf-venue[data-zone="1"] {
+	--lamp: #d4ff5d;
+	--scene: url("./warehouse.webp");
+}
+.pf-venue[data-zone="2"] {
+	--lamp: var(--pink);
+	--scene: url("./glacier.webp");
+}
+.pf-venue[data-active="true"] {
+	box-shadow:
+		inset 0 0 0 2px var(--lamp),
+		0 0 12px color-mix(in srgb, var(--lamp) 28%, transparent);
+}
+.pf-venue strong {
+	display: block;
+	color: var(--lamp);
+	font-size: clamp(11px, 2.8cqw, 15px);
+	text-shadow:
+		0 1px 3px black,
+		0 0 7px black;
+}
+.pf-venue > div {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	padding: 3px 0 6px;
+}
+.pf-venue > div::before {
+	position: absolute;
+	content: "";
+	left: 25%;
+	right: -25%;
+	height: 3px;
+	top: 24px;
+	background: repeating-linear-gradient(90deg, #72768c 0 5px, #181b2d 5px 8px);
+	box-shadow: 0 0 0 2px #080919;
+}
+.pf-venue:last-child > div::before {
+	right: 25%;
+}
+.pf-venue:has(button:last-child:enabled) > div::after {
+	content: "";
+	position: absolute;
+	left: 25%;
+	right: 25%;
+	top: 24px;
+	height: 3px;
+	z-index: 0;
+	background: var(--lamp);
+	box-shadow: 0 0 8px var(--lamp);
+}
+.pf-venue:has(+ [data-open="true"]) > div::before {
+	background: var(--lamp);
+	box-shadow: 0 0 8px var(--lamp);
+}
+.pf-scroll .pf-tour .pf-venue button:is([aria-pressed="true"], [aria-pressed="false"]) {
+	position: relative;
+	z-index: 1;
+	flex-direction: column;
+	gap: 3px;
+	background: none;
+	color: var(--lamp);
+	border: 0;
+	box-shadow: none;
+	padding: 2px 0;
+	opacity: 1;
+}
+.pf-tour button > span:first-child {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	background: linear-gradient(#404459, #171a2a);
+	border: 2px solid;
+	border-radius: 50%;
+	font-size: 18px;
+	font-weight: 800;
+	box-shadow:
+		0 0 0 3px #080915,
+		inset 0 2px 3px #fff3,
+		0 3px 3px #000;
+}
+.pf-tour button[aria-pressed="true"] > span:first-child {
+	color: #121124;
+	border-color: #fff;
+	background: linear-gradient(#fff9, transparent 60%), var(--lamp);
+	box-shadow:
+		0 0 0 3px #080915,
+		0 0 14px var(--lamp);
+}
+.pf-tour button:disabled > span {
+	color: #b8b9cc;
+}
+.pf-tour button:disabled > span:first-child {
+	background: linear-gradient(#34374c, #151522);
+	border-color: #67677c;
+}
+.pf-tour button:disabled .pf-stars {
+	opacity: 0.58;
+}
+.pf-tour .pf-prize {
+	position: absolute;
+	width: 19px;
+	height: 19px;
+	padding: 2px;
+	top: -1px;
+	left: calc(50% + 6px);
+	color: var(--pink);
+	background: #210e24;
+	border-radius: 5px;
+	box-shadow: 0 0 4px #0c0812;
+}
+.pf-tour .lucide-disc-3 {
+	color: var(--mint);
+}
+.pf-scroll .pf-goal {
+	font-size: clamp(12px, 3cqw, 14px);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.pf[data-motion="true"] .pf-tour button[data-reveal="true"] > span:first-child {
+		animation: pf-arrive 0.58s ease-out;
+	}
+}
+@keyframes pf-arrive {
+	0% {
+		transform: scale(0.72) rotate(-20deg);
+	}
+	55% {
+		transform: scale(1.14) rotate(5deg);
+	}
+}
+@container (width < 350px) {
+	.pf-tour {
+		gap: 3px;
+	}
+	.pf-scroll .pf-path {
+		padding-inline: 8px;
+	}
+}
+@container (height < 710px) {
+	.pf-scroll .pf-path {
+		gap: 7px;
+	}
+	.pf-venue {
+		padding-top: 17px;
+	}
+	.pf-scroll .pf-home {
+		gap: 11px;
+	}
+}
+@container (height < 600px) {
+	.pf-scroll[data-menu="Career"] {
+		padding-block: max(6px, var(--pf-top)) max(12px, var(--pf-bottom));
+	}
+	.pf-scroll .pf-home .pf-path {
+		padding-block: 10px;
+	}
+}

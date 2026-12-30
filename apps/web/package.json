@@ -25,6 +25,7 @@
 		"@jade/api": "workspace:*",
 		"@jade/bloom": "workspace:*",
 		"@jade/ridge": "workspace:*",
+		"@jade/pulse": "workspace:*",
 		"@jade/core": "workspace:*",
 		"@jade/gloss": "workspace:*",
 		"@jade/lab": "workspace:*",

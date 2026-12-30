@@ -61,7 +61,7 @@ test("every game is on the wall at once, the one played last first", async ({ pa
 	const { ids } = await family(page, ["Ivy"]);
 	await page.goto(`/play/${ids[0]}`);
 	const games = page.getByRole("list", { name: "Games" }).getByRole("button");
-	await expect(games).toHaveCount(10);
+	await expect(games).toHaveCount(11);
 	await expect(page.getByRole("list", { name: "Learn" }).getByRole("button")).toHaveCount(3);
 	// Nothing runs off the side.
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -82,13 +82,13 @@ test("arrow keys move over the wall in both directions and into Learn", async ({
 	};
 	await press("ArrowRight", "Squishy Studio");
 	await press("ArrowRight", "Havoc Lab");
-	await press("ArrowDown", "Campfire Woods");
-	await press("ArrowRight", "Phoenix DJ Party");
-	await press("ArrowRight", "Ridgeline");
-	await press("ArrowRight", "Paperbloom");
-	await press("ArrowUp", "Jelly Blocks");
-	await press("Home", "Squishy Studio");
 	await press("ArrowDown", "Jade’s Sky City");
+	await press("ArrowRight", "Campfire Woods");
+	await press("ArrowDown", "Paperbloom");
+	await press("ArrowRight", "Pulse Foundry");
+	await press("ArrowUp", "Phoenix DJ Party");
+	await press("Home", "Squishy Studio");
+	await press("ArrowDown", "Jade");
 	await press("ArrowDown", "Spelling");
 	await press("ArrowRight", "Math");
 	await press("End", "Code");

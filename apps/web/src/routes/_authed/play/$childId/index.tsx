@@ -108,6 +108,12 @@ function Home() {
 			stat: bestLine("bloom", records),
 			go: () => navigate({ to: GAMES.bloom.to, params }),
 		},
+		pulse: {
+			name: GAMES.pulse.name,
+			line: "Tap the pads to light up the stage or record your own beat!",
+			stat: bestLine("pulse", records),
+			go: () => navigate({ to: GAMES.pulse.to, params }),
+		},
 		ridge: {
 			name: GAMES.ridge.name,
 			line: "Race downhill, jump logs and land a 360!",

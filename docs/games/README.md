@@ -8,6 +8,7 @@ When the timer runs out, the game’s artwork and a single Back to Play link rep
 |---|---|---|
 | Paperbloom | `bloom` | [bloom.md](bloom.md) |
 | Ridgeline | `ridge` | [ridge.md](ridge.md) |
+| Pulse Foundry | `pulse` | [pulse.md](pulse.md) |
 | Havoc Lab | `havoc` | [havoc.md](havoc.md) |
 | Squishy Studio | `squishy` | [squishy.md](squishy.md) |
 | Dress-up studio and Sky City (`roxy` in code) | `roxy`, `roxy/home`, `roxy/town`, `roxy/place/$placeId` | [roxy.md](roxy.md) |

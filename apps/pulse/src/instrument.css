@@ -1,0 +1,287 @@
+/* Dark brushed aluminium machined around a recessed score display. */
+.pf-board .pf-hud {
+	border: 1px solid #9697ac;
+	border-radius: 18px;
+	background:
+		linear-gradient(112deg, #ffffff1c, transparent 28% 76%, #ffffff12),
+		repeating-linear-gradient(178deg, #ffffff08 0 1px, #0001 1px 2px, transparent 2px 4px),
+		linear-gradient(150deg, #424359, #212133 29%, #1b1a2a 72%, #35364a);
+	box-shadow:
+		inset 0 2px 1px #fff4,
+		inset 0 -3px 3px #0006,
+		0 0 0 2px #070710,
+		0 5px #10101a,
+		0 6px #838299,
+		0 10px 13px #040310ac;
+}
+.pf-hud > div:first-child {
+	position: relative;
+	isolation: isolate;
+}
+.pf-hud > div:first-child::before {
+	content: "";
+	position: absolute;
+	inset: -3px -6px;
+	border-radius: 9px;
+	background: linear-gradient(108deg, #ffffff0c 32%, transparent 33%), linear-gradient(#0b0b18, #1a192b);
+	box-shadow:
+		inset 0 2px 3px #000b,
+		0 1px #fff4;
+	z-index: -1;
+}
+.pf-hud strong {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.015em;
+}
+.pf-hud .pf-dial {
+	background:
+		radial-gradient(closest-side, #403b50 0%, #1b182a 63%, #838398 65%, #090913 69% 74%, transparent 76%),
+		repeating-conic-gradient(#0d0d1a 0 2deg, transparent 2deg 18deg), conic-gradient(var(--a) var(--charge), #615e71 0);
+	box-shadow:
+		0 0 0 2px #060612,
+		0 1px 1px 3px #fff5,
+		inset 0 0 3px #0009;
+}
+.pf-board .pf-hud button {
+	min-height: 44px;
+	background: radial-gradient(ellipse at 50% 15%, #636379, #313143 60%, #1e1c2b);
+	box-shadow:
+		inset 0 2px 1px #fff6,
+		0 3px 0 #0a0910,
+		0 1px 0 3px #090813,
+		0 3px 0 3px #fff4;
+}
+.pf-board .pf-progress {
+	border-radius: 4px;
+	overflow: hidden;
+	box-shadow:
+		0 0 0 1px #05050c,
+		0 1px 1px #aaa9ba;
+}
+.pf-progress::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 2px), #0f0e1a calc(12.5% - 2px) 12.5%);
+}
+/* Registration marks follow the audio clock at the edges of each lane. */
+.pf-beat {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: 2px;
+	color: #c5c3f354;
+	background: linear-gradient(90deg, currentColor 7%, transparent 7% 93%, currentColor 93%) 0 0 / 25% 100%;
+	z-index: 0;
+}
+.pf-downbeat {
+	color: #e4deff95;
+	height: 3px;
+}
+.pf-board .pf-lane {
+	background:
+		linear-gradient(
+			180deg,
+			color-mix(in srgb, currentColor 17%, transparent),
+			transparent 19% 63%,
+			color-mix(in srgb, currentColor 19%, transparent)
+		),
+		linear-gradient(90deg, #02020d88, transparent 9% 91%, #02020d88),
+		linear-gradient(111deg, transparent 9%, #fff1 10%, #ffffff04 23%, transparent 23.3% 30%, #ffffff05 30% 33%, transparent 33.3%),
+		radial-gradient(#ffffff12 0.7px, transparent 1px) 50% 0 / 5px 5px;
+	box-shadow:
+		inset 1px 0 #080611,
+		inset 2px 0 #a6a7ca55,
+		inset -1px 0 #090716,
+		inset -2px 0 #ffffff12;
+}
+.pf-board .pf-lane::before {
+	inset: 6px 5px 0;
+	background:
+		linear-gradient(to bottom, transparent 55%, currentColor) left / 1px 100% no-repeat,
+		linear-gradient(to bottom, transparent 55%, currentColor) right / 1px 100% no-repeat;
+	opacity: 0.56;
+}
+.pf-board .pf-rails::after {
+	box-shadow:
+		inset 0 13px 12px -8px #03020bea,
+		inset 0 -9px 12px -9px white;
+}
+.pf-board .pf-lane > svg:first-child {
+	padding: 3px;
+	width: clamp(21px, 4cqh, 34px);
+	margin-bottom: -3px;
+}
+.pf-board .pf-ready > svg:first-child {
+	stroke-width: 3.5;
+}
+.pf-lane .pf-sparks {
+	position: absolute;
+	bottom: 0;
+	visibility: hidden;
+	width: 100%;
+	height: auto;
+	transform-origin: 50% 100%;
+	filter: drop-shadow(0 0 2px currentColor);
+}
+.pf[data-motion="false"] .pf-sparks,
+.pf[data-flash="false"] .pf-sparks {
+	display: none;
+}
+.pf-board .pf-note::before {
+	background:
+		linear-gradient(90deg, var(--tone), #fffc 5%, transparent 10% 90%, #fffc 95%, var(--tone)),
+		linear-gradient(35deg, transparent 42%, #fff6 43% 56%, transparent 57%) 0 0 / 50% 14px repeat-y,
+		linear-gradient(-35deg, transparent 42%, #fff6 43% 56%, transparent 57%) 100% 0 / 50% 14px repeat-y,
+		color-mix(in srgb, var(--tone) 48%, transparent);
+}
+.pf-note[data-held="true"]::before {
+	box-shadow:
+		inset 0 3px white,
+		inset 0 0 12px var(--tone),
+		0 0 8px var(--tone);
+}
+.pf-board .pf-note:not(.pf-demo) i {
+	background: linear-gradient(#fff 0%, #fffd 9%, #fff5 43%, transparent 46%, #fff5 89%, #fff), var(--tone);
+	box-shadow:
+		inset 0 -3px #1006223d,
+		0 3px #09061a,
+		0 4px 2px #05030e,
+		0 0 13px color-mix(in srgb, var(--tone) 64%, transparent);
+}
+.pf-board .pf-note i::before,
+.pf-board .pf-note i::after {
+	width: 14%;
+	height: 43%;
+	opacity: 0.5;
+	background: repeating-linear-gradient(90deg, #251637 0 2px, #fff9 2px 3px, transparent 3px 5px);
+	border-radius: 2px;
+}
+/* Keep the interaction surface fixed while the flexible insert compresses. */
+.pf-board .pf-pads {
+	background:
+		repeating-linear-gradient(178deg, #fff1 0 1px, transparent 1px 3px),
+		linear-gradient(125deg, #727187, #242637 28%, #353546 48%, #5c5a6b 78%, #1a1a27);
+}
+.pf-board .pf-pad {
+	--rim: clamp(3px, 0.65cqh, 6px);
+	border-radius: clamp(10px, 2cqh, 19px);
+	background: linear-gradient(135deg, #fff9, transparent 21% 78%, #fff5), color-mix(in srgb, currentColor 60%, #161427);
+	box-shadow:
+		inset 0 1px 2px #fff,
+		inset 0 -3px 3px #181229aa,
+		0 3px color-mix(in srgb, currentColor 46%, #161329),
+		0 2px 0 4px #090815,
+		0 4px 1px 4px #fff3;
+}
+.pf-face {
+	display: flex;
+	position: absolute;
+	inset: var(--rim);
+	border-radius: calc(clamp(10px, 2cqh, 19px) - var(--rim) + 1px);
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: clamp(2px, 0.6cqh, 6px);
+	pointer-events: none;
+	background:
+		linear-gradient(135deg, #ffffff36, transparent 30% 68%, #ffffff1a),
+		radial-gradient(#08071444 0.65px, transparent 1px) 50% / 3px 3px,
+		radial-gradient(ellipse at 50% 110%, color-mix(in srgb, currentColor 80%, transparent), transparent 67%),
+		color-mix(in srgb, currentColor 23%, #100f20);
+	box-shadow:
+		0 0 0 1px #0d0a1e9c,
+		0 1px 1px 1px #ffffff89,
+		inset 0 2px 3px #ffffff80,
+		inset 0 0 9px currentColor,
+		inset 0 -3px 3px #120c27a8;
+}
+.pf-board .pf-face svg {
+	width: clamp(19px, 4.1cqh, 40px);
+	filter: drop-shadow(0 2px 1px #080511);
+}
+.pf-face::before,
+.pf-face::after {
+	content: "";
+	position: absolute;
+	inset: 22% auto 22% 7%;
+	width: 3px;
+	border-radius: 1px;
+	background: repeating-linear-gradient(#06071870 0 1px, #ffffff45 1px 2px, transparent 2px 5px);
+}
+.pf-face::after {
+	left: auto;
+	right: 7%;
+}
+.pf-board .pf-face b {
+	border-radius: 4px;
+	background: linear-gradient(#292437, #0f0d1b);
+	color: #fff;
+	line-height: 1.25;
+	font-size: clamp(13px, 2.25cqh, 19px);
+}
+.pf-board .pf-on .pf-face {
+	background: radial-gradient(ellipse at 50% 20%, white, transparent 62%), var(--tone);
+	box-shadow:
+		inset 0 2px 7px #170e30a1,
+		0 0 18px currentColor;
+}
+.pf[data-flash="false"] .pf-on .pf-face {
+	background: #302b45;
+	box-shadow: inset 0 0 8px currentColor;
+}
+.pf[data-motion="true"] .pf-board .pf-on .pf-face {
+	transform: translateY(2px) scale(0.97);
+}
+
+.pf[data-motion="false"] .pf-beat {
+	display: none;
+}
+.pf-hud .pf-dial {
+	text-shadow:
+		0 1px 1px #040312,
+		0 0 4px #080710;
+}
+/* A pair of light pipes sits in the stationary bezel of each pad. */
+.pf-board .pf-pad::before,
+.pf-board .pf-pad::after {
+	content: "";
+	position: absolute;
+	top: -13px;
+	width: 31%;
+	height: 4px;
+	pointer-events: none;
+	background: currentColor;
+	opacity: 0.34;
+	border-radius: 2px;
+	box-shadow:
+		0 0 0 1px #050310,
+		0 1px #ffffff78;
+}
+.pf-board .pf-pad::before {
+	left: 10%;
+	transform: skew(35deg);
+}
+.pf-board .pf-pad::after {
+	right: 10%;
+	transform: skew(-35deg);
+}
+.pf-board .pf-cued::before,
+.pf-board .pf-cued::after {
+	opacity: 1;
+	box-shadow: 0 0 5px currentColor;
+}
+.pf[data-flash="true"] .pf-board .pf-on::before,
+.pf[data-flash="true"] .pf-board .pf-on::after {
+	opacity: 1;
+	background: white;
+	box-shadow: 0 0 8px currentColor;
+}
+@container (height < 550px) {
+	.pf-board .pf-face {
+		gap: 1px;
+	}
+	.pf-board .pf-face svg {
+		width: 17px;
+	}
+}

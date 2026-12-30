@@ -8,6 +8,7 @@ import { trophiesEarned } from "./trophies.ts";
  */
 const WORTH: Partial<Record<RecordKey | ServerRecordKey, number>> = {
 	"bloom.saved": 15,
+	"pulse.goes": 10,
 	"ridge.goes": 20,
 	"gobble.goes": 20,
 	"gobble.holes": 2,

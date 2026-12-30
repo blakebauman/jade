@@ -1,0 +1,805 @@
+/* Enclosure, recessed displays and rubber switches share a single light from above. */
+.pf-scroll {
+	--metal:
+		repeating-linear-gradient(179deg, #fff0 0 1px, #fff1 1.5px, #0001 2px, #0000 3px),
+		linear-gradient(134deg, #444653, #252733 36%, #191a25 70%, #343441);
+	--seat: inset 0 3px 7px #000b, 0 1px #fff4, 0 -1px #050610;
+	--orchid: #ceabff;
+	--pink: #ff96d2;
+	--mint: #7affe0;
+}
+.pf-scroll :is(.pf-path, .pf-panel, nav) {
+	position: relative;
+	background: var(--metal);
+	border: 1px solid #787b8d;
+	border-radius: 19px;
+	box-shadow:
+		inset 0 2px 1px #fff4,
+		inset 0 -3px 1px #0006,
+		0 3px #12131b,
+		0 6px #070811,
+		0 19px 36px #03040eb3;
+}
+.pf-scroll :is(.pf-path, .pf-panel)::before,
+.pf-scroll :is(.pf-path, .pf-panel)::after {
+	content: "";
+	position: absolute;
+	top: 6px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: linear-gradient(48deg, #9da0ac 35%, #14141d 38% 58%, #646777 61%);
+	box-shadow:
+		0 0 0 1px #0c0e19,
+		0 1px 1px 1px #fff5;
+}
+.pf-scroll :is(.pf-panel, .pf-path)::before {
+	left: 8px;
+}
+.pf-scroll :is(.pf-panel, .pf-path)::after {
+	right: 8px;
+}
+.pf-scroll button:not(.pf-pad, .pf-cover, .pf-steps button, .pf-drums button, .pf-action, [aria-pressed="true"]) {
+	border-color: #757887 #454958 #393948;
+	border-radius: 10px;
+	background: linear-gradient(#454858, #323341 48%, #292a37);
+	box-shadow:
+		inset 0 1px #fff3,
+		0 3px #161620,
+		0 4px 0 1px #070811,
+		0 6px 2px #fff1;
+}
+.pf-scroll button:is(.pf-action, [aria-pressed="true"]):not(.pf-steps button) {
+	background: linear-gradient(#ffffff60, #ffffff06 48%, #0001), var(--a);
+	border: 1px solid #fffb;
+	border-radius: 10px;
+	box-shadow:
+		inset 0 2px #fff6,
+		inset 0 -2px 2px #0002,
+		0 3px color-mix(in srgb, var(--a) 42%, black),
+		0 4px 0 1px #080915,
+		0 3px 18px color-mix(in srgb, var(--a) 26%, transparent);
+}
+.pf-scroll button:enabled:active:not(.pf-steps button) {
+	box-shadow:
+		inset 0 2px 6px #0005,
+		0 1px 1px #0008;
+}
+.pf-scroll button:focus-visible {
+	outline-offset: 3px;
+}
+.pf-scroll p {
+	font-size: clamp(12px, 3.3cqw, 14px);
+	line-height: 1.4;
+	color: #edeefa;
+}
+.pf-scroll :is(h1, h2) {
+	letter-spacing: normal;
+	text-shadow: 0 2px 3px #0007;
+}
+.pf-scroll .pf-home {
+	width: min(100%, 560px);
+	gap: clamp(14px, 2.3cqh, 22px);
+}
+.pf-scroll .pf-path {
+	width: 100%;
+	padding: clamp(13px, 3.6cqw, 22px);
+	gap: 12px;
+}
+.pf-track,
+.pf-hist,
+.pf-pattern,
+.pf-scroll :is(select, input:not([type="range"])) {
+	border: 1px solid #0a0911;
+	border-radius: 10px;
+	background: repeating-linear-gradient(#ffffff03 0 1px, transparent 1px 3px), linear-gradient(160deg, #162632, #0d101b 48%, #171527);
+	box-shadow: var(--seat);
+}
+.pf-track {
+	padding: 12px 15px;
+}
+.pf-track h2 {
+	line-height: 1.1;
+	font-size: clamp(31px, 7.5cqw, 49px);
+	margin: 8px 0 10px;
+	text-shadow: 0 0 18px #89fde733;
+}
+.pf-readout {
+	display: flex;
+	gap: 14px;
+	justify-content: space-between;
+	align-items: center;
+}
+.pf-readout small {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	white-space: nowrap;
+	font-size: clamp(10px, 2.6cqw, 12px);
+}
+.pf-readout svg {
+	width: 14px;
+	height: 14px;
+}
+.pf-readout:first-child small:last-child {
+	color: var(--orchid);
+}
+.pf-rhythm {
+	flex: 1;
+	height: 21px;
+	display: flex;
+	gap: 1px;
+	align-items: center;
+}
+.pf-rhythm i {
+	flex: 1;
+	height: 55%;
+	border-radius: 1px;
+	background: var(--a);
+	box-shadow: 0 0 5px #7affe038;
+}
+.pf-rhythm [data-hit="."] {
+	height: 12%;
+	opacity: 0.4;
+}
+.pf-rhythm [data-hit="0"] {
+	height: 95%;
+}
+.pf-rhythm :is([data-hit="2"], [data-hit="-"]) {
+	height: 30%;
+}
+.pf-rhythm :is([data-hit="3"], [data-hit="x"], [data-hit="y"]) {
+	height: 76%;
+	background: var(--b);
+}
+.pf-scroll nav {
+	gap: 9px;
+	padding: 10px 10px 14px;
+}
+.pf-scroll nav button {
+	font-size: clamp(11px, 2.8cqw, 14px);
+}
+.pf-scroll nav button:nth-child(2) {
+	--lamp: var(--mint);
+}
+.pf-scroll nav button:nth-child(3) {
+	--lamp: var(--pink);
+}
+.pf-scroll nav button:nth-child(4) {
+	--lamp: #b2bcff;
+}
+.pf-scroll nav svg {
+	color: var(--lamp, var(--orchid));
+	width: 25px;
+	height: 25px;
+	filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 40%, transparent));
+}
+.pf-scroll .pf-panel {
+	gap: 13px;
+}
+.pf-panel header {
+	gap: 14px;
+	margin-bottom: 1px;
+}
+.pf-panel header::after {
+	content: "";
+	margin-left: auto;
+	height: 14px;
+	flex: 0 1 56px;
+	background: repeating-linear-gradient(115deg, #0c0b12 0 3px, #ffffff35 4px, transparent 5px 7px);
+}
+.pf-panel .pf-listen {
+	justify-content: flex-start;
+	min-height: 65px;
+	font-size: clamp(13px, 3.5cqw, 17px);
+}
+.pf-listen > svg {
+	color: var(--mint);
+}
+.pf-listen .pf-stars,
+.pf-listen small {
+	margin-left: auto;
+	color: var(--orchid);
+	gap: 2px;
+}
+.pf-scroll .pf-panel .pf-listen small {
+	font-size: 11px;
+}
+.pf-panel .pf-listen .pf-stars svg {
+	width: clamp(15px, 4.5cqw, 20px);
+}
+.pf-panel .pf-cover {
+	display: grid;
+	place-items: center;
+	min-height: 46px;
+	min-width: 46px;
+	border-radius: 50%;
+}
+.pf-panel .pf-bank {
+	gap: 9px;
+}
+.pf-sounds button::before {
+	content: "";
+	background: #11131c;
+	box-shadow:
+		inset 0 1px 2px #000b,
+		0 1px #fff3;
+	border-radius: 50%;
+	width: 6px;
+	height: 6px;
+}
+.pf-sounds button[data-assigned="true"]::before {
+	background: var(--mint);
+	box-shadow: 0 0 8px var(--mint);
+}
+.pf-scroll .pf-drums button {
+	--tint: color-mix(in srgb, var(--tone) 28%, transparent);
+	color: white;
+	gap: 4px;
+	position: relative;
+	border-radius: 10px;
+	min-height: 54px;
+	background: radial-gradient(ellipse at 50% 115%, var(--tint), transparent 86%), linear-gradient(155deg, #ffffff1f, #fff0 40%), #151520;
+	box-shadow:
+		0 0 0 2px #090a13,
+		0 4px 0 2px #05060b,
+		inset 0 2px 0 #fff6,
+		inset 0 0 16px var(--tint),
+		0 1px 12px var(--tint);
+}
+.pf-drums button:nth-child(-n + 3) {
+	--tone: var(--mint);
+}
+.pf-drums button:nth-child(n + 4) {
+	--tone: var(--orchid);
+}
+.pf-drums button:nth-child(n + 7) {
+	--tone: var(--pink);
+}
+.pf-drums button:nth-child(n + 10) {
+	--tone: #a1b6ff;
+}
+.pf-drums button small {
+	color: var(--tone);
+	font-size: 11px;
+}
+.pf-scroll .pf-drums button:is(:active, [data-sounding="true"]) {
+	background: var(--tone);
+	color: #100e1c;
+	filter: none;
+	box-shadow:
+		inset 0 0 10px #fff9,
+		0 0 14px var(--tint);
+}
+.pf-drums button:is(:active, [data-sounding="true"]) small {
+	color: inherit;
+}
+.pf-tempo {
+	color: var(--a);
+	font-weight: 700;
+	font-size: 14px;
+}
+.pf-scroll .pf-tempo input {
+	min-height: 32px;
+	padding: 0;
+}
+.pf-pattern {
+	padding: 6px;
+	border-radius: 6px;
+	margin: 0;
+}
+.pf-pattern i {
+	height: 8px;
+}
+.pf-panel .pf-controls button:first-child:not([aria-pressed="true"]) svg {
+	color: var(--pink);
+	fill: currentColor;
+}
+.pf-scroll .pf-controls button:first-child[aria-pressed="true"] {
+	--a: var(--pink);
+}
+.pf-scroll .pf-steps button[aria-pressed="true"] {
+	box-shadow:
+		inset 0 2px 4px #fff8,
+		inset 0 -3px #0002;
+}
+.pf-scroll .pf-steps button[data-lit="true"] {
+	outline: 2px solid white;
+	outline-offset: -2px;
+	border: 1px solid #02030a;
+}
+.pf-panel > .pf-stars {
+	color: var(--a);
+	gap: 12px;
+}
+.pf-panel > .pf-stars svg {
+	width: 42px;
+	height: 42px;
+	filter: drop-shadow(0 0 9px #76ffcf44);
+}
+.pf-panel > .pf-stars svg:nth-child(2) {
+	width: 54px;
+	height: 54px;
+}
+.pf-panel > .pf-stars + b {
+	font-size: clamp(18px, 5cqw, 28px);
+}
+.pf-hist {
+	height: 118px;
+	padding: 0 12px 12px;
+}
+.pf-hist i {
+	position: relative;
+	background: linear-gradient(var(--orchid), #8058b4);
+	border-radius: 3px 3px 0 0;
+	transform: none;
+}
+.pf-hist i:nth-child(n + 6) {
+	background: linear-gradient(var(--mint), #218b82);
+}
+.pf-hist i span {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	line-height: 1;
+}
+.pf-hist + .pf-row {
+	font-size: 13px;
+	color: var(--orchid);
+}
+.pf-hist + .pf-row span {
+	color: white;
+}
+@container (width < 380px) {
+	.pf-scroll .pf-bank button {
+		font-size: 12px;
+		padding-inline: 2px;
+		gap: 3px;
+	}
+	.pf-scroll .pf-path,
+	.pf-scroll .pf-panel {
+		padding-inline: 10px;
+	}
+	.pf-scroll .pf-panel header h2 {
+		font-size: 23px;
+	}
+	.pf-scroll .pf-panel header::after {
+		display: none;
+	}
+	.pf-scroll nav {
+		gap: 4px;
+		padding-inline: 5px;
+	}
+}
+@container (height < 750px) {
+	.pf-scroll .pf-home header {
+		padding: 0;
+	}
+	.pf-scroll .pf-path {
+		gap: 9px;
+	}
+	.pf-scroll .pf-panel {
+		gap: 10px;
+		padding-block: 14px;
+	}
+	.pf-scroll .pf-drums button {
+		height: 56px;
+	}
+	.pf-scroll .pf-track {
+		padding-block: 9px;
+	}
+	.pf-scroll nav button {
+		min-height: 59px;
+	}
+}
+
+/* The transport owns the bright keys. Latched settings stay recessed. */
+.pf-scroll .pf-panel :is(.pf-decks, .pf-pages, .pf-controls) button[aria-pressed="true"]:not(.pf-controls button:first-child) {
+	background: #171724;
+	color: var(--mint);
+	border: 2px solid currentColor;
+	box-shadow: var(--seat);
+	font-weight: 700;
+}
+.pf-scroll .pf-panel .pf-pages button[data-playing="true"] {
+	outline: 2px solid white;
+	outline-offset: 1px;
+}
+.pf-scroll .pf-steps {
+	scroll-padding-block: 35px 4px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--orchid) #141421;
+}
+.pf-steps .pf-step-head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: #151620;
+	font-size: 13px;
+	color: #dedbf5;
+	font-weight: 700;
+}
+.pf-step-head span {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 29px;
+}
+.pf-step-head span[data-lit="true"] {
+	background: var(--mint);
+	color: #0c141c;
+}
+.pf-step-head svg {
+	color: var(--mint);
+	width: 14px;
+	height: 14px;
+}
+.pf-scroll .pf-guide {
+	min-height: 2.8em;
+	text-wrap: balance;
+}
+.pf-scroll .pf-panel .pf-steps button:focus-visible {
+	outline: 3px dashed white;
+	outline-offset: -4px;
+}
+@container (width < 400px) {
+	.pf-scroll[data-menu="Custom Pack"] .pf-panel .pf-row button {
+		gap: 4px;
+		padding-inline: 3px;
+		font-size: 13px;
+	}
+	.pf-scroll[data-menu="Custom Pack"] .pf-panel .pf-row .pf-action {
+		flex: 0 0 69px;
+	}
+	.pf-scroll[data-menu="Custom Pack"] .pf-row svg {
+		width: 17px;
+	}
+}
+
+.pf-panel .pf-decks button.pf-mute {
+	flex: 0 0 46px;
+}
+.pf-scroll .pf-panel .pf-decks .pf-mute[aria-pressed="true"] {
+	color: var(--pink);
+}
+.pf-panel .pf-tempo label {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	gap: 8px;
+}
+.pf-scroll .pf-panel .pf-tempo input {
+	min-height: 44px;
+	width: 0;
+	flex: 1;
+	margin: 0;
+}
+.pf-tempo label:last-child {
+	color: var(--orchid);
+}
+.pf-panel .pf-tempo label:last-child input {
+	accent-color: var(--orchid);
+}
+.pf-panel .pf-row .pf-accent[aria-pressed="true"] {
+	background: var(--orchid);
+	box-shadow:
+		inset 0 2px 3px #fffa,
+		0 3px #614d87;
+}
+.pf-scroll .pf-steps button[data-accent="true"] {
+	background: linear-gradient(#f8ebff, var(--orchid) 65%, #b88cf6);
+	color: #211337;
+}
+.pf-steps button[data-accent="true"] svg {
+	stroke-width: 3;
+}
+@container (width < 440px) {
+	.pf-decks button span {
+		display: none;
+	}
+	.pf-panel .pf-decks button:not(.pf-mute) {
+		flex: 0 0 46px;
+		gap: 2px;
+	}
+	.pf-panel .pf-tempo label {
+		flex-direction: column;
+		gap: 0;
+		font-size: 13px;
+	}
+	.pf-scroll .pf-panel .pf-tempo input {
+		width: 100%;
+	}
+	.pf-panel .pf-transport .pf-row:has(.pf-accent) button {
+		padding-inline: 2px;
+		gap: 3px;
+		font-size: 13px;
+	}
+	.pf-panel .pf-row:has(.pf-accent) svg {
+		width: 17px;
+	}
+}
+@container (width < 465px) {
+	.pf-panel .pf-steps {
+		max-height: max(155px, calc(100cqh - 497px));
+	}
+	.pf-panel:has(.pf-sequence) .pf-transport {
+		gap: 8px;
+	}
+}
+
+.pf-quality {
+	display: grid;
+	gap: 7px;
+	padding: 12px;
+	background: linear-gradient(120deg, #161a2c, #100f1e);
+	box-shadow: var(--seat);
+	border-radius: 12px;
+}
+.pf-quality label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-weight: 750;
+	gap: 10px;
+}
+.pf-panel .pf-quality select {
+	width: min(160px, 62%);
+	font-size: 16px;
+	padding-inline: 6px;
+}
+.pf-quality span {
+	font-weight: 700;
+	font-size: 14px;
+	color: var(--a);
+}
+
+.pf-export {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	justify-content: space-between;
+}
+.pf-export p {
+	text-align: left;
+	font-size: 13px;
+	margin: 0;
+}
+.pf-panel .pf-export button {
+	flex: none;
+	padding: 8px 12px;
+	font-size: 14px;
+	min-height: 44px;
+}
+.pf-panel .pf-studio-head::after {
+	display: none;
+}
+.pf-panel .pf-studio-head button:last-child {
+	margin-left: auto;
+	font-size: 14px;
+	padding: 8px 10px;
+	color: var(--a);
+}
+.pf-panel .pf-studio-head h2 {
+	font-size: clamp(19px, 5.8cqw, 32px);
+}
+.pf-library {
+	width: min(94%, 480px);
+	max-height: min(82dvh, 720px);
+	padding: 18px;
+	margin: auto;
+	border: 1px solid #87899d;
+	border-radius: 20px;
+	background: linear-gradient(150deg, #343545, #131421 64%);
+	box-shadow:
+		inset 0 2px 2px #fff4,
+		0 16px 60px #000b;
+	color: inherit;
+	text-align: left;
+	overscroll-behavior: contain;
+}
+.pf-library::backdrop {
+	background: #030411ce;
+}
+.pf-library form,
+.pf-entry {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	margin: 16px 0;
+}
+.pf-library input,
+.pf-entry strong,
+.pf-entry button:first-child {
+	flex: 1;
+	min-width: 0;
+}
+.pf-library .pf-entry button:first-child {
+	justify-content: flex-start;
+	text-align: left;
+	gap: 12px;
+}
+.pf-entry span,
+.pf-entry strong {
+	overflow-wrap: anywhere;
+}
+.pf-entry small {
+	display: block;
+	font-size: 12px;
+	margin-top: 4px;
+}
+.pf-entry button:first-child svg {
+	color: var(--a);
+}
+.pf-library .pf-return {
+	width: 100%;
+	margin-top: 14px;
+	color: var(--a);
+}
+@container (max-width: 360px) {
+	.pf-panel .pf-studio-head {
+		gap: 7px;
+	}
+	.pf-studio-head button:last-child svg {
+		display: none;
+	}
+	.pf-library {
+		padding: 12px;
+	}
+	.pf-library button {
+		font-size: 14px;
+		padding: 8px;
+	}
+}
+
+.pf-entry button:first-child > span {
+	width: 100%;
+	min-width: 0;
+}
+.pf-entry .pf-pattern {
+	margin-top: 8px;
+	padding: 4px;
+	gap: 2px;
+}
+.pf-entry .pf-pattern i {
+	height: 6px;
+}
+.pf-entry .pf-pattern i:nth-child(4n + 1) {
+	margin-left: 2px;
+}
+.pf-entry button[aria-pressed] svg {
+	fill: currentColor;
+}
+.pf-entry button[aria-pressed="false"] {
+	color: var(--a);
+}
+.pf-panel .pf-song-header::after {
+	display: none;
+}
+.pf-panel .pf-song-header button:last-child {
+	margin-left: auto;
+	color: var(--a);
+	font-size: 14px;
+	padding: 8px;
+}
+.pf-panel .pf-song-header h2 {
+	font-size: clamp(19px, 5.6cqw, 28px);
+}
+.pf-arrange {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	margin-top: 18px;
+}
+.pf-add,
+.pf-song-summary,
+.pf-arrange li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.pf-add select,
+.pf-arrange li span {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.pf-song-summary {
+	justify-content: space-between;
+	color: var(--a);
+	font-variant-numeric: tabular-nums;
+}
+.pf-arrange ol {
+	padding: 0;
+	margin: 0;
+	max-height: 35dvh;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.pf-arrange li {
+	padding: 10px 5px 13px;
+	border-bottom: 1px solid #ffffff22;
+	font-size: 14px;
+}
+.pf-arrange li[aria-current] {
+	background: #78ffda18;
+	box-shadow: inset 3px 0 var(--a);
+}
+.pf-arrange li b {
+	color: var(--a);
+	width: 20px;
+	text-align: center;
+}
+.pf-arrange li small {
+	display: block;
+	font-size: 11px;
+	margin-top: 3px;
+}
+.pf-arrange li button {
+	width: 44px;
+	min-height: 44px;
+	padding: 7px;
+}
+.pf-arrange li button:disabled {
+	opacity: 0.4;
+}
+@container (max-width: 360px) {
+	.pf-panel .pf-song-header {
+		gap: 6px;
+	}
+	.pf-song-header button:last-child svg,
+	.pf-arrange .pf-row svg {
+		display: none;
+	}
+	.pf-arrange li {
+		gap: 4px;
+	}
+}
+.pf-song-summary button {
+	font-size: 14px;
+	min-height: 44px;
+	padding: 6px 10px;
+}
+.pf-add select {
+	text-overflow: ellipsis;
+}
+.pf-song-summary span {
+	color: #edeefa;
+}
+.pf-arrange .pf-row button {
+	white-space: nowrap;
+}
+.pf-files .pf-row {
+	margin: 16px 0;
+}
+.pf-files .pf-row button {
+	white-space: nowrap;
+	padding: 8px;
+	font-size: 14px;
+}
+.pf-files .pf-entry button:nth-child(2) {
+	color: var(--a);
+}
+.pf-files .pf-entry strong + button {
+	color: inherit;
+}
+.pf-song-bars {
+	display: flex;
+	gap: 3px;
+	margin-top: 8px;
+}
+.pf-song-bars i {
+	height: 7px;
+	flex: 1;
+	border-radius: 2px;
+	background: var(--a);
+	box-shadow: 0 0 6px #70ffd52b;
+}
+.pf-song-bars i[data-alt="true"] {
+	background: var(--b);
+}
+@container (max-width: 360px) {
+	.pf-files .pf-row svg {
+		display: none;
+	}
+}
