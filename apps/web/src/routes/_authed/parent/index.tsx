@@ -6,7 +6,7 @@ import { Archive, BookOpen, ChartNoAxesColumn, Check, ChevronDown, ChevronRight,
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { Problem } from "#/components/Problem.tsx";
 import { WordRack } from "#/components/WordRack.tsx";
-import { api, type Child, failure, type ListSummary, newestFirst, type Pack, type WordList } from "#/lib/api.ts";
+import { api, type Child, failure, isParent, type ListSummary, newestFirst, type Pack, type WordList } from "#/lib/api.ts";
 import { childrenQuery, listsQuery, packsQuery, progressQuery } from "#/lib/queries.ts";
 import { warmList } from "#/lib/warm.ts";
 
@@ -38,7 +38,7 @@ function when(at: string | number, now = new Date()) {
 	return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-/** The kids a list is for: only the ones it was given to. */
+/** The players a list is for: only the ones it was given to. */
 const kidsFor = (l: ListSummary, kids: Child[]) => kids.filter((k) => l.childIds.includes(k.id));
 
 /** One kid's progress on a list: when they last played it and how much of it they've mastered. */
@@ -59,7 +59,9 @@ function FamilyOverview() {
 	const search = Route.useSearch();
 	const { data: lists } = useSuspenseQuery(listsQuery);
 	const { data: packs } = useSuspenseQuery(packsQuery);
-	const { data: kids } = useSuspenseQuery(childrenQuery);
+	const { data: players } = useSuspenseQuery(childrenQuery);
+	// The page is about the kids; parents who play only show on the lists they were given.
+	const kids = players.filter((p) => !isParent(p));
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 	const ids = { packs: useId(), past: useId() };
@@ -79,7 +81,7 @@ function FamilyOverview() {
 	const justSaved = lists.find((l) => l.id === saved);
 	// Older current lists for the same kids: the ones a new week's list usually replaces.
 	const replaced = justSaved
-		? current.filter((l) => l.id !== justSaved.id && kidsFor(l, kids).some((k) => kidsFor(justSaved, kids).includes(k)))
+		? current.filter((l) => l.id !== justSaved.id && kidsFor(l, players).some((k) => kidsFor(justSaved, players).includes(k)))
 		: [];
 
 	const archive = useMutation({
@@ -108,9 +110,9 @@ function FamilyOverview() {
 	const kidGrades = kids.flatMap((k) => (k.grade === null ? [] : [k.grade]));
 	const savedLine =
 		justSaved &&
-		(kids.length > 0
-			? `${justSaved.name} is saved. ${names(kidsFor(justSaved, kids).map((k) => k.name))} can practice it now, under Spelling.`
-			: `${justSaved.name} is saved. Add a child on the Kids page to practice it.`);
+		(kidsFor(justSaved, players).length > 0
+			? `${justSaved.name} is saved. ${names(kidsFor(justSaved, players).map((k) => k.name))} can practice it now, under Spelling.`
+			: `${justSaved.name} is saved. Add a child on the Players page to practice it.`);
 
 	return (
 		<div className="family-home">
@@ -214,11 +216,9 @@ function FamilyOverview() {
 											<ChevronRight className="size-5 shrink-0 text-page-muted group-hover:text-page-ink" aria-hidden />
 										</Link>
 										<div className="flex flex-wrap items-end justify-between gap-3 border-t border-page-line/50 px-5 py-3">
-											{kids.length > 0 && kidsFor(l, kids).length === 0 ? (
-												<span className="text-sm text-page-muted">Not given to anyone yet: open it to choose who it’s for</span>
-											) : kids.length > 0 ? (
+											{kidsFor(l, players).length > 0 ? (
 												<ul className="min-w-0 space-y-1.5 text-sm" aria-label={`Who ${l.name} is for`}>
-													{kidsFor(l, kids).map((k) => (
+													{kidsFor(l, players).map((k) => (
 														<li key={k.id} className="flex items-center gap-2">
 															<KidTile name={k.name} avatar={k.avatar} frame={k.frame} size={40} />
 															<span>
@@ -227,6 +227,8 @@ function FamilyOverview() {
 														</li>
 													))}
 												</ul>
+											) : kids.length > 0 ? (
+												<span className="text-sm text-page-muted">Not given to anyone yet: open it to choose who it’s for</span>
 											) : (
 												<span className="text-sm text-page-muted">For the first kid you add</span>
 											)}

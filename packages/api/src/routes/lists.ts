@@ -61,9 +61,13 @@ async function listChildrenStatements(db: Db, ownerId: string, listId: string, c
 	] as const;
 }
 
-/** Who a new list is for when nobody was chosen: the only kid in a one-kid family, else nobody until the parent picks. */
+/** Who a new list is for when nobody was chosen: the family's only kid, else nobody until the parent picks. Parents who play don't count. */
 async function defaultKids(db: Db, ownerId: string) {
-	const kids = await db.select({ id: schema.children.id }).from(schema.children).where(eq(schema.children.parentId, ownerId)).limit(2);
+	const kids = await db
+		.select({ id: schema.children.id })
+		.from(schema.children)
+		.where(and(eq(schema.children.parentId, ownerId), eq(schema.children.role, "kid")))
+		.limit(2);
 	return kids.length === 1 ? [kids[0]!.id] : [];
 }
 

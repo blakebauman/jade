@@ -6,7 +6,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useId, useRef, useState } 
 import { Confirm } from "#/components/Confirm.tsx";
 import { Problem } from "#/components/Problem.tsx";
 import { WordRack } from "#/components/WordRack.tsx";
-import { ApiError, api, failure, type ListWord, type WordList } from "#/lib/api.ts";
+import { ApiError, api, failure, isParent, type ListWord, type WordList } from "#/lib/api.ts";
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { preparePhoto, wordsFromFile } from "#/lib/import.ts";
 import { childrenQuery, listQuery } from "#/lib/queries.ts";
@@ -15,7 +15,7 @@ import { warmList } from "#/lib/warm.ts";
 export const Route = createFileRoute("/_authed/parent/lists/$listId")({ component: ListEditor });
 
 type Source = "paste" | "csv" | "ocr" | "pack";
-/** `childIds`: the kids it's for; empty means nobody yet (in a one-kid family, saving gives it to that kid). */
+/** `childIds`: the players it's for; empty means nobody yet (a new list starts with an only kid chosen). */
 type Draft = { name: string; grade: number | null; words: ListWord[]; source: Source; childIds: string[] };
 
 const EMPTY: Draft = { name: "", grade: null, words: [], source: "paste", childIds: [] };
@@ -71,7 +71,11 @@ function ListEditor() {
 	const { listId } = Route.useParams();
 	const isNew = listId === "new";
 	const { data: existing, isPending, isError, refetch } = useQuery({ ...listQuery(listId), enabled: !isNew });
-	const { data: kids = [] } = useQuery(childrenQuery);
+	const { data: players = [] } = useQuery(childrenQuery);
+	const kids = players.filter((p) => !isParent(p));
+	const onlyKid = kids.length === 1 ? kids[0]!.id : null;
+	/** One player, and they're a kid: every list is theirs, with nothing to choose. A parent is only given a list by choice. */
+	const choose = players.length > 1 || (players.length === 1 && !onlyKid);
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 
@@ -87,7 +91,11 @@ function ListEditor() {
 				}
 			: null;
 	const [draft, setDraft] = useState<Draft | null>(null);
-	const { name, grade, words, source, childIds } = draft ?? EMPTY;
+	const { name, grade, words, source } = draft ?? EMPTY;
+	/** Set once the parent taps a player, so an only kid can be taken off a new list too. */
+	const [chose, setChose] = useState(false);
+	const picked = draft?.childIds ?? [];
+	const childIds = isNew && onlyKid && !chose && picked.length === 0 ? [onlyKid] : picked;
 	const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...(d ?? EMPTY), ...patch }));
 
 	// On a touch device the camera is the quickest way in; with a keyboard, pasting is.
@@ -137,8 +145,8 @@ function ListEditor() {
 
 	const save = useMutation({
 		mutationFn: async () => {
-			// With one kid there's no choice to make: the list is theirs. Until the kids have loaded, who it's for is left as it was.
-			const forKids = kids.length === 1 ? [kids[0]!.id] : kids.length > 1 ? childIds : undefined;
+			// Until the players have loaded, who it's for is left as it was.
+			const forKids = choose ? childIds : onlyKid ? [onlyKid] : undefined;
 			const body = { name: name.trim() || "Spelling words", grade, source, words, childIds: forKids };
 			let list: WordList;
 			if (isNew) list = await api<WordList>("/api/lists", { method: "POST", json: body });
@@ -169,9 +177,12 @@ function ListEditor() {
 	});
 
 	/** A list is only for the kids chosen here: kids added later don't get it. */
-	const toggleKid = (id: string) => set({ childIds: childIds.includes(id) ? childIds.filter((x) => x !== id) : [...childIds, id] });
-	/** With more than one kid, the parent says who a list is for before saving it. */
-	const needsKids = kids.length > 1 && !childIds.some((id) => kids.some((k) => k.id === id));
+	const toggleKid = (id: string) => {
+		setChose(true);
+		set({ childIds: childIds.includes(id) ? childIds.filter((x) => x !== id) : [...childIds, id] });
+	};
+	/** When there's a choice, the parent says who a list is for before saving it. */
+	const needsKids = choose && !childIds.some((id) => players.some((k) => k.id === id));
 
 	const remove = useMutation({
 		mutationFn: () => api(`/api/lists/${listId}`, { method: "DELETE" }),
@@ -348,11 +359,11 @@ function ListEditor() {
 					</label>
 				</div>
 
-				{kids.length > 1 && (
+				{choose && (
 					<fieldset className="space-y-2 border-0 p-0">
 						<legend className="text-sm font-medium">Who it’s for</legend>
 						<div className="flex flex-wrap gap-2">
-							{kids.map((k) => {
+							{players.map((k) => {
 								const on = childIds.includes(k.id);
 								return (
 									<button

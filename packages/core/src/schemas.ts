@@ -58,8 +58,13 @@ export const DEFAULT_SETTINGS: ChildSettings = childSettingsSchema.parse({});
 /** A child's "tile": their initial on a maple tile with a chosen point value in the corner. */
 export const AVATARS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] as const;
 
+/** Who a player is. A parent plays as themselves: no grade, no limits on games, and never given a list by default. */
+export const PLAYER_ROLES = ["kid", "parent"] as const;
+export type PlayerRole = (typeof PLAYER_ROLES)[number];
+
 export const childInputSchema = z.object({
 	name: z.string().trim().min(1).max(40),
+	role: z.enum(PLAYER_ROLES).default("kid"),
 	avatar: z.enum(AVATARS).default("1"),
 	grade: z.number().int().min(0).max(8).nullable().default(null),
 	settings: childSettingsSchema.partial().optional(),
@@ -81,6 +86,7 @@ const childSettingsPatchSchema = z.object(
 export const childPatchSchema = z
 	.object({
 		name: z.string().trim().min(1).max(40),
+		role: z.enum(PLAYER_ROLES),
 		avatar: z.enum(AVATARS),
 		/** The ring and title the kid wears, opened by their level in the games. */
 		frame: z.enum(FRAME_IDS).nullable(),

@@ -11,19 +11,21 @@ import {
 import { CODE_SKILLS } from "@jade/core/code";
 import { MATH_SKILLS } from "@jade/core/math";
 import { type Db, schema } from "@jade/db";
-import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env.ts";
 import { newId } from "../lib/ids.ts";
 import { getSkillLevels } from "../lib/math.ts";
 import { ownedChild } from "../lib/owned.ts";
+import { keepWhatsUsed, playRow } from "../lib/play.ts";
 
 function present(row: typeof schema.children.$inferSelect) {
 	const parsed = childSettingsSchema.safeParse(JSON.parse(row.settingsJson || "{}"));
 	return {
 		id: row.id,
 		name: row.name,
+		role: row.role,
 		avatar: row.avatar,
 		frame: row.frame,
 		title: row.title,
@@ -84,7 +86,8 @@ export const childrenRoutes = new Hono<AppEnv>()
 	.get("/", async (c) => {
 		const rows = await c.var.db.query.children.findMany({
 			where: eq(schema.children.parentId, c.var.userId),
-			orderBy: schema.children.createdAt,
+			// Kids, then parents ("kid" sorts before "parent"), each in the order they were added.
+			orderBy: [asc(schema.children.role), asc(schema.children.createdAt)],
 		});
 		return c.json(rows.map(present));
 	})
@@ -97,18 +100,19 @@ export const childrenRoutes = new Hono<AppEnv>()
 				id,
 				parentId: c.var.userId,
 				name: input.name,
+				role: input.role,
 				avatar: input.avatar,
 				grade: input.grade,
 				settingsJson: JSON.stringify(settings),
 			}),
 			c.var.db.insert(schema.childStats).values({ childId: id }),
 			// A family's first kid takes the lists made before there was anyone to give them to. Later kids start with none:
-			// a list is only ever for the kids it was given to.
+			// a list is only ever for the kids it was given to. A parent never takes them.
 			c.var.db.insert(schema.listChildren).select(
 				sql`select ${schema.wordLists.id}, ${id} from ${schema.wordLists}
-					where ${schema.wordLists.ownerId} = ${c.var.userId}
+					where ${schema.wordLists.ownerId} = ${c.var.userId} and ${input.role} = 'kid'
 						and not exists (select 1 from ${schema.listChildren} where ${schema.listChildren.listId} = ${schema.wordLists.id})
-						and (select count(*) from ${schema.children} where ${schema.children.parentId} = ${c.var.userId}) = 1`,
+						and (select count(*) from ${schema.children} where ${schema.children.parentId} = ${c.var.userId} and ${schema.children.role} = 'kid') = 1`,
 			),
 		]);
 		return c.json(present((await ownedChild(c.var.db, c.var.userId, id))!), 201);
@@ -121,6 +125,7 @@ export const childrenRoutes = new Hono<AppEnv>()
 			.update(schema.children)
 			.set({
 				name: input.name,
+				role: input.role,
 				avatar: input.avatar,
 				frame: input.frame,
 				title: input.title,
@@ -128,6 +133,9 @@ export const childrenRoutes = new Hono<AppEnv>()
 				settingsJson: settings ? JSON.stringify(settings) : undefined,
 			})
 			.where(eq(schema.children.id, child.id));
+		// A parent's games are free. As a kid again they aren't, so what they're using becomes theirs, as when Free is turned off.
+		if (child.role === "parent" && input.role === "kid" && !(await playRow(c.var.db, child.id)).free)
+			await keepWhatsUsed(c.var.db, child.id);
 		return c.json(present(await ownedChild(c.var.db, c.var.userId, child.id)));
 	})
 	.delete("/:id", async (c) => {

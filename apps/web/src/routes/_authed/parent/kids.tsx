@@ -1,4 +1,15 @@
-import { AVATARS, type ChildSettings, FONTS, GOAL_LABEL, minutesLeft, PLAY_GOALS, type PlaySettings, TIME_BLOCK, VOICES } from "@jade/core";
+import {
+	AVATARS,
+	type ChildSettings,
+	FONTS,
+	GOAL_LABEL,
+	minutesLeft,
+	PLAY_GOALS,
+	type PlayerRole,
+	type PlaySettings,
+	TIME_BLOCK,
+	VOICES,
+} from "@jade/core";
 import { generate, MATH_TOPICS, type Problem as MathProblem, type MathSkill, seeded, TOPIC_LABEL, TOPIC_SKILLS } from "@jade/core/math";
 import { KidTile } from "@jade/ui/components/kid-tile";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -7,9 +18,10 @@ import { ChartNoAxesColumn, Check, ChevronDown, Gift, Plus, Ticket, Trash2, Volu
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Confirm } from "#/components/Confirm.tsx";
 import { Problem } from "#/components/Problem.tsx";
-import { api, type Child, failure, listIsFor } from "#/lib/api.ts";
+import { api, type Child, failure, isParent, listIsFor } from "#/lib/api.ts";
 import { playApi, playQuery } from "#/lib/play.ts";
 import { childrenQuery, listsQuery, progressQuery } from "#/lib/queries.ts";
+import { roxyQuery } from "#/lib/roxy.ts";
 import { speaker } from "#/lib/speaker.ts";
 
 export const Route = createFileRoute("/_authed/parent/kids")({
@@ -17,7 +29,7 @@ export const Route = createFileRoute("/_authed/parent/kids")({
 	validateSearch: (search: Record<string, unknown>): { edit?: string } => (typeof search.edit === "string" ? { edit: search.edit } : {}),
 	loader: ({ context }) =>
 		Promise.all([context.queryClient.ensureQueryData(childrenQuery), context.queryClient.ensureQueryData(listsQuery)]),
-	component: Kids,
+	component: Players,
 });
 
 /** Accent and character, from Deepgram's Aura-2 voice notes. */
@@ -61,7 +73,7 @@ function AvatarPicker({ value, onChange, name }: { value: string; onChange: (v: 
 		<fieldset className="space-y-2">
 			<legend className="text-sm font-medium">Sticker number</legend>
 			<p className="max-w-prose text-sm text-page-muted">
-				Their first letter goes on their sticker; the number on its edge is theirs to pick, so siblings can tell stickers apart.
+				Their first letter goes on their sticker; the number on its edge is theirs to pick, so the family can tell stickers apart.
 			</p>
 			<div className="flex flex-wrap gap-2">
 				{AVATARS.map((a) => (
@@ -84,6 +96,42 @@ function AvatarPicker({ value, onChange, name }: { value: string; onChange: (v: 
 					</label>
 				))}
 			</div>
+		</fieldset>
+	);
+}
+
+const ROLES: { role: PlayerRole; label: string }[] = [
+	{ role: "kid", label: "Kid" },
+	{ role: "parent", label: "Parent" },
+];
+
+/** Whether a player is a kid or a parent playing as themselves. */
+function RolePicker({ value, onChange, disabled }: { value: PlayerRole; onChange: (r: PlayerRole) => void; disabled?: boolean }) {
+	return (
+		<fieldset className="space-y-2" disabled={disabled}>
+			<legend className="text-sm font-medium">Kid or parent?</legend>
+			<div className="flex flex-wrap gap-2">
+				{ROLES.map(({ role, label }) => (
+					<button
+						key={role}
+						type="button"
+						className="key text-base"
+						data-variant="felt"
+						data-toggle
+						data-pressed={value === role}
+						aria-pressed={value === role}
+						onClick={() => value !== role && onChange(role)}
+					>
+						{value === role && <Check className="size-4" aria-hidden />}
+						{label}
+					</button>
+				))}
+			</div>
+			{value === "parent" && (
+				<p className="max-w-prose text-sm text-page-muted">
+					Parents have no grade, and their games are always open and free. The parent area still asks for its PIN, if you set one.
+				</p>
+			)}
 		</fieldset>
 	);
 }
@@ -127,11 +175,16 @@ function useChildUpdate(child: Child) {
 	const qc = useQueryClient();
 	const [savedAt, setSavedAt] = useState(0);
 	const update = useMutation({
-		mutationFn: (patch: Partial<Pick<Child, "name" | "avatar" | "grade">> & { settings?: Partial<ChildSettings> }) =>
+		mutationFn: (patch: Partial<Pick<Child, "name" | "role" | "avatar" | "grade">> & { settings?: Partial<ChildSettings> }) =>
 			api<Child>(`/api/children/${child.id}`, { method: "PATCH", json: patch }),
-		onSuccess: (next) => {
+		onSuccess: (next, patch) => {
 			qc.setQueryData<Child[]>(childrenQuery.queryKey, (kids) => kids?.map((k) => (k.id === next.id ? next : k)));
 			qc.invalidateQueries({ queryKey: ["children"] });
+			// A parent's games are free, so switching changes what's open and what things cost.
+			if (patch.role) {
+				qc.invalidateQueries({ queryKey: playQuery(child.id).queryKey });
+				qc.invalidateQueries({ queryKey: roxyQuery(child.id).queryKey });
+			}
 			setSavedAt(Date.now());
 		},
 	});
@@ -181,6 +234,7 @@ function KidEditor({ child, onRemove }: { child: Child; onRemove: () => void }) 
 	const math = useChildUpdate(child);
 	const ids = { name: useId(), grade: useId(), voice: useId(), font: useId(), rate: useId() };
 	const s = child.settings;
+	const parent = isParent(child);
 	const [name, setName] = useState(child.name);
 	// Speed commits once the slider settles, not on every step of a drag.
 	const [rate, setRate] = useState(s.rate);
@@ -229,11 +283,18 @@ function KidEditor({ child, onRemove }: { child: Child; onRemove: () => void }) 
 								onBlur={() => commitName()}
 							/>
 						</label>
-						<label htmlFor={ids.grade} className="block min-w-0 space-y-1.5">
-							<span className="text-sm font-medium">Grade</span>
-							<GradeSelect id={ids.grade} value={child.grade} onChange={(grade) => about.update.mutate({ grade })} />
-						</label>
+						{!parent && (
+							<label htmlFor={ids.grade} className="block min-w-0 space-y-1.5">
+								<span className="text-sm font-medium">Grade</span>
+								<GradeSelect id={ids.grade} value={child.grade} onChange={(grade) => about.update.mutate({ grade })} />
+							</label>
+						)}
 					</form>
+					<RolePicker
+						value={parent ? "parent" : "kid"}
+						disabled={about.update.isPending}
+						onChange={(role) => about.update.mutate({ role })}
+					/>
 					<AvatarPicker value={child.avatar} name={child.name} onChange={(avatar) => about.update.mutate({ avatar })} />
 				</Group>
 			</div>
@@ -323,13 +384,15 @@ function KidEditor({ child, onRemove }: { child: Child; onRemove: () => void }) 
 				<MathLevels child={child} />
 			</Group>
 
-			<div id={`play-${child.id}`} className="scroll-mt-5 xl:col-span-2">
-				<LearnAndPlay child={child} />
-			</div>
+			{!parent && (
+				<div id={`play-${child.id}`} className="scroll-mt-5 xl:col-span-2">
+					<LearnAndPlay child={child} />
+				</div>
+			)}
 
 			<div className="xl:col-span-2">
 				<button type="button" className="key" data-variant="felt" onClick={onRemove}>
-					<Trash2 className="size-4" aria-hidden /> Remove this child…
+					<Trash2 className="size-4" aria-hidden /> Remove this {parent ? "player" : "child"}…
 				</button>
 			</div>
 		</div>
@@ -723,17 +786,18 @@ function MathLevels({ child }: { child: Child }) {
 	);
 }
 
-function AddChild({ onDone, onAdded }: { onDone?: () => void; onAdded: (name: string) => void }) {
+function AddPlayer({ onDone, onAdded }: { onDone?: () => void; onAdded: (player: Child) => void }) {
 	const qc = useQueryClient();
 	const ids = { name: useId(), grade: useId() };
 	const [name, setName] = useState("");
+	const [role, setRole] = useState<PlayerRole>("kid");
 	const [grade, setGrade] = useState<number | null>(null);
 	const [avatar, setAvatar] = useState<string>("1");
 	const create = useMutation({
-		mutationFn: () => api<Child>("/api/children", { method: "POST", json: { name, avatar, grade } }),
+		mutationFn: () => api<Child>("/api/children", { method: "POST", json: { name, role, avatar, grade: role === "kid" ? grade : null } }),
 		onSuccess: (child) => {
 			qc.invalidateQueries({ queryKey: ["children"] });
-			onAdded(child.name);
+			onAdded(child);
 			setName("");
 			setGrade(null);
 			onDone?.();
@@ -749,23 +813,26 @@ function AddChild({ onDone, onAdded }: { onDone?: () => void; onAdded: (name: st
 			aria-labelledby={`${ids.name}-heading`}
 		>
 			<h2 id={`${ids.name}-heading`} className="text-2xl font-semibold">
-				Add a child
+				Add a player
 			</h2>
+			<RolePicker value={role} onChange={setRole} />
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
 				<label htmlFor={ids.name} className="block min-w-0 space-y-1.5">
 					<span className="text-sm font-medium">First name</span>
 					<input id={ids.name} className="field" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
 				</label>
-				<label htmlFor={ids.grade} className="block min-w-0 space-y-1.5">
-					<span className="text-sm font-medium">Grade</span>
-					<GradeSelect id={ids.grade} value={grade} onChange={setGrade} />
-				</label>
+				{role === "kid" && (
+					<label htmlFor={ids.grade} className="block min-w-0 space-y-1.5">
+						<span className="text-sm font-medium">Grade</span>
+						<GradeSelect id={ids.grade} value={grade} onChange={setGrade} />
+					</label>
+				)}
 			</div>
 			<AvatarPicker value={avatar} onChange={setAvatar} name={name} />
 			<p className="text-sm text-page-muted">Voice, letter style and math topics can be changed once they’re added.</p>
 			<div className="flex flex-wrap gap-2">
 				<button type="submit" className="key" data-variant="go" disabled={!name.trim() || create.isPending}>
-					{create.isPending ? "Adding…" : "Add child"}
+					{create.isPending ? "Adding…" : "Add player"}
 				</button>
 				{onDone && (
 					<button type="button" className="key" data-variant="felt" onClick={onDone}>
@@ -773,14 +840,19 @@ function AddChild({ onDone, onAdded }: { onDone?: () => void; onAdded: (name: st
 					</button>
 				)}
 			</div>
-			{create.isError && <Problem>{failure(create.error, `add ${name.trim() || "that child"}`)}</Problem>}
+			{create.isError && <Problem>{failure(create.error, `add ${name.trim() || "that player"}`)}</Problem>}
 		</form>
 	);
 }
 
-function Kids() {
+function Players() {
 	const search = Route.useSearch();
-	const { data: kids } = useSuspenseQuery(childrenQuery);
+	const { data: players } = useSuspenseQuery(childrenQuery);
+	const kids = players.filter((p) => !isParent(p));
+	const groups = [
+		{ title: "Kids", players: kids },
+		{ title: "Parents", players: players.filter(isParent) },
+	].filter((g) => g.players.length > 0);
 	const lost = useLostRenames();
 	const qc = useQueryClient();
 	const retry = useMutation({
@@ -792,27 +864,27 @@ function Kids() {
 	});
 	const { data: lists } = useSuspenseQuery(listsQuery);
 	const [adding, setAdding] = useState(false);
-	const [added, setAdded] = useState<string | null>(null);
+	const [added, setAdded] = useState<Child | null>(null);
 	const [editing, setEditing] = useState<string | null>(search.edit ?? null);
 	const [removing, setRemoving] = useState<string | null>(null);
 	const remove = useMutation({
 		mutationFn: (id: string) => api(`/api/children/${id}`, { method: "DELETE" }),
 		onSuccess: () => qc.invalidateQueries({ queryKey: ["children"] }),
 	});
-	const showForm = adding || kids.length === 0;
+	const showForm = adding || players.length === 0;
 
 	return (
 		<div className="family-page space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-4">
-				<h1 className="text-4xl font-semibold">Kids</h1>
-				{kids.length > 0 && !adding && (
+				<h1 className="text-4xl font-semibold">Players</h1>
+				{players.length > 0 && !adding && (
 					<button type="button" className="key family-primary" data-variant="go" onClick={() => setAdding(true)}>
-						<Plus className="size-5" aria-hidden /> Add a child
+						<Plus className="size-5" aria-hidden /> Add a player
 					</button>
 				)}
 			</div>
 			{lost.map((x) => {
-				const kid = kids.find((k) => k.id === x.childId);
+				const kid = players.find((k) => k.id === x.childId);
 				if (!kid) return null;
 				return (
 					<div key={x.childId} className="space-y-2">
@@ -835,17 +907,19 @@ function Kids() {
 					</div>
 				);
 			})}
-			{kids.length === 0 && (
-				<p className="max-w-prose text-page-muted">Add each child. With two or more, they pick their own sticker to play.</p>
+			{players.length === 0 && (
+				<p className="max-w-prose text-page-muted">
+					Add each child, and yourself if you’d like to play. With two or more players, everyone picks their own sticker.
+				</p>
 			)}
 			{added && (
 				<p role="status" className="text-lg">
-					<span className="font-semibold">{added}</span> is added.{" "}
+					<span className="font-semibold">{added.name}</span> is added.{" "}
 					{lists.length === 0 ? (
 						<Link to="/parent/lists/$listId" params={{ listId: "new" }} className="underline underline-offset-4">
 							Next, add this week’s word list.
 						</Link>
-					) : kids.length === 1 ? (
+					) : kids.length === 1 && !isParent(added) ? (
 						"They’ll find this week’s lists under Spelling."
 					) : (
 						<Link to="/parent" className="underline underline-offset-4">
@@ -856,71 +930,78 @@ function Kids() {
 			)}
 			{showForm && (
 				<div className="max-w-3xl">
-					<AddChild onDone={kids.length > 0 ? () => setAdding(false) : undefined} onAdded={setAdded} />
+					<AddPlayer onDone={players.length > 0 ? () => setAdding(false) : undefined} onAdded={setAdded} />
 				</div>
 			)}
-			<ul className="space-y-3">
-				{kids.map((k) => {
-					const open = editing === k.id;
-					const assigned = lists.filter((list) => listIsFor(list, k.id)).length;
-					const topics = k.settings.math.topics.length;
-					return (
-						<li key={k.id} className="family-panel family-child space-y-5">
-							<div className="family-child-row">
-								<KidTile name={k.name} avatar={k.avatar} frame={k.frame} size={60} />
-								<div className="min-w-0 flex-1">
-									<h2 className="font-display text-2xl font-medium break-words">{k.name}</h2>
-									<p className="text-sm text-page-muted">{gradeName(k.grade)}</p>
-								</div>
-								<div className="family-subjects">
-									<span>
-										<img src="/tiles/spelling-512.webp" alt="" />
-										{assigned} spelling {assigned === 1 ? "list" : "lists"}
-									</span>
-									<span>
-										<img src="/tiles/math-512.webp" alt="" />
-										{topics} math {topics === 1 ? "topic" : "topics"}
-									</span>
-								</div>
-								<div className="family-actions">
-									<Link
-										to="/parent/progress/$childId"
-										params={{ childId: k.id }}
-										className="key"
-										data-variant="felt"
-										aria-label={`${k.name}’s progress`}
-									>
-										<ChartNoAxesColumn size={18} aria-hidden /> Progress
-									</Link>
-									<button
-										type="button"
-										className="key"
-										data-variant="felt"
-										data-pressed={open}
-										aria-expanded={open}
-										aria-label={`Edit ${k.name}`}
-										onClick={() => setEditing(open ? null : k.id)}
-									>
-										Edit <ChevronDown className={`size-4 ${open ? "rotate-180" : ""}`} aria-hidden />
-									</button>
-								</div>
-							</div>
-							{open && <KidEditor child={k} onRemove={() => setRemoving(k.id)} />}
-							{removing === k.id && (
-								<Confirm
-									message={`Remove ${k.name}?`}
-									note="All of their practice history goes too. This can’t be undone."
-									confirmLabel={`Remove ${k.name}`}
-									busy={remove.isPending}
-									onCancel={() => setRemoving(null)}
-									onConfirm={() => remove.mutate(k.id, { onSettled: () => setRemoving(null) })}
-								/>
-							)}
-							{remove.isError && remove.variables === k.id && <Problem>{failure(remove.error, `remove ${k.name}`)}</Problem>}
-						</li>
-					);
-				})}
-			</ul>
+			{groups.map((group) => (
+				<section key={group.title} className="space-y-3" aria-labelledby={`players-${group.title}`}>
+					<h2 id={`players-${group.title}`} className="text-2xl font-semibold">
+						{group.title}
+					</h2>
+					<ul className="space-y-3">
+						{group.players.map((k) => {
+							const open = editing === k.id;
+							const assigned = lists.filter((list) => listIsFor(list, k.id)).length;
+							const topics = k.settings.math.topics.length;
+							return (
+								<li key={k.id} className="family-panel family-child space-y-5">
+									<div className="family-child-row">
+										<KidTile name={k.name} avatar={k.avatar} frame={k.frame} size={60} />
+										<div className="min-w-0 flex-1">
+											<h2 className="font-display text-2xl font-medium break-words">{k.name}</h2>
+											<p className="text-sm text-page-muted">{isParent(k) ? "Parent" : gradeName(k.grade)}</p>
+										</div>
+										<div className="family-subjects">
+											<span>
+												<img src="/tiles/spelling-512.webp" alt="" />
+												{assigned} spelling {assigned === 1 ? "list" : "lists"}
+											</span>
+											<span>
+												<img src="/tiles/math-512.webp" alt="" />
+												{topics} math {topics === 1 ? "topic" : "topics"}
+											</span>
+										</div>
+										<div className="family-actions">
+											<Link
+												to="/parent/progress/$childId"
+												params={{ childId: k.id }}
+												className="key"
+												data-variant="felt"
+												aria-label={`${k.name}’s progress`}
+											>
+												<ChartNoAxesColumn size={18} aria-hidden /> Progress
+											</Link>
+											<button
+												type="button"
+												className="key"
+												data-variant="felt"
+												data-pressed={open}
+												aria-expanded={open}
+												aria-label={`Edit ${k.name}`}
+												onClick={() => setEditing(open ? null : k.id)}
+											>
+												Edit <ChevronDown className={`size-4 ${open ? "rotate-180" : ""}`} aria-hidden />
+											</button>
+										</div>
+									</div>
+									{open && <KidEditor child={k} onRemove={() => setRemoving(k.id)} />}
+									{removing === k.id && (
+										<Confirm
+											message={`Remove ${k.name}?`}
+											note="All of their practice history goes too. This can’t be undone."
+											confirmLabel={`Remove ${k.name}`}
+											busy={remove.isPending}
+											onCancel={() => setRemoving(null)}
+											onConfirm={() => remove.mutate(k.id, { onSettled: () => setRemoving(null) })}
+										/>
+									)}
+									{remove.isError && remove.variables === k.id && <Problem>{failure(remove.error, `remove ${k.name}`)}</Problem>}
+								</li>
+							);
+						})}
+					</ul>
+				</section>
+			))}
 		</div>
 	);
 }

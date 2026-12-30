@@ -9,7 +9,7 @@ import { ArrowLeft, ListPlus, Star } from "lucide-react";
 import { BadgeIcon } from "#/components/BadgeIcon.tsx";
 import { Problem } from "#/components/Problem.tsx";
 import { WordRack } from "#/components/WordRack.tsx";
-import { api, failure, type Progress, type WordList } from "#/lib/api.ts";
+import { api, failure, isParent, type Progress, type WordList } from "#/lib/api.ts";
 import { childrenQuery, listsQuery, progressQuery } from "#/lib/queries.ts";
 
 export const Route = createFileRoute("/_authed/parent/progress/$childId")({
@@ -87,6 +87,8 @@ function ProgressPage() {
 					grade: p.child.grade,
 					source: "paste",
 					words: p.trouble.map((t) => ({ word: t.word })),
+					// A list nobody was chosen for goes to an only kid, so a parent's own trouble words say they're theirs.
+					childIds: isParent(p.child) ? [childId] : undefined,
 				},
 			}),
 		onSuccess: (list) => {
@@ -106,7 +108,7 @@ function ProgressPage() {
 			<header className="space-y-5">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<Link to="/parent/kids" className="key" data-variant="felt">
-						<ArrowLeft className="size-5" aria-hidden /> Kids
+						<ArrowLeft className="size-5" aria-hidden /> Players
 					</Link>
 					{kids && kids.length > 1 && (
 						<label className="flex min-w-0 items-center gap-3 text-sm font-medium">
@@ -144,7 +146,7 @@ function ProgressPage() {
 				) : (
 					<p className="max-w-prose text-page-muted">
 						{name} hasn’t played a round yet. Trouble words, streaks and the times-table grid fill in here as they practice. Choose a
-						starting level in Kids.
+						starting level in Players.
 					</p>
 				)}
 			</header>
@@ -306,7 +308,7 @@ function MathProgress({ childId, math, played }: { childId: string; math: Progre
 							search={{ edit: childId }}
 							className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 hover:text-page-ink"
 						>
-							Change in Kids
+							Change in Players
 						</Link>
 					</div>
 					<p className="text-sm text-page-muted">Levels move on their own from accuracy and pace.</p>
