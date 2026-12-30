@@ -11,6 +11,13 @@ export const mock: Provider = {
 	async create(prompt) {
 		const text = prompt.toLowerCase();
 		const topics: [RegExp, string][] = [
+			[/water lily|lotus bud/, "lotusbud"],
+			[/strawberry|teddy/, "bear"],
+			[/watermelon/, "melon"],
+			[/ice cream|sundae/, "sundae"],
+			[/saturn/, "planet"],
+			[/orange|lemon/, "citrus"],
+			[/compass/, "crystal"],
 			[/jellyfish/, "jellyfish"],
 			[/whale/, "whale"],
 			[/turtle|reef/, "turtle"],
@@ -21,7 +28,8 @@ export const mock: Provider = {
 			[/sun/, "sun"],
 			[/lotus|mandala/, "lotus"],
 		];
-		const id = topics.find(([match]) => match.test(text))?.[1];
+		const words = new Set(text.split(/[^a-z]+/));
+		const id = topics.find(([match]) => match.test(text))?.[1] ?? illustrations.find((p) => words.has(p.id))?.id;
 		return (illustrations.find((page) => page.id === id) ?? illustrations[prompt.length % illustrations.length]!).parts;
 	},
 };

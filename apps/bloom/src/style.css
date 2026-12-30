@@ -1127,3 +1127,40 @@
 .pb .pb-samples button {
 	min-width: 0;
 }
+
+.pb-shelf {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 8px;
+}
+.pb-shelf select {
+	font: inherit;
+	font-size: 16px;
+	color: var(--ink);
+	background: white;
+	border: 1px solid #ddcfee;
+	min-height: 44px;
+	border-radius: 12px;
+	padding: 0 8px;
+	min-width: 0;
+}
+.pb .pb-shelf button {
+	background: var(--wash);
+	color: var(--purple);
+}
+.pb .pb-book .pb-grid:has(> :nth-child(4):last-child) {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pb section[aria-label="Pages"] {
+	scroll-padding-top: 64px;
+}
+.pb section[aria-label="Pages"] > .pb-row:first-child {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: #fffdfb;
+	box-shadow:
+		0 -22px #fffdfb,
+		0 5px 6px #fffdfb;
+}

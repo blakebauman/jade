@@ -1,4 +1,5 @@
 import { gridSpec } from "./blocks.ts";
+import collections from "./collections.json" with { type: "json" };
 import { ocean } from "./ocean.ts";
 import { mirror, type Part, part, round } from "./shapes.ts";
 
@@ -208,11 +209,13 @@ const original = [
 	{ id: "sun", title: "Solar mandala", parts: sun },
 	{ id: "moon", title: "Mooncap cottage", parts: fantasy },
 ];
-export const books = [
-	{ title: "Paper garden", sheets: original },
+export const books: { title: string; sheets: { id: string; title: string; parts: Part[]; preview?: number[] }[] }[] = [
+	...collections,
 	{ title: "Ocean friends", sheets: ocean },
+	{ title: "Paper garden", sheets: original },
 ];
-export const illustrations = books.flatMap((book) => book.sheets);
+// Keep the original first page and gallery IDs independent of display order.
+export const illustrations = [...original, ...ocean, ...collections.flatMap((book) => book.sheets)];
 export const studios = [
 	{ id: "pixel", title: "Pixel art", parts: grid },
 	{ id: "blank", title: "Blank canvas", parts: [part("M0 0 L1000 0 L1000 1000 L0 1000Z", 0, 0)] },
