@@ -9,6 +9,7 @@ import {
 	normalizeHome,
 	normalizeLook,
 	type Slot,
+	type World,
 	type Worn,
 	wear,
 } from "@jade/core/roxy";
@@ -46,6 +47,8 @@ export type Studio = {
 	home: Home;
 	/** Things found around town. */
 	finds: string[];
+	/** The sky city as it was left (missing from copies cached before it existed). */
+	world?: World;
 };
 
 export const roxyQuery = (childId: string) =>
