@@ -18,6 +18,20 @@ const builtTo: Plugin = {
 	},
 };
 
+/**
+ * `vite preview` gives a file the same ETag for as long as it runs, so a browser would be told that a changed service
+ * worker hasn't. Always sent whole, one released under it (e2e/update.spec.ts) is found, as in production.
+ */
+const freshWorker: Plugin = {
+	name: "jade-fresh-worker",
+	configurePreviewServer(server) {
+		server.middlewares.use("/sw.js", (req, _res, next) => {
+			delete req.headers["if-none-match"];
+			next();
+		});
+	},
+};
+
 /** What the service worker checks before keeping a file. Not the page or the pictures, which a proxy may rewrite. */
 const CHECKED = /\.(js|css|woff2|glb)$/;
 
@@ -42,6 +56,7 @@ export default defineConfig({
 	resolve: { tsconfigPaths: true },
 	server: { port: 5190, strictPort: true },
 	plugins: [
+		freshWorker,
 		tanstackRouter({ target: "react", autoCodeSplitting: true }),
 		react(),
 		tailwindcss(),

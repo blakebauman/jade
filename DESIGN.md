@@ -458,6 +458,9 @@ A native `<dialog>` in the shell's light: Raised Shell, a 1.75rem radius, up to 
 - **Quests:** Each row leads with its game art and logo. Three segments track the day, with a wallet beside the count unless games are Free. Incomplete quests open the game while play is allowed. Ready quests have a berry face and lime Collect key, below the title on phones. A queued claim says “Waiting to sync” until the server answers. Free completions just say “Done!”.
 - **More time:** minutes left today in words, what stars buy, then the buy key.
 
+### Update bar (`UpdateBar`)
+"A new version is ready." beside the "Update now" key, on solid `page-raised` with a `page-line` edge, centred and stuck to the bottom of the page above the home bar. At the end of a page it has its own room, so it never covers a control there. Only on a player's home, the picker and the parent area, never over play. Plain shell colours: it's news, not a warning.
+
 ### Wordmark (`Brand`)
 The glossy lime and ivory title brings four games into the lettering. Havoc Lab’s robot holds the J, Ridgeline’s rider balances on the A, Campfire Woods sits above the W and cubes fall from the ivory O into Gobble Town’s pink hole. Both themes use the same transparent WebP. The image shrinks beside navigation and carries the accessible name Jade's World.
 
