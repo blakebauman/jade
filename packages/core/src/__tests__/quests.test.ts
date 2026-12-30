@@ -12,7 +12,7 @@ import {
 	questsFor,
 	recordQuestEvent,
 } from "../quests.ts";
-import { PLACES } from "../roxy/things.ts";
+import { SKY_PLACES } from "../roxy/things.ts";
 
 const q = (id: string) => QUEST_BY_ID[id]!;
 
@@ -48,7 +48,7 @@ describe("quests", () => {
 			expect(x.tickets).toBeLessThanOrEqual(MAX_TICKETS_PER_GO);
 		}
 		// Every place quest names a real place.
-		for (const p of PLACES) expect(q("town-places").value({ game: "town", place: p })).toBe(p);
+		for (const p of SKY_PLACES) expect(q("town-places").value({ game: "town", place: p })).toBe(p);
 	});
 
 	it("counts what's done in Campfire Woods as it happens", () => {
