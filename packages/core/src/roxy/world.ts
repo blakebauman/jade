@@ -52,7 +52,9 @@ export type World = { v: 1; places: Record<SkyPlaceId, PlaceState> };
 // ── The places ──
 
 /** A flat top things can stand on: a box from (x0, z0) to (x1, z1), `y` up. */
-export type Surface = { id: string; x0: number; z0: number; x1: number; z1: number; y: number; secret?: true };
+export type Surface = { id: string; x0: number; z0: number; x1: number; z1: number; y: number; secret?: true; label?: string };
+/** Floor that something big stands on. */
+export type Block2 = { x0: number; z0: number; x1: number; z1: number };
 export type Seat = {
 	id: string;
 	label: string;
@@ -68,6 +70,8 @@ export type PlaceKit = {
 	start: Spot2;
 	surfaces: readonly Surface[];
 	seats: readonly Seat[];
+	/** Furniture in the way, besides what's under the tops. */
+	blocks?: readonly Block2[];
 	/** Where things go in, and where what's made comes out. */
 	machine: { in: Vec; out: Vec };
 	/** What the place hands out, as many as they like. */
@@ -208,23 +212,20 @@ export const PLACE_KIT: Record<SkyPlaceId, PlaceKit> = {
 			["helmet", -0.8, 0, 4.5],
 		],
 	},
+	// Its seats and tops are the kid's own furniture: see `loftKit`.
 	loft: {
 		area: AREA,
-		start: { x: 5.5, z: 5.5 },
-		surfaces: [top("dresser", 6.2, 0.4, 8.2, 1.2, 0.95), top("table", 5.4, 3.6, 6.8, 5, 0.6), nook],
-		seats: [
-			seat("bed", "Cloud bed", 1.9, 0.75, 2, 0, "lie"),
-			seat("sofa-a", "Sofa, left", 8.6, 0.5, 3.6, -HALF),
-			seat("sofa-b", "Sofa, right", 8.6, 0.5, 4.8, -HALF),
-			seat("bubble", "Bubble chair", 3.6, 0.6, 6.2, HALF, "ride"),
-		],
-		machine: { in: { x: 4.6, y: 2, z: 0.9 }, out: { x: 4.6, y: 0, z: 2.2 } },
+		start: { x: 5.5, z: 6.4 },
+		surfaces: [nook],
+		seats: [],
+		// It floats in the corner over whatever's there.
+		machine: { in: { x: 9.1, y: 3.5, z: 0.95 }, out: { x: 7.8, y: 0, z: 6.4 } },
 		shelf: ["teddy", "lantern", "crown", "cushion", "book", "cookie"],
 		starts: [
-			["teddy", 6.6, 0.95, 0.8],
-			["lantern", 7.7, 0.95, 0.8],
-			["crown", 6.1, 0.6, 4.3],
-			["cushion", 4.4, 0, 4.6],
+			["teddy", 3.4, 0, 7.3],
+			["lantern", 8.6, 0, 7.3],
+			["crown", 6.6, 0, 7.4],
+			["cushion", 4.4, 0, 6.6],
 		],
 		secret: [
 			["moonlamp", -0.8, 0, 3.7],
@@ -262,6 +263,9 @@ const SEATS = Object.fromEntries(SKY_PLACES.map((p) => [p, new Map(PLACE_KIT[p].
 	Map<string, Seat>
 >;
 export const seatIn = (place: SkyPlaceId, id: string) => SEATS[place].get(id);
+
+/** The loft's seats are furniture only the kid's device knows, so a saved one is taken at its word (`settle` checks it). */
+const seatKnown = (place: SkyPlaceId, id: string) => !!seatIn(place, id) || (place === "loft" && id.startsWith("h:"));
 
 /** How far in from the edges anyone or anything stands. */
 const EDGE = 0.35;
@@ -329,7 +333,7 @@ export function normalizeWorld(input: unknown): World | null {
 			if (!actor || actors.length >= MAX_ACTORS || used.has(actor.uid) || !known(actor.who)) continue;
 			used.add(actor.uid);
 			const taken = "seat" in actor.at && used.has(`seat:${actor.at.seat}`);
-			if ("seat" in actor.at && seatIn(place, actor.at.seat) && !taken) used.add(`seat:${actor.at.seat}`);
+			if ("seat" in actor.at && seatKnown(place, actor.at.seat) && !taken) used.add(`seat:${actor.at.seat}`);
 			else actor.at = keepSpot(place, "seat" in actor.at ? PLACE_KIT[place].start : actor.at, open);
 			actors.push(actor);
 		}
@@ -368,8 +372,9 @@ const retouch = (w: World, place: SkyPlaceId, t: PlacedThing, at: PlacedThing["a
 	change(w, place, { things: [...w.places[place].things.filter((o) => o.uid !== t.uid), { ...t, at }] });
 
 /** On the floor next to someone (or in the middle of the room when there's no one). */
-function beside(place: SkyPlaceId, actor?: Actor): Vec {
-	const at = !actor ? PLACE_KIT[place].start : "seat" in actor.at ? (seatIn(place, actor.at.seat) ?? PLACE_KIT[place].start) : actor.at;
+function beside(place: SkyPlaceId, actor?: Actor, kit: PlaceKit = PLACE_KIT[place]): Vec {
+	const seat = actor && "seat" in actor.at ? actor.at.seat : null;
+	const at = !actor ? kit.start : "seat" in actor.at ? (kit.seats.find((s) => s.id === seat) ?? kit.start) : actor.at;
 	return keepIn(place, { x: at.x + 0.65, y: 0, z: at.z + 0.45 }, at.x < 0);
 }
 
@@ -387,22 +392,22 @@ export function putThing(w: World, place: SkyPlaceId, id: string, at: Vec): Worl
 }
 
 /** Puts a thing in someone's hand. What that hand held goes to the hand it came from, or on the floor beside them. */
-export function giveThing(w: World, place: SkyPlaceId, id: string, to: string, hand: Hand): World {
+export function giveThing(w: World, place: SkyPlaceId, id: string, to: string, hand: Hand, kit: PlaceKit = PLACE_KIT[place]): World {
 	const t = thingIn(w, place, id);
 	const actor = actorIn(w, place, to);
 	if (!t || !actor || actor.who.kind === "pet") return w;
 	const had = w.places[place].things.find((o) => o.uid !== id && "held" in o.at && o.at.held === to && o.at.hand === hand);
-	const out = had ? retouch(w, place, had, "held" in t.at && t.at.held === to ? t.at : beside(place, actor)) : w;
+	const out = had ? retouch(w, place, had, "held" in t.at && t.at.held === to ? t.at : beside(place, actor, kit)) : w;
 	return retouch(out, place, t, { held: to, hand });
 }
 
 /** Puts something on someone's head. What they had on goes on the floor beside them. */
-export function wearThing(w: World, place: SkyPlaceId, id: string, by: string): World {
+export function wearThing(w: World, place: SkyPlaceId, id: string, by: string, kit: PlaceKit = PLACE_KIT[place]): World {
 	const t = thingIn(w, place, id);
 	const actor = actorIn(w, place, by);
 	if (!t || !actor || actor.who.kind === "pet" || THING.get(t.kind)?.use !== "wear") return w;
 	const had = w.places[place].things.find((o) => o.uid !== id && "worn" in o.at && o.at.worn === by);
-	return retouch(had ? retouch(w, place, had, beside(place, actor)) : w, place, t, { worn: by });
+	return retouch(had ? retouch(w, place, had, beside(place, actor, kit)) : w, place, t, { worn: by });
 }
 
 /** One bite or sip. Pets eat too. */
@@ -424,8 +429,8 @@ export function moveActor(w: World, place: SkyPlaceId, id: string, to: Spot2): W
 }
 
 /** Sits someone down. Whoever was there gets up and stands in front of the seat. */
-export function seatActor(w: World, place: SkyPlaceId, id: string, seatId: string): World {
-	const s = seatIn(place, seatId);
+export function seatActor(w: World, place: SkyPlaceId, id: string, seatId: string, kit: PlaceKit = PLACE_KIT[place]): World {
+	const s = kit.seats.find((o) => o.id === seatId);
 	if (!s || !actorIn(w, place, id)) return w;
 	const there = w.places[place].actors.find((a) => a.uid !== id && "seat" in a.at && a.at.seat === seatId);
 	const up = there ? moveActor(w, place, there.uid, { x: s.x + Math.sin(s.face) * 1.1, z: s.z + Math.cos(s.face) * 1.1 }) : w;
@@ -440,13 +445,13 @@ export function addActor(w: World, place: SkyPlaceId, who: Who, id: string, at: 
 }
 
 /** Someone goes home, leaving what they had where they stood. */
-export function removeActor(w: World, place: SkyPlaceId, id: string): World {
+export function removeActor(w: World, place: SkyPlaceId, id: string, kit: PlaceKit = PLACE_KIT[place]): World {
 	const actor = actorIn(w, place, id);
 	if (!actor) return w;
 	return change(w, place, {
 		actors: w.places[place].actors.filter((a) => a.uid !== id),
 		things: w.places[place].things.map((t) =>
-			("held" in t.at && t.at.held === id) || ("worn" in t.at && t.at.worn === id) ? { ...t, at: beside(place, actor) } : t,
+			("held" in t.at && t.at.held === id) || ("worn" in t.at && t.at.worn === id) ? { ...t, at: beside(place, actor, kit) } : t,
 		),
 	});
 }
@@ -460,10 +465,10 @@ export function feedMachine(w: World, place: SkyPlaceId, id: string): World {
 }
 
 /** Makes something of the two things inside. Null until there are two. */
-export function runMachine(w: World, place: SkyPlaceId, id: string): World | null {
+export function runMachine(w: World, place: SkyPlaceId, id: string, kit: PlaceKit = PLACE_KIT[place]): World | null {
 	const [a, b] = w.places[place].machine;
 	if (!a || !b) return null;
-	return takeFromShelf(change(w, place, { machine: [] }), place, mix(place, a, b), id, PLACE_KIT[place].machine.out);
+	return takeFromShelf(change(w, place, { machine: [] }), place, mix(place, a, b), id, kit.machine.out);
 }
 
 /** Opens or shuts the secret room. The first time it's opened since tidying, its things are inside. */
