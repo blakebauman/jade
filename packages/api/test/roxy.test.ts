@@ -1,5 +1,15 @@
 import { env } from "cloudflare:test";
-import { activeHolidays, type Home, type Look, starterHome, starterLook, wear } from "@jade/core/roxy";
+import {
+	activeHolidays,
+	type Home,
+	type Look,
+	starterHome,
+	starterLook,
+	starterWorld,
+	takeFromShelf,
+	type World,
+	wear,
+} from "@jade/core/roxy";
 import { describe, expect, it } from "vitest";
 import { call, signUp } from "./helpers.ts";
 
@@ -14,6 +24,7 @@ type Studio = {
 	holidaysOff: string[];
 	home: Home;
 	finds: string[];
+	world: World;
 };
 
 async function family() {
@@ -45,6 +56,22 @@ const giveTickets = (childId: string, tickets: number) =>
 const today = () => new Date().toISOString().slice(0, 10);
 
 describe("roxy", () => {
+	it("keeps the sky city as it was left, for this family only", async () => {
+		const { cookie, base, studio } = await family();
+		expect((await studio()).world).toEqual(starterWorld());
+		const world = takeFromShelf(starterWorld(), "cafe", "banana", "t-1", { x: 4, y: 0, z: 5 })!;
+		const put = (json: unknown, as = cookie) => call(`${base}/world`, { method: "PUT", cookie: as, json });
+		const strange = structuredClone(world);
+		strange.places.cafe.things.push({ uid: "t-2", kind: "not-invented-yet", at: { x: 1, y: 0, z: 1 } });
+		const saved = await put({ world: strange });
+		expect(saved.status).toBe(200);
+		expect(await saved.json()).toEqual(world);
+		expect((await studio()).world).toEqual(world);
+		expect((await put({ world: "nope" })).status).toBe(400);
+		expect((await put({ world: { ...world, junk: "x".repeat(200_000) } })).status).toBe(413);
+		expect((await put({ world }, await signUp())).status).toBe(404);
+	});
+
 	it("starts each child from their own look, and keeps other families out", async () => {
 		const { id, studio, base, cookie } = await family();
 		const first = await studio();
