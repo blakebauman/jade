@@ -114,6 +114,12 @@ function Home() {
 			stat: bestLine("pulse", records),
 			go: () => navigate({ to: GAMES.pulse.to, params }),
 		},
+		lumen: {
+			name: GAMES.lumen.name,
+			line: "Grow a city by the sea and light the tower, ring by ring!",
+			stat: bestLine("lumen", records),
+			go: () => navigate({ to: GAMES.lumen.to, params }),
+		},
 		ridge: {
 			name: GAMES.ridge.name,
 			line: "Race downhill, jump logs and land a 360!",

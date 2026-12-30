@@ -14,6 +14,11 @@ export const RECORDS = {
 	"pulse.streak": "best",
 	"pulse.stars": "best",
 	"pulse.time": "sum",
+	/** The biggest any of the kid's cities has been, and the most rings lit in one. */
+	"lumen.people": "best",
+	"lumen.rings": "best",
+	"lumen.fires": "sum",
+	"lumen.time": "sum",
 	"ridge.goes": "sum",
 	"ridge.best": "best",
 	"ridge.time": "sum",
@@ -59,7 +64,20 @@ export const RECORD_KEYS = Object.keys(RECORDS) as [RecordKey, ...RecordKey[]];
 export type ServerRecordKey = "town.finds" | "roxy.items";
 export type PlayRecords = Partial<Record<RecordKey | ServerRecordKey, number>>;
 
-export const PLAY_GAMES = ["havoc", "roxy", "gobble", "jelly", "town", "woods", "phoenix", "squishy", "ridge", "bloom", "pulse"] as const;
+export const PLAY_GAMES = [
+	"havoc",
+	"roxy",
+	"gobble",
+	"jelly",
+	"town",
+	"woods",
+	"phoenix",
+	"squishy",
+	"ridge",
+	"bloom",
+	"pulse",
+	"lumen",
+] as const;
 export type PlayGame = (typeof PLAY_GAMES)[number];
 
 /** Puts what `more` says on top of `into`: sums added, bests kept. */
@@ -151,6 +169,10 @@ export const TROPHIES: readonly Trophy[] = [
 	{ id: "pulse-streak", game: "pulse", label: "In the groove", hint: "Get a streak of 12 notes", key: "pulse.streak", need: 12 },
 	{ id: "pulse-five", game: "pulse", label: "Encore", hint: "Earn stars in 5 performances", key: "pulse.goes", need: 5 },
 	{ id: "pulse-three", game: "pulse", label: "Headliner", hint: "Earn 3 stars in one performance", key: "pulse.stars", need: 3 },
+	{ id: "lumen-first", game: "lumen", label: "First light", hint: "Light a ring of the spire in Lumen Bay", key: "lumen.rings", need: 1 },
+	{ id: "lumen-fires", game: "lumen", label: "Fire watch", hint: "Send drones to put out 3 fires", key: "lumen.fires", need: 3 },
+	{ id: "lumen-city", game: "lumen", label: "City lights", hint: "Grow a city of 1,800 people", key: "lumen.people", need: 1800 },
+	{ id: "lumen-beacon", game: "lumen", label: "Beacon of the Bay", hint: "Light all 5 rings of the spire", key: "lumen.rings", need: 5 },
 	{ id: "ridge-first", game: "ridge", label: "First descent", hint: "Finish a downhill trail", key: "ridge.goes", need: 1 },
 	{ id: "ridge-score", game: "ridge", label: "Gate chaser", hint: "Score 1,500 points on one trail", key: "ridge.best", need: 1500 },
 	{ id: "ridge-five", game: "ridge", label: "Trail rider", hint: "Finish 5 downhill runs", key: "ridge.goes", need: 5 },

@@ -7,6 +7,7 @@ export const GAMES = {
 	squishy: { name: "Squishy Studio", to: "/play/$childId/games/squishy" },
 	bloom: { name: "Paperbloom", to: "/play/$childId/games/bloom" },
 	pulse: { name: "Pulse Foundry", to: "/play/$childId/games/pulse" },
+	lumen: { name: "Lumen Bay", to: "/play/$childId/games/lumen" },
 	ridge: { name: "Ridgeline", to: "/play/$childId/games/ridge" },
 	havoc: { name: "Havoc Lab", to: "/play/$childId/games/havoc" },
 	roxy: { name: "Jade", to: "/play/$childId/games/roxy" },

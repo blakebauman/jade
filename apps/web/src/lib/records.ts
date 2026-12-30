@@ -223,6 +223,8 @@ export function bestLine(game: PlayGame, r: PlayRecords): string | undefined {
 				: n("roxy.tries") > 0
 					? "Dressed up"
 					: undefined;
+		case "lumen":
+			return n("lumen.people") > 0 ? `Biggest city: ${n("lumen.people").toLocaleString()}` : undefined;
 		case "bloom":
 			return n("bloom.saved") > 0 ? `${n("bloom.saved")} ${n("bloom.saved") === 1 ? "picture" : "pictures"} saved` : undefined;
 		case "squishy":

@@ -23,7 +23,7 @@ High-signal notes an agent is likely to miss. Full detail is in the sections bel
 
 ## Overview
 
-Jade's World is a kids' games portal with practice built in. Its home (`/play/$childId`) is a wall of every game (Havoc Lab, Squishy Studio, the dress-up studio, the Sky City, Gobble Town, Jelly Blocks, Campfire Woods, Phoenix DJ Party, Ridgeline, Paperbloom, Pulse Foundry), each with its own logo, the one the kid played last first and double size where it fits, then a **Learn** row: **Spelling**, **Math** and **Code**, in a fixed order, with the badges beside them. The order is `jade.shelf.{childId}` (`lib/wall.ts`; a game added since it was saved goes first, until the kid plays something). `wallLayout` lays any number of games out in whole rows for each kind of screen. The old Play home (`games/`) redirects here. `/profiles` ("Who's playing?") sends a family with one kid straight to that kid's home, which then carries the **Parents** key; the parent area's way out says "Back to games" for them. Spelling, Math and Code share sessions, per-answer saving, the offline queue, resume, Leitner review, stars/streaks/badges and the voice. Games pay their own **tickets**; practice stars stay apart unless a parent links them (see Learn and Play).
+Jade's World is a kids' games portal with practice built in. Its home (`/play/$childId`) is a wall of every game (Havoc Lab, Squishy Studio, the dress-up studio, the Sky City, Gobble Town, Jelly Blocks, Campfire Woods, Phoenix DJ Party, Ridgeline, Paperbloom, Pulse Foundry, Lumen Bay), each with its own logo, the one the kid played last first and double size where it fits, then a **Learn** row: **Spelling**, **Math** and **Code**, in a fixed order, with the badges beside them. The order is `jade.shelf.{childId}` (`lib/wall.ts`; a game added since it was saved goes first, until the kid plays something). `wallLayout` lays any number of games out in whole rows for each kind of screen. The old Play home (`games/`) redirects here. `/profiles` ("Who's playing?") sends a family with one kid straight to that kid's home, which then carries the **Parents** key; the parent area's way out says "Back to games" for them. Spelling, Math and Code share sessions, per-answer saving, the offline queue, resume, Leitner review, stars/streaks/badges and the voice. Games pay their own **tickets**; practice stars stay apart unless a parent links them (see Learn and Play).
 
 Jade's World is a spelling bee and math practice app for 8–11 year olds. Spelling leads; the lines below describe it.
 - **Who uses it:** a parent loads word lists; a child plays on a laptop or an iPad.
@@ -48,6 +48,7 @@ pnpm test:e2e            # Playwright: laptop (Chromium), iPad Pro 11 (WebKit), 
                           # E2E_PORT=5191 points it at another dev server (a worktree's), since another checkout can hold 5190.
 pnpm --filter @jade/bloom test:e2e    # Paperbloom alone on its own preview
 pnpm --filter @jade/pulse test:e2e    # Pulse Foundry on its own preview
+pnpm --filter @jade/lumen test:e2e    # Lumen Bay on its own preview
 pnpm --filter @jade/ridge test:e2e    # Ridgeline alone on its own preview
 pnpm --filter @jade/lab test:e2e      # Havoc Lab alone, on its own preview. Not run in CI
 pnpm --filter @jade/squishy test:e2e  # Squishy Studio alone, the same way. Not run in CI
@@ -69,6 +70,7 @@ apps/web            Vite 8 + TanStack Router (file routes, SPA) + @cloudflare/vi
   src/lib           speaker.ts (audio), round.ts (zustand game state), offline.ts (Dexie queue), feedback.ts, import.ts
 apps/bloom          Paperbloom (@jade/bloom) shares one studio between its preview and Games route
 apps/pulse          Pulse Foundry (@jade/pulse) shares its rhythm game and beat studio between the preview and Games route
+apps/lumen          Lumen Bay (@jade/lumen), a city-builder: a pure simulation, its renderer and one HUD for the preview and Games route
 apps/ridge          Ridgeline (@jade/ridge) shares one engine between its preview and Games route
 apps/lab            Havoc Lab's engine (@jade/lab), with its own preview and browser tests
 apps/squishy        Squishy Studio's engine (@jade/squishy), the same arrangement
@@ -182,6 +184,7 @@ Secrets:
 | Paperbloom | `bloom` | [bloom.md](docs/games/bloom.md) |
 | Ridgeline | `ridge` | [ridge.md](docs/games/ridge.md) |
 | Pulse Foundry | `pulse` | [pulse.md](docs/games/pulse.md) |
+| Lumen Bay | `lumen` | [lumen.md](docs/games/lumen.md) |
 | Havoc Lab | `havoc` | [havoc.md](docs/games/havoc.md) |
 | Squishy Studio | `squishy` | [squishy.md](docs/games/squishy.md) |
 | Dress-up studio and Sky City (`roxy` in code) | `roxy`, `roxy/home`, `roxy/town`, `roxy/place/$placeId` | [roxy.md](docs/games/roxy.md) |

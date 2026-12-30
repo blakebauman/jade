@@ -27,6 +27,7 @@ Missed words come back in spaced review until they stick. Every round ends with 
 **Play** is pure play, nothing about spelling, math or code:
 - **[Paperbloom](docs/games/bloom.md)** turns coloring pages into pop-up pictures. Save them to a gallery on this device.
 - **[Pulse Foundry](docs/games/pulse.md)** lets kids light a stage by keeping time, learn beats and record their own drum loops.
+- **[Lumen Bay](docs/games/lumen.md)** lets kids grow a city by the sea, keep it running and light up its great tower.
 - **[Ridgeline](docs/games/ridge.md)** brings downhill bike racing to generated mountain trails. Ride through gates and land spins for points.
 - **Havoc Lab:** a physics sandbox. Build machines, fling a robot and set off chain reactions.
 - **Squishy Studio:** mix, knead, dress and look after a squishy.
