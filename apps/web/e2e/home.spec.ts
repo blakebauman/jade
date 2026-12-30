@@ -45,6 +45,18 @@ test("two kids pick who's playing", async ({ page }) => {
 	await expect(page.getByRole("heading", { name: "Who’s playing?" })).toBeVisible();
 });
 
+test("/play goes to the only kid's games, or asks who's playing", async ({ page }) => {
+	const { headers, ids } = await family(page, ["Ivy"]);
+	await page.goto("/play");
+	await expect(page).toHaveURL(new RegExp(`/play/${ids[0]}$`));
+	await expect(homeTile(page, "Havoc Lab")).toBeVisible();
+
+	await page.request.post("/api/children", { headers, data: { name: "Max" } });
+	await page.goto("/play");
+	await expect(page).toHaveURL(/\/profiles$/);
+	await expect(page.getByRole("heading", { name: "Who’s playing?" })).toBeVisible();
+});
+
 test("every game is on the wall at once, the one played last first", async ({ page }) => {
 	const { ids } = await family(page, ["Ivy"]);
 	await page.goto(`/play/${ids[0]}`);
