@@ -67,6 +67,7 @@ export function bind(g: Engine, sound: StudioSound, opts: () => Options, save: (
 			contacts.clear();
 			pen = true;
 		}
+		g.finishUnfold();
 		c.setPointerCapture(e.pointerId);
 		contacts.set(e.pointerId, e);
 		sound.unlock();

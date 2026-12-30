@@ -163,7 +163,28 @@ export class Engine extends Paint {
 		parent.appendChild(this.r.domElement);
 		this.sync();
 	}
-	sync() {
+	// Regions on the same wing share a hinge angle, even when their paper layers rise at different times.
+	private place(i: number, rise: number, wing: number) {
+		const m = this.pieces[i]!,
+			p = this.parts[i]!;
+		const height = this.fills.get(i + 1)?.blockHeight || p.height;
+		const h = T.MathUtils.lerp(6 * p.layer, height, rise) + i * 0.015;
+		const x = m.userData.x;
+		m.position.set(x, m.userData.home, h);
+		m.rotation.set(0, 0, 0);
+		if (this.parts === grid) {
+			m.scale.z = 1 + h / 7;
+			m.position.z = 0;
+		} else if (this.parts === butterfly && i !== 14) {
+			const tilt = 0.35 * wing;
+			m.position.z += Math.abs(x) * Math.sin(tilt);
+			m.position.x = x * Math.cos(tilt);
+			m.rotation.y = -Math.sign(x) * tilt;
+		} else m.rotation.y = -x * 0.00045 * rise;
+		return h;
+	}
+	sync(animate = false) {
+		this.resetUnfold();
 		cancelAnimationFrame(this.raf);
 		for (const m of this.flecks) m.visible = false;
 		for (const m of this.antennae) m.visible = !!this.showcase.value;
@@ -176,38 +197,22 @@ export class Engine extends Paint {
 			m.visible = this.raised.has(i + 1) && !!this.parts[i]!.layer;
 			if (!m.visible) return;
 			const p = this.parts[i]!,
-				reveal = this.showcase.value;
-			const fill = this.fills.get(i + 1);
-			const height = fill?.blockHeight || p.height;
-			const h = (reveal ? height : 6 * p.layer) + i * 0.015;
-			m.position.x = m.userData.x;
-			m.position.y = m.userData.home;
-			m.position.z = h;
-			m.rotation.set(0, 0, 0);
+				fill = this.fills.get(i + 1);
+			const h = this.place(i, this.showcase.value, this.showcase.value);
 			const under = m.material.uniforms.backing!.value as T.Color;
 
 			under
 				.set(fill?.color ?? "#fffaf0")
 				.convertLinearToSRGB()
 				.multiplyScalar(0.86);
-			if (this.parts === grid) {
-				m.scale.z = 1 + h / 7;
-				m.position.z = 0;
-			} else if (reveal) {
-				if (this.parts === butterfly && i !== 14) {
-					const tilt = 0.35;
-					m.position.z += Math.abs(m.position.x) * Math.sin(tilt);
-					m.position.x = m.userData.x * Math.cos(tilt);
-					m.rotation.y = -Math.sign(m.position.x) * tilt;
-				} else m.rotation.y = -m.position.x * 0.00045;
-			}
 			ctx.shadowOffsetX = (this.light.value - 0.5) * h * 0.6;
 			ctx.shadowOffsetY = h * 0.24 + 2;
 			ctx.shadowBlur = 4 + h * 0.19;
 			ctx.fill(new Path2D(p.d));
 		});
 		this.shadows.needsUpdate = true;
-		this.draw();
+		if (animate && !this.reduced && !this.paused && this.parts !== grid) this.unfold();
+		else this.draw();
 	}
 	draw = () => {
 		this.r.render(this.scene, this.camera);
@@ -229,7 +234,8 @@ export class Engine extends Paint {
 		return { x, y, z, light: this.light.value, backdrop: this.backdrop };
 	}
 	// A null pose is a legacy gallery entry. Omitted poses keep the current scenery.
-	view(show: boolean, pose?: Pose | null) {
+	view(show: boolean, pose?: Pose | null, animate = false) {
+		this.resetUnfold();
 		this.showcase.value = Number(show);
 		this.board.rotation.set(show ? -0.65 : 0, show ? -0.32 : 0, show ? 0.12 : 0);
 		if (show && pose) {
@@ -238,7 +244,52 @@ export class Engine extends Paint {
 		}
 		this.changeBackdrop(show && pose !== undefined ? (pose?.backdrop ?? "paper") : this.backdrop);
 		this.board.scale.setScalar(show ? 0.84 : 1);
-		this.sync();
+		this.sync(show && animate);
+	}
+	private restoreUnfold?: () => void;
+	private resetUnfold() {
+		if (!this.restoreUnfold) return;
+		cancelAnimationFrame(this.raf);
+		this.restoreUnfold();
+		this.restoreUnfold = undefined;
+	}
+	finishUnfold() {
+		if (!this.restoreUnfold) return;
+		this.resetUnfold();
+		this.draw();
+	}
+	private unfold() {
+		// Cache the settled transforms once. Orbit and export can take over on any frame.
+		const rotation = this.board.rotation.clone();
+		const scale = this.board.scale.x;
+		this.restoreUnfold = () => {
+			this.board.rotation.copy(rotation);
+			this.board.scale.setScalar(scale);
+			for (let i = 0; i < this.pieces.length; i++) this.place(i, 1, 1);
+			for (const m of this.antennae) m.scale.z = 1;
+		};
+		const start = performance.now();
+		const tick = () => {
+			const t = (performance.now() - start) / 900;
+			if (t >= 1 || this.reduced) {
+				this.finishUnfold();
+				return;
+			}
+			const turn = t * t * (3 - 2 * t);
+			this.board.rotation.set(rotation.x * turn, rotation.y * turn, rotation.z * turn);
+			// Ease back early so the page corners stay inside the square viewport.
+			this.board.scale.setScalar(scale + (1 - scale) * (1 - t) ** 3);
+			const lift = (delay: number) => {
+				const u = T.MathUtils.clamp((t - delay) / (1 - delay), 0, 1);
+				return u * u * (3 - 2 * u) + 0.36 * Math.sin(Math.PI * u) ** 2;
+			};
+			const wing = lift(0.08);
+			for (let i = 0; i < this.pieces.length; i++) this.place(i, lift(Math.min(0.24, 0.035 * this.parts[i]!.layer)), wing);
+			for (const m of this.antennae) m.scale.z = 0.25 + 0.75 * lift(0.18);
+			this.draw();
+			this.raf = requestAnimationFrame(tick);
+		};
+		tick();
 	}
 	pop(id: number, at?: number) {
 		const m = this.pieces[id - 1];
