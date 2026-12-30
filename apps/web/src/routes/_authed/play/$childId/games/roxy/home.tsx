@@ -1,4 +1,5 @@
 import "#/components/roxy/room.css";
+import "#/components/roxy/sky/sky.css";
 import {
 	characterName,
 	FLOORS,
@@ -6,7 +7,6 @@ import {
 	FURNITURE_BY_ID,
 	type Furniture,
 	fits,
-	footprint,
 	type Home,
 	MAX_FURNITURE,
 	PALETTES,
@@ -16,17 +16,15 @@ import {
 } from "@jade/core/roxy";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Footprints, Lock, Paintbrush, RotateCw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Lock, RotateCw, Trash2 } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useId, useState } from "react";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { BuyChoice, CornerWallet } from "#/components/play/BuyChoice.tsx";
 import { Destinations } from "#/components/roxy/Destinations.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
-import { GameScreen, GameStatus, Hint } from "#/components/roxy/GameScreen.tsx";
+import { GameScreen, GameStatus } from "#/components/roxy/GameScreen.tsx";
 import { SoundOrb } from "#/components/roxy/SoundOrb.tsx";
 import * as sound from "#/components/roxy/sound.ts";
-import { TouchControls } from "#/components/roxy/TouchControls.tsx";
-import { useDrive } from "#/components/roxy/world/useDrive.ts";
 import { ApiError } from "#/lib/api.ts";
 import { useChild } from "#/lib/child.ts";
 import { useOnline } from "#/lib/hooks.ts";
@@ -46,7 +44,7 @@ class NoWebGL extends Component<{ children: ReactNode }, { failed: boolean }> {
 		if (this.state.failed)
 			return (
 				<p className="grid size-full place-items-center p-6 text-center text-page-muted">
-					This device can’t show the 3D room, but you can still decorate it below.
+					This device can’t show the 3D room, but the panel can still decorate it.
 				</p>
 			);
 		return this.props.children;
@@ -116,8 +114,6 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 	const home = draft.home;
 	const look = shownLook(childId, data);
 	const name = characterName(look);
-	const [mode, setMode] = useState<"play" | "decorate">("play");
-	const [walkTo, setWalkTo] = useState<{ x: number; z: number } | null>(null);
 	const [selected, setSelected] = useState<string | null>(null);
 	const [unlocking, setUnlocking] = useState<Furniture | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -135,6 +131,7 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 	/** Move or turn the picked piece, if it fits there. */
 	function shift(change: Partial<Placed>) {
 		if (!picked || !pickedItem) return;
+		if (Object.entries(change).every(([k, v]) => picked[k as keyof Placed] === v)) return;
 		const next = { ...picked, ...change };
 		if (!fits(others(picked.uid), next, pickedItem)) {
 			sound.nope();
@@ -145,6 +142,31 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 		else sound.nudged();
 		setMessage(null);
 		update(home.items.map((p) => (p.uid === picked.uid ? next : p)));
+	}
+
+	/** The square a piece's corner goes on for its middle to be here. */
+	const corner = (p: Placed, f: Furniture, to: { x: number; z: number }) => {
+		const turned = p.rot % 2 === 1;
+		return { x: Math.round(to.x - (turned ? f.d : f.w) / 2), z: Math.round(to.z - (turned ? f.w : f.d) / 2) };
+	};
+	const along = (f: Furniture, wall: "back" | "left", at: number): Partial<Placed> => {
+		const start = Math.round(at - f.w / 2);
+		return wall === "left" ? { wall, x: 0, z: start } : { wall, x: start, z: 0 };
+	};
+
+	/** Dragged: it goes along with the finger wherever it fits, and waits where it was over anything it doesn't. */
+	function pull(uid: string, to: { x: number; z: number } | { wall: "back" | "left"; at: number }) {
+		const room = draft.current();
+		const p = room.items.find((o) => o.uid === uid);
+		const item = p && FURNITURE_BY_ID.get(p.item);
+		if (!p || !item) return;
+		if (selected !== uid) setSelected(uid);
+		setMessage(null);
+		const next = { ...p, ...("at" in to ? along(item, to.wall, to.at) : corner(p, item, to)) };
+		if (next.x === p.x && next.z === p.z && next.wall === p.wall) return;
+		if (!fits({ ...room, items: room.items.filter((o) => o.uid !== uid) }, next, item)) return;
+		sound.nudged();
+		draft.set({ ...room, items: room.items.map((o) => (o.uid === uid ? next : o)) });
 	}
 
 	function add(item: Furniture) {
@@ -200,8 +222,6 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 
 	const palette = FURNITURE.filter((f) => !(f.holiday && off.has(f.holiday)));
 	const rooms = [...new Set(palette.map((f) => f.room))];
-	// Walking with the keys or the stick is for playing; decorating keeps the keys for the panel.
-	const drive = useDrive(mode === "play");
 
 	return (
 		<GameScreen
@@ -209,324 +229,262 @@ function HomeScreen({ childId, data }: { childId: string; data: Studio }) {
 			panelKey="home"
 			scene={
 				<NoWebGL>
+					<div className="sky-air" aria-hidden />
 					<Suspense fallback={<GameLoading game="roxy" label="Opening the door…" />}>
 						<HomeScene
 							home={home}
-							look={look}
-							walkTo={walkTo}
-							drive={drive}
-							selected={mode === "decorate" ? selected : null}
+							selected={selected}
 							label={`${name}’s home: ${home.items.length} things in the room`}
 							onFloor={(spot) => {
-								if (mode === "decorate" && picked && pickedItem && pickedItem.kind !== "wall") {
-									const turned = picked.rot % 2 === 1;
-									const w = turned ? pickedItem.d : pickedItem.w;
-									const d = turned ? pickedItem.w : pickedItem.d;
-									shift({ x: Math.round(spot.x - w / 2), z: Math.round(spot.z - d / 2) });
-								} else setWalkTo(spot);
+								if (picked && pickedItem && pickedItem.kind !== "wall") shift(corner(picked, pickedItem, spot));
 							}}
 							onWall={(wall, at) => {
-								if (mode === "decorate" && picked && pickedItem?.kind === "wall") {
-									const start = Math.round(at - pickedItem.w / 2);
-									shift(wall === "left" ? { wall, x: 0, z: start } : { wall, x: start, z: 0 });
-								}
+								if (picked && pickedItem?.kind === "wall") shift(along(pickedItem, wall, at));
 							}}
-							onFurniture={(uid) => {
-								if (mode === "decorate") return setSelected(uid);
-								// Playing: walk over to it (she stops beside it, never on it).
-								const p = home.items.find((x) => x.uid === uid);
-								const item = p && FURNITURE_BY_ID.get(p.item);
-								if (!p || !item) return;
-								if (item.kind === "wall") {
-									const at = p.wall === "left" ? { x: 0.6, z: p.z + item.w / 2 } : { x: p.x + item.w / 2, z: 0.8 };
-									setWalkTo(at);
-								} else {
-									const f = footprint(p, item);
-									setWalkTo({ x: f.x0 + f.w / 2, z: f.z0 + f.d / 2 });
-								}
-							}}
+							onFurniture={setSelected}
+							onDrag={pull}
 						/>
 					</Suspense>
 				</NoWebGL>
 			}
 			back={
 				<Link
-					to="/play/$childId/games/roxy"
-					params={{ childId }}
+					to="/play/$childId/games/roxy/place/$placeId"
+					params={{ childId, placeId: "loft" }}
 					className="orb glass"
-					aria-label="Back to the studio"
-					title="Back to the studio"
+					aria-label="Back to the loft"
+					title="Back to the loft"
 				>
 					<ArrowLeft aria-hidden />
 				</Link>
 			}
 			eyebrow={`${name}’s world`}
-			title={`${name}’s home`}
-			logo={<GameLogo text={`${name}’s home`} />}
+			title="Decorate the loft"
+			logo={<GameLogo text="Decorate" />}
 			orbs={
 				<>
 					<SoundOrb scene="home" />
 					<div className="room-wallet">
 						<CornerWallet wallet={data.wallet} />
 					</div>
-					<fieldset aria-label="What to do" className="room-mode">
-						<button
-							type="button"
-							className="orb"
-							aria-pressed={mode === "play"}
-							aria-label="Play"
-							title="Play"
-							onClick={() => {
-								if (mode !== "play") sound.tap();
-								setMode("play");
-							}}
-						>
-							<Footprints aria-hidden />
-							<span>Play</span>
-						</button>
-						<button
-							type="button"
-							className="orb"
-							aria-pressed={mode === "decorate"}
-							aria-label="Decorate"
-							title="Decorate"
-							onClick={() => {
-								if (mode !== "decorate") sound.tap();
-								setMode("decorate");
-							}}
-						>
-							<Paintbrush aria-hidden />
-							<span>Decorate</span>
-						</button>
-					</fieldset>
-					<Destinations childId={childId} here="home" />
+					<Destinations childId={childId} here="loft" />
 				</>
 			}
-			status={<GameStatus>{mode === "play" ? `${home.items.length} things in the room` : "Decorating"}</GameStatus>}
-			hints={
-				mode === "play" && (
-					<>
-						<Hint keys={["W", "A", "S", "D"]}>walk</Hint>
-						<Hint keys={["Space"]}>hop</Hint>
-						<Hint keys={["Click"]}>walk there</Hint>
-					</>
-				)
+			status={
+				<GameStatus>
+					{home.items.length} {home.items.length === 1 ? "thing" : "things"} in the room
+				</GameStatus>
 			}
-			touch={mode === "play" && <TouchControls drive={drive} />}
 			prompt={
 				<div className="room-tip">
 					<p role="status" className="text-sm">
 						{message ??
-							(mode === "play"
-								? `Tap the floor and ${name} walks there.`
-								: picked
-									? pickedItem?.kind === "wall"
-										? "Tap a wall to move it."
-										: "Tap the floor or use the arrows to move it."
-									: "Pick something to add, or tap a piece in the room to move it.")}
+							(picked
+								? pickedItem?.kind === "wall"
+									? "Drag it along the walls, or use the arrows."
+									: "Drag it, tap the floor, or use the arrows."
+								: "Drag anything to move it, or pick something to add.")}
 					</p>
 					{draft.saving && !online && <p className="text-sm text-page-muted">Saved on this device. It’ll sync when you’re back online.</p>}
 				</div>
 			}
-			{...(mode === "decorate" && {
-				panel: (
-					<div className="room-panel">
-						<div className="room-jump">
-							<select
-								aria-label="Jump to a section"
-								value=""
-								onChange={(e) => {
-									const heading = document.getElementById(`${id}-${e.currentTarget.value}`);
-									heading?.focus({ preventScroll: true });
-									heading?.scrollIntoView({ block: "start" });
-								}}
-							>
-								<option value="" disabled>
-									Jump to…
+			panel={
+				<div className="room-panel">
+					<div className="room-jump">
+						<select
+							aria-label="Jump to a section"
+							value=""
+							onChange={(e) => {
+								const heading = document.getElementById(`${id}-${e.currentTarget.value}`);
+								heading?.focus({ preventScroll: true });
+								heading?.scrollIntoView({ block: "start" });
+							}}
+						>
+							<option value="" disabled>
+								Jump to…
+							</option>
+							{pickedItem && <option value="picked">{pickedItem.label}</option>}
+							<option value="walls">Walls and floor</option>
+							{rooms.map((room) => (
+								<option key={room} value={room}>
+									{ROOM_LABEL[room]}
 								</option>
-								{pickedItem && <option value="picked">{pickedItem.label}</option>}
-								<option value="walls">Walls and floor</option>
-								{rooms.map((room) => (
-									<option key={room} value={room}>
-										{ROOM_LABEL[room]}
-									</option>
-								))}
-								{home.items.length > 0 && <option value="in-room">In the room</option>}
-							</select>
-							<div className="room-balance">
-								<CornerWallet wallet={data.wallet} />
-							</div>
+							))}
+							{home.items.length > 0 && <option value="in-room">In the room</option>}
+						</select>
+						<div className="room-balance">
+							<CornerWallet wallet={data.wallet} />
 						</div>
-						{unlocking && (
-							<Revealed key={unlocking.id}>
-								<BuyChoice
-									name={`the ${unlocking.label.toLowerCase()}`}
-									cost={unlocking.cost}
-									wallet={data.wallet}
-									online={online}
-									busy={busy}
-									onBuy={(pay) => void unlock(unlocking, pay)}
-									onCancel={() => setUnlocking(null)}
-								/>
-							</Revealed>
-						)}
+					</div>
+					{unlocking && (
+						<Revealed key={unlocking.id}>
+							<BuyChoice
+								name={`the ${unlocking.label.toLowerCase()}`}
+								cost={unlocking.cost}
+								wallet={data.wallet}
+								online={online}
+								busy={busy}
+								onBuy={(pay) => void unlock(unlocking, pay)}
+								onCancel={() => setUnlocking(null)}
+							/>
+						</Revealed>
+					)}
 
-						{/* Keyed by piece, so picking another (or adding one) brings its keys into view. */}
-						{picked && pickedItem && (
-							<Revealed key={picked.uid}>
-								<section aria-labelledby={`${id}-picked`} className="room-picked">
-									<div className="room-picked-title">
-										<h2 tabIndex={-1} id={`${id}-picked`} className="font-display text-xl font-semibold">
-											{pickedItem.label}
-										</h2>
-										<button
-											type="button"
-											className="key"
-											onClick={() => {
-												sound.putAway();
-												update(home.items.filter((p) => p.uid !== picked.uid));
-												setSelected(null);
-											}}
-										>
-											<Trash2 className="size-5" aria-hidden /> Put away
-										</button>
-									</div>
-									<div className="room-moves">
-										{pickedItem.kind !== "wall" && (
-											<button type="button" className="key" onClick={() => shift({ rot: (picked.rot + 1) % 4 })}>
-												<RotateCw className="size-5" aria-hidden /> <span className="short:sr-only">Turn</span>
-											</button>
-										)}
-										<MoveKeys picked={picked} kind={pickedItem.kind} onMove={shift} />
-									</div>
-									{pickedItem.colour && (
-										<Swatches
-											value={picked.c1}
-											label={`${pickedItem.label} colour`}
-											onPick={(c1) => {
-												sound.decorated();
-												update(home.items.map((p) => (p.uid === picked.uid ? { ...p, c1 } : p)));
-											}}
-										/>
-									)}
-								</section>
-							</Revealed>
-						)}
-
-						<section aria-labelledby={`${id}-walls`} className="space-y-3">
-							<h2 tabIndex={-1} id={`${id}-walls`} className="font-display text-xl font-semibold">
-								Walls and floor
-							</h2>
-							<fieldset aria-label="Wallpaper" className="flex flex-wrap gap-2">
-								{WALLPAPERS.map((w) => (
+					{/* Keyed by piece, so picking another (or adding one) brings its keys into view. */}
+					{picked && pickedItem && (
+						<Revealed key={picked.uid}>
+							<section aria-labelledby={`${id}-picked`} className="room-picked">
+								<div className="room-picked-title">
+									<h2 tabIndex={-1} id={`${id}-picked`} className="font-display text-xl font-semibold">
+										{pickedItem.label}
+									</h2>
 									<button
-										key={w}
 										type="button"
-										className="key !min-h-11"
-										data-toggle
-										aria-pressed={home.wall.pattern === w}
-										data-pressed={home.wall.pattern === w}
+										className="key"
 										onClick={() => {
-											sound.decorated();
-											draft.set({ ...home, wall: { ...home.wall, pattern: w } });
+											sound.putAway();
+											update(home.items.filter((p) => p.uid !== picked.uid));
+											setSelected(null);
 										}}
 									>
-										{PATTERN_LABEL[w]}
+										<Trash2 className="size-5" aria-hidden /> Put away
 									</button>
-								))}
-							</fieldset>
+								</div>
+								<div className="room-moves">
+									{pickedItem.kind !== "wall" && (
+										<button type="button" className="key" onClick={() => shift({ rot: (picked.rot + 1) % 4 })}>
+											<RotateCw className="size-5" aria-hidden /> <span className="short:sr-only">Turn</span>
+										</button>
+									)}
+									<MoveKeys picked={picked} kind={pickedItem.kind} onMove={shift} />
+								</div>
+								{pickedItem.colour && (
+									<Swatches
+										value={picked.c1}
+										label={`${pickedItem.label} colour`}
+										onPick={(c1) => {
+											sound.decorated();
+											update(home.items.map((p) => (p.uid === picked.uid ? { ...p, c1 } : p)));
+										}}
+									/>
+								)}
+							</section>
+						</Revealed>
+					)}
+
+					<section aria-labelledby={`${id}-walls`} className="space-y-3">
+						<h2 tabIndex={-1} id={`${id}-walls`} className="font-display text-xl font-semibold">
+							Walls and floor
+						</h2>
+						<fieldset aria-label="Wallpaper" className="flex flex-wrap gap-2">
+							{WALLPAPERS.map((w) => (
+								<button
+									key={w}
+									type="button"
+									className="key !min-h-11"
+									data-toggle
+									aria-pressed={home.wall.pattern === w}
+									data-pressed={home.wall.pattern === w}
+									onClick={() => {
+										sound.decorated();
+										draft.set({ ...home, wall: { ...home.wall, pattern: w } });
+									}}
+								>
+									{PATTERN_LABEL[w]}
+								</button>
+							))}
+						</fieldset>
+						<Swatches
+							value={home.wall.c1}
+							label="Wall colour"
+							onPick={(c1) => {
+								sound.decorated();
+								draft.set({ ...home, wall: { ...home.wall, c1 } });
+							}}
+						/>
+						<fieldset aria-label="Floor" className="flex flex-wrap gap-2">
+							{FLOORS.map((fl) => (
+								<button
+									key={fl}
+									type="button"
+									className="key !min-h-11"
+									data-toggle
+									aria-pressed={home.floor.style === fl}
+									data-pressed={home.floor.style === fl}
+									onClick={() => {
+										sound.decorated();
+										draft.set({ ...home, floor: fl === "carpet" ? { style: fl, c1: home.floor.c1 ?? "f11" } : { style: fl } });
+									}}
+								>
+									{FLOOR_LABEL[fl]}
+								</button>
+							))}
+						</fieldset>
+						{home.floor.style === "carpet" && (
 							<Swatches
-								value={home.wall.c1}
-								label="Wall colour"
+								value={home.floor.c1}
+								label="Carpet colour"
 								onPick={(c1) => {
 									sound.decorated();
-									draft.set({ ...home, wall: { ...home.wall, c1 } });
+									draft.set({ ...home, floor: { style: "carpet", c1 } });
 								}}
 							/>
-							<fieldset aria-label="Floor" className="flex flex-wrap gap-2">
-								{FLOORS.map((fl) => (
-									<button
-										key={fl}
-										type="button"
-										className="key !min-h-11"
-										data-toggle
-										aria-pressed={home.floor.style === fl}
-										data-pressed={home.floor.style === fl}
-										onClick={() => {
-											sound.decorated();
-											draft.set({ ...home, floor: fl === "carpet" ? { style: fl, c1: home.floor.c1 ?? "f11" } : { style: fl } });
-										}}
-									>
-										{FLOOR_LABEL[fl]}
-									</button>
-								))}
-							</fieldset>
-							{home.floor.style === "carpet" && (
-								<Swatches
-									value={home.floor.c1}
-									label="Carpet colour"
-									onPick={(c1) => {
-										sound.decorated();
-										draft.set({ ...home, floor: { style: "carpet", c1 } });
-									}}
-								/>
-							)}
-						</section>
+						)}
+					</section>
 
-						{rooms.map((room) => (
-							<section key={room} aria-labelledby={`${id}-${room}`} className="space-y-3">
-								<h2 tabIndex={-1} id={`${id}-${room}`} className="font-display text-xl font-semibold">
-									{ROOM_LABEL[room]}
-								</h2>
-								<ul className="room-palette">
-									{palette
-										.filter((f) => f.room === room)
-										.map((f) => (
-											<li key={f.id}>
-												<button
-													type="button"
-													className="key !min-h-11 !px-3"
-													onClick={() => add(f)}
-													aria-label={`Add ${f.label}${owned(f) ? "" : `, ${f.cost} tickets`}`}
-												>
-													{f.label}
-													{!owned(f) && (
-														<span className="inline-flex items-center gap-0.5 text-sm text-page-muted">
-															<Lock className="size-3.5" aria-hidden /> {f.cost}
-														</span>
-													)}
-												</button>
-											</li>
-										))}
-								</ul>
-							</section>
-						))}
-
-						{home.items.length > 0 && (
-							<section aria-labelledby={`${id}-in-room`} className="space-y-3">
-								<h2 tabIndex={-1} id={`${id}-in-room`} className="font-display text-xl font-semibold">
-									In the room
-								</h2>
-								<ul className="flex flex-wrap gap-2">
-									{home.items.map((p) => (
-										<li key={p.uid}>
+					{rooms.map((room) => (
+						<section key={room} aria-labelledby={`${id}-${room}`} className="space-y-3">
+							<h2 tabIndex={-1} id={`${id}-${room}`} className="font-display text-xl font-semibold">
+								{ROOM_LABEL[room]}
+							</h2>
+							<ul className="room-palette">
+								{palette
+									.filter((f) => f.room === room)
+									.map((f) => (
+										<li key={f.id}>
 											<button
 												type="button"
 												className="key !min-h-11 !px-3"
-												aria-pressed={p.uid === selected}
-												data-pressed={p.uid === selected}
-												onClick={() => setSelected(p.uid)}
+												onClick={() => add(f)}
+												aria-label={`Add ${f.label}${owned(f) ? "" : `, ${f.cost} tickets`}`}
 											>
-												{FURNITURE_BY_ID.get(p.item)?.label}
+												{f.label}
+												{!owned(f) && (
+													<span className="inline-flex items-center gap-0.5 text-sm text-page-muted">
+														<Lock className="size-3.5" aria-hidden /> {f.cost}
+													</span>
+												)}
 											</button>
 										</li>
 									))}
-								</ul>
-							</section>
-						)}
-					</div>
-				),
-			})}
+							</ul>
+						</section>
+					))}
+
+					{home.items.length > 0 && (
+						<section aria-labelledby={`${id}-in-room`} className="space-y-3">
+							<h2 tabIndex={-1} id={`${id}-in-room`} className="font-display text-xl font-semibold">
+								In the room
+							</h2>
+							<ul className="flex flex-wrap gap-2">
+								{home.items.map((p) => (
+									<li key={p.uid}>
+										<button
+											type="button"
+											className="key !min-h-11 !px-3"
+											aria-pressed={p.uid === selected}
+											data-pressed={p.uid === selected}
+											onClick={() => setSelected(p.uid)}
+										>
+											{FURNITURE_BY_ID.get(p.item)?.label}
+										</button>
+									</li>
+								))}
+							</ul>
+						</section>
+					)}
+				</div>
+			}
 		/>
 	);
 }

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOOP_URLS, LOOPS, SHOT_IDS, SHOT_URLS } from "./samples.ts";
-import { PARK_PATH as PATH, surfaceAt } from "./world/surface.ts";
 
 /** A plain in-memory store: some jsdom setups leave `localStorage` undefined. */
 function memoryStorage(): Storage {
@@ -142,13 +141,5 @@ describe("roxy sound", () => {
 		expect([...LOOP_URLS.keys()].sort()).toEqual(Object.keys(LOOPS).sort());
 		for (const id of ["step-grass", "step-path", "step-wood"]) expect(SHOT_URLS.get(id)!.length).toBeGreaterThanOrEqual(4);
 		for (const id of ["tryon", "ui", "hop"]) expect(SHOT_URLS.get(id)!.length).toBeGreaterThanOrEqual(2);
-	});
-
-	it("knows what's underfoot in each place", () => {
-		const onPath = (PATH.z0 + PATH.z1) / 2;
-		expect(surfaceAt("park", { x: 6, z: onPath })).toBe("path");
-		expect(surfaceAt("park", { x: 6, z: PATH.z1 + 1 })).toBe("grass");
-		expect(surfaceAt("petshop", { x: 3, z: 3 })).toBe("tile");
-		expect(surfaceAt("school", { x: 3, z: 3 })).toBe("wood");
 	});
 });

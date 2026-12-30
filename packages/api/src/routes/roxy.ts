@@ -21,13 +21,16 @@ import {
 	MAX_SAVED_LOOKS,
 	normalizeHome,
 	normalizeLook,
+	normalizeWorld,
 	starterHome,
 	starterLook,
+	starterWorld,
 	withoutHolidays,
 } from "@jade/core/roxy";
 import { type Db, schema } from "@jade/db";
 import { and, asc, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import type { AppEnv } from "../env.ts";
@@ -73,7 +76,7 @@ function wearable(input: unknown, unlocked: Set<string>, off: Set<HolidayId>): L
 
 /** Everything the studio needs. `day` is the family's local day, for which holiday collections are open. */
 async function studio(db: Db, parentId: string, childId: string, day: string) {
-	const [current, looks, unlocked, wallet, off, home, finds] = await Promise.all([
+	const [current, looks, unlocked, wallet, off, home, finds, world] = await Promise.all([
 		db.query.roxyCurrent.findFirst({ where: eq(schema.roxyCurrent.childId, childId) }),
 		db.select().from(schema.roxyLooks).where(eq(schema.roxyLooks.childId, childId)).orderBy(asc(schema.roxyLooks.createdAt)),
 		unlockedItems(db, childId),
@@ -81,11 +84,15 @@ async function studio(db: Db, parentId: string, childId: string, day: string) {
 		holidaysOff(db, parentId),
 		db.query.roxyHomes.findFirst({ where: eq(schema.roxyHomes.childId, childId) }),
 		db.select({ findId: schema.roxyFinds.findId }).from(schema.roxyFinds).where(eq(schema.roxyFinds.childId, childId)),
+		db.query.roxyWorlds.findFirst({ where: eq(schema.roxyWorlds.childId, childId) }),
 	]);
 	return {
 		// What was saved before a parent turned a holiday off comes back without it.
 		home: home ? homeWithoutHolidays(JSON.parse(home.homeJson) as Home, off) : starterHome(),
 		finds: finds.map((f) => f.findId),
+		world: (world && normalizeWorld(JSON.parse(world.worldJson))) || starterWorld(),
+		/** When it was saved, so a device can tell an older copy from a newer one (0: never). */
+		worldAt: world?.updatedAt.getTime() ?? 0,
 		current: current ? withoutHolidays(JSON.parse(current.lookJson) as Look, off) : starterLook(childId),
 		wornLookId: current?.wornLookId ?? null,
 		/** Nothing saved yet: a new kid, who's offered a few looks to start from. */
@@ -207,6 +214,20 @@ export const roxyRoutes = new Hono<AppEnv>()
 			.values({ childId: child.id, homeJson })
 			.onConflictDoUpdate({ target: schema.roxyHomes.childId, set: { homeJson, updatedAt: new Date() } });
 		return c.json(home);
+	})
+	/** Save the sky city, whole: the last device to save wins. Replies with it as saved, without anything this version doesn't know. */
+	.put("/world", bodyLimit({ maxSize: 128 * 1024 }), zValidator("json", z.object({ world: z.unknown() })), async (c) => {
+		const db = c.var.db;
+		const child = await ownedChild(db, c.var.userId, c.req.param("id")!);
+		const world = normalizeWorld(c.req.valid("json").world);
+		if (!world) throw new HTTPException(400, { message: "That isn’t a sky city" });
+		const worldJson = JSON.stringify(world);
+		const updatedAt = new Date();
+		await db
+			.insert(schema.roxyWorlds)
+			.values({ childId: child.id, worldJson, updatedAt })
+			.onConflictDoUpdate({ target: schema.roxyWorlds.childId, set: { worldJson, updatedAt } });
+		return c.json({ world, at: updatedAt.getTime() });
 	})
 	/** Save the look to the gallery. Every saved look in Jade is one of a kind. */
 	.post("/looks", zValidator("json", z.object({ name: z.string().trim().min(1).max(LOOK_NAME_MAX), look: z.unknown() })), async (c) => {

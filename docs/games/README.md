@@ -10,7 +10,7 @@ When the timer runs out, the game’s artwork and a single Back to Play link rep
 | Ridgeline | `ridge` | [ridge.md](ridge.md) |
 | Havoc Lab | `havoc` | [havoc.md](havoc.md) |
 | Squishy Studio | `squishy` | [squishy.md](squishy.md) |
-| Roxy: studio, home and town | `roxy`, `roxy/home`, `roxy/town`, `roxy/place/$placeId` | [roxy.md](roxy.md) |
+| Dress-up studio and Sky City (`roxy` in code) | `roxy`, `roxy/home`, `roxy/town`, `roxy/place/$placeId` | [roxy.md](roxy.md) |
 | Gobble Town | `gobble` | [gobble.md](gobble.md) |
 | Jelly Blocks | `jelly` | [jelly.md](jelly.md) |
 | Campfire Woods, with linked friends | `woods` | [woods.md](woods.md) |

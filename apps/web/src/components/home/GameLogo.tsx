@@ -11,7 +11,8 @@ const Picture = ({ id, className, lazy }: { id: Pictured; className: string; laz
 
 /** The game's name as its logo, along the tile's foot. The button carries the name for a reader, so this is hidden. */
 export function TileLogo({ id, name, lazy }: { id: TileId; name: string; lazy?: boolean }) {
-	if (id === "roxy" || id === "town") return <Lettering text={id === "town" ? `${name}’s town` : name} className="tile-lettering" tile />;
+	if (id === "roxy" || id === "town")
+		return <Lettering text={id === "town" ? `${name}’s Sky City` : name} className="tile-lettering" tile />;
 	return <Picture id={id} className="tile-logo" lazy={lazy} />;
 }
 

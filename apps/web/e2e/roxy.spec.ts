@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { earnStars, homeTile, openLanding } from "./helpers.ts";
+import { earnStars, homeTile, negativeTouchIds, openLanding } from "./helpers.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -15,15 +15,23 @@ async function setup(page: Page, names = ["Ava"]) {
 	return { h, ids };
 }
 
-/** Earn tickets the real way: things found around town, 10 tickets each. */
+/** Earn tickets the real way: things found around the city, 10 tickets each. */
 async function findThings(page: Page, h: Record<string, string>, childId: string, findIds: string[]) {
 	for (const findId of findIds) await page.request.post(`/api/children/${childId}/roxy/find`, { headers: h, data: { findId } });
 }
 
-test("style a Roxy, add cat ears with a gem, and save it to the gallery", async ({ page }) => {
+/** The panel beside the scene, opened if it isn't already. */
+async function showPanel(page: Page) {
+	const show = page.getByRole("button", { name: /^Show / });
+	const hide = page.getByRole("button", { name: /^Hide / });
+	await expect(show.or(hide).first()).toBeVisible();
+	if (await show.first().isVisible()) await show.first().click();
+}
+
+test("style a character, add cat ears with a gem, and save it to the gallery", async ({ page }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}`);
-	await homeTile(page, "Roxy").click();
+	await homeTile(page, "Jade").click();
 
 	const starters = page.getByRole("group", { name: "Looks to start from" });
 	await expect(starters.getByRole("button")).toHaveCount(4);
@@ -74,7 +82,7 @@ test("locked items cost tickets, stars too once a parent links them, and an exac
 	await page.goto(`/play/${ava}/games/roxy`);
 	await page.getByRole("tab", { name: "Face" }).click();
 	await page.getByRole("button", { name: "Starry, 15 tickets" }).click();
-	await expect(page.getByText(/Earn 15 more in the town or Gobble Town/)).toBeVisible();
+	await expect(page.getByText(/Earn 15 more in the Sky City or Gobble Town/)).toBeVisible();
 	await page.getByRole("button", { name: "Not now", exact: true }).click();
 
 	// Stars from practice don't spend in games until a parent links them.
@@ -136,19 +144,20 @@ test("a holiday's collection shows in its week, and a parent can turn it off", a
 	await expect(page.getByRole("button", { name: /^Qipao, 25 tickets, Lunar New Year/ })).toBeVisible();
 });
 
-test("decorate Roxy's home, and it's still there after a reload", async ({ page }) => {
+test("decorate the loft, and it's still there after a reload", async ({ page }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}/games/roxy`);
 	// Let the studio settle first: isVisible doesn't wait, and going home while it still loads gets interrupted.
 	await expect(page.getByRole("button", { name: "Save look" })).toBeVisible();
 	// On a phone the studio's corner keeps Home in Go to….
 	if (await page.getByRole("link", { name: "Home" }).isVisible()) await page.getByRole("link", { name: "Home" }).click();
-	else await page.goto(`/play/${ids[0]}/games/roxy/home`);
+	else await page.goto(`/play/${ids[0]}/games/roxy/place/loft`);
 	// Attached, not visible: on an upright phone the keys beside it leave the masthead no room, so only a reader hears it.
-	await expect(page.getByRole("heading", { name: "Roxy’s home" })).toBeAttached();
-	await expect(page.getByText("Tap the floor and Roxy walks there.")).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Cloud loft" })).toBeAttached();
+	await page.getByRole("link", { name: "Decorate" }).click();
+	await expect(page.getByRole("heading", { name: "Decorate the loft" })).toBeAttached();
+	await showPanel(page);
 
-	await page.getByRole("button", { name: "Decorate" }).click();
 	const jump = page.getByRole("combobox", { name: "Jump to a section" });
 	await jump.selectOption({ label: "Living room" });
 	await expect(page.getByRole("heading", { name: "Living room" })).toBeFocused();
@@ -167,12 +176,12 @@ test("decorate Roxy's home, and it's still there after a reload", async ({ page 
 	await page.getByRole("button", { name: "Dots", exact: true }).click();
 	// Locked furniture asks for tickets it doesn't have yet.
 	await page.getByRole("button", { name: "Add Piano, 30 tickets" }).click();
-	await expect(page.getByText(/Earn 30 more in the town or Gobble Town/)).toBeVisible();
+	await expect(page.getByText(/Earn 30 more in the Sky City or Gobble Town/)).toBeVisible();
 
 	await saved;
 	await page.evaluate((id) => localStorage.removeItem(`jade.roxyhome.${id}`), ids[0]!);
 	await page.reload();
-	await page.getByRole("button", { name: "Decorate" }).click();
+	await showPanel(page);
 	await expect(inRoom.getByRole("button", { name: "Sofa", exact: true })).toBeVisible();
 	await expect(inRoom.getByRole("button", { name: "Bed", exact: true })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Dots", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -182,7 +191,7 @@ test("unlocking a piece of furniture puts it in the room", async ({ page }) => {
 	const { h, ids } = await setup(page);
 	await findThings(page, h, ids[0]!, ["park-acorn", "park-kite", "school-book"]);
 	await page.goto(`/play/${ids[0]}/games/roxy/home`);
-	await page.getByRole("button", { name: "Decorate" }).click();
+	await showPanel(page);
 	await page.getByRole("button", { name: "Add Piano, 30 tickets" }).click();
 	await page.getByRole("button", { name: "30 tickets", exact: true }).click();
 	await expect(page.getByText("The piano is yours, and it’s in the room!")).toBeVisible();
@@ -196,16 +205,17 @@ test("unlocking a piece of furniture puts it in the room", async ({ page }) => {
 test("something found offline is saved once the device is back online", async ({ page, context }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}/games/roxy/town`);
-	await page.getByRole("link", { name: /^The park/ }).click();
-	await expect(page.getByRole("heading", { name: "The park" })).toBeVisible();
+	await page.getByRole("link", { name: /^Sky park/ }).click();
+	await expect(page.getByRole("heading", { name: "Sky park" })).toBeAttached();
 	await expect(page.getByText("0 of 5 found")).toBeVisible();
 	await context.setOffline(true);
-	await expect(page.getByText(/kept on this device and saved when you’re back online/)).toBeVisible();
+	await expect(page.getByText("You’re offline. Everything is kept on this device.")).toBeVisible();
+	await showPanel(page);
 	await page.getByRole("button", { name: "Help me look" }).click();
-	await expect(page.getByText(/You found the golden acorn!/)).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator(".sky-note", { hasText: "You found the golden acorn!" })).toBeVisible();
 
-	await page.getByRole("link", { name: "Back to Town" }).click();
-	await expect(page.getByRole("link", { name: /^The park.*1 of 5 found/ })).toBeVisible();
+	await page.getByRole("link", { name: "Back to the city" }).click();
+	await expect(page.getByRole("link", { name: /^Sky park.*1 of 5 found/ })).toBeVisible();
 	await expect(page.getByText("1 of 15 found")).toBeVisible();
 	const saved = page.waitForResponse((r) => r.url().endsWith("/roxy/find") && r.request().method() === "POST" && r.ok());
 	await context.setOffline(false);
@@ -213,7 +223,7 @@ test("something found offline is saved once the device is back online", async ({
 	expect((await (await page.request.get(`/api/children/${ids[0]}/roxy`)).json()).finds).toEqual(["park-acorn"]);
 });
 
-test("without 3D, Help me look still finds things", async ({ page }) => {
+test("without 3D, the list still plays: find things, use the machine, open the secret room", async ({ page }) => {
 	await page.addInitScript(() => {
 		const getContext = HTMLCanvasElement.prototype.getContext;
 		// @ts-expect-error: a device with no WebGL gets no context.
@@ -223,53 +233,133 @@ test("without 3D, Help me look still finds things", async ({ page }) => {
 	});
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}/games/roxy/place/park`);
-	await expect(page.getByText("This device can’t show the 3D town")).toBeVisible();
+	await expect(page.getByText(/This device can’t show the 3D city/)).toBeVisible();
+	await showPanel(page);
 	await page.getByRole("button", { name: "Help me look" }).click();
-	await expect(page.getByText(/You found the golden acorn!/)).toBeVisible();
+	await expect(page.locator(".sky-note", { hasText: "You found the golden acorn!" })).toBeVisible();
 	await expect(page.getByText("1 of 5 found")).toBeVisible();
+
+	await page.goto(`/play/${ids[0]}/games/roxy/place/cafe`);
+	await showPanel(page);
+	const things = page.locator("section", { has: page.getByRole("heading", { name: "Things", exact: true }) }).last();
+	const rows = things.getByRole("listitem");
+	const before = await rows.count();
+	// Two things in, one new thing out.
+	for (let i = 0; i < 2; i++) {
+		await rows.first().getByRole("button").first().click();
+		await rows.first().getByRole("button", { name: "Into the smoothie machine" }).click();
+	}
+	await expect(rows).toHaveCount(before - 1);
+	await page.getByRole("button", { name: "Try the starry door" }).click();
+	await expect(page.getByRole("button", { name: "Shut the secret room" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("go to town, find something hidden in the park, and it's counted", async ({ page }) => {
+test("from the wall to the city, find something hidden in the park, and it's counted", async ({ page }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}`);
-	await homeTile(page, "Roxy’s town").click();
-	await expect(page.getByRole("heading", { name: "Town", exact: true })).toBeVisible();
-	await page.getByRole("link", { name: /^The park/ }).click();
-	await expect(page.getByRole("heading", { name: "The park" })).toBeVisible();
+	await homeTile(page, "Jade’s Sky City").click();
+	await expect(page.getByRole("heading", { name: "Jade’s Sky City" })).toBeVisible();
+	await expect(page.locator(".sky-map").getByRole("link")).toHaveCount(6);
+	await page.getByRole("link", { name: /^Sky park/ }).click();
+	await expect(page.getByRole("link", { name: "Back to the city" })).toBeVisible();
 	await expect(page.getByText("0 of 5 found")).toBeVisible();
-
-	// "Help me look" walks Roxy over to the next hidden thing and picks it up.
+	await showPanel(page);
 	await page.getByRole("button", { name: "Help me look" }).click();
-	await expect(page.getByText(/You found the golden acorn!/)).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator(".sky-note", { hasText: "You found the golden acorn!" })).toBeVisible();
 	await expect(page.getByText("1 of 5 found")).toBeVisible();
 
-	await page.getByRole("link", { name: "Town" }).click();
-	await expect(page.getByRole("link", { name: /^The park.*1 of 5 found/ })).toBeVisible();
+	await page.getByRole("link", { name: "Back to the city" }).click();
+	await expect(page.getByRole("link", { name: /^Sky park.*1 of 5 found/ })).toBeVisible();
 
-	// The pet shop's sign leads to choosing a pet.
+	// The pet shop leads to choosing a pet.
 	await page.getByRole("link", { name: /^Pet shop/ }).click();
-	// The scene comes first: the panel opens on request (or when Roxy uses the sign).
-	await page.getByRole("button", { name: "Show what’s here" }).click();
+	await showPanel(page);
 	await page.getByRole("link", { name: "Choose a pet" }).click();
 	await expect(page.getByRole("tab", { name: "Pets" })).toHaveAttribute("aria-selected", "true");
 });
 
-test("Go to… hops between places without going back through Town", async ({ page }) => {
+test("Go to… hops between places without going back through the map", async ({ page }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}/games/roxy/place/park`);
-	await expect(page.getByRole("heading", { name: "The park" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Sky park" })).toBeAttached();
 	await page.getByRole("button", { name: "Go to…" }).click();
 	const menu = page.getByRole("dialog", { name: "Where to?" });
-	await expect(menu.getByRole("link", { name: "The park" })).toHaveAttribute("aria-current", "page");
-	await expect(menu.getByText("· here")).toBeVisible();
-	await menu.getByRole("link", { name: "Pet shop" }).click();
-	await expect(page.getByRole("heading", { name: "Pet shop" })).toBeVisible();
+	await expect(menu.getByRole("link", { name: "Sky park" })).toHaveAttribute("aria-current", "page");
+	await menu.getByRole("link", { name: "Cloud café" }).click();
+	await expect(page.getByRole("heading", { name: "Cloud café" })).toBeAttached();
 	await expect(menu).toBeHidden();
-	// Walking keys don't scroll the page or break anything; the place is still there.
-	await page.keyboard.down("ArrowUp");
-	await page.waitForTimeout(300);
-	await page.keyboard.up("ArrowUp");
-	await expect(page.getByText("0 of 5 found")).toBeVisible();
+});
+
+/** How many are in the room, from the scene's own description. */
+const counts = async (page: Page) => {
+	const label = await page.getByRole("img", { name: /people? and \d+ things|person and \d+ things/ }).getAttribute("aria-label");
+	const [, people, things] = label!.match(/(\d+) (?:person|people) and (\d+) things/)!;
+	return { people: Number(people), things: Number(things) };
+};
+
+test("pull a thing and a friend off the shelf into the room, and they're still there next time", async ({ page }) => {
+	test.slow();
+	const { h, ids } = await setup(page);
+	await page.goto(`/play/${ids[0]}/games/roxy/place/cafe`);
+	await expect(page.locator("canvas").first()).toBeVisible();
+	const was = await counts(page);
+	const box = (await page.locator("canvas").first().boundingBox())!;
+	const pull = async (name: string) => {
+		const chip = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+		await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.55, { steps: 14 });
+		await page.mouse.up();
+	};
+	// The shelf is out already where there's room for it.
+	const shelf = page.getByRole("button", { name: "Things", exact: true });
+	if ((await shelf.getAttribute("aria-expanded")) === "false") await shelf.click();
+	await pull("Strawberry");
+	await expect.poll(async () => (await counts(page)).things).toBe(was.things + 1);
+	// The save with Nova in it: on a slow machine the strawberry's goes by itself first.
+	const saved = page.waitForResponse(
+		(r) => r.url().endsWith("/roxy/world") && r.request().method() === "PUT" && r.ok() && (r.request().postData() ?? "").includes('"nova"'),
+	);
+	await page.getByRole("button", { name: "Friends", exact: true }).click();
+	await pull("Nova");
+	await expect.poll(async () => (await counts(page)).people).toBe(was.people + 1);
+	await saved;
+
+	// Another device: nothing kept here, so it comes from the account.
+	await page.evaluate(() => localStorage.clear());
+	expect((await page.request.get(`/api/children/${ids[0]}/roxy`, { headers: h })).ok()).toBe(true);
+	await page.reload();
+	await expect.poll(async () => counts(page)).toEqual({ people: was.people + 1, things: was.things + 1 });
+});
+
+test("a finger drags a friend in, and two fingers pinch without losing anything", async ({ browser, browserName }) => {
+	test.slow();
+	test.skip(browserName !== "chromium", "Real fingers are sent through Chromium's DevTools.");
+	const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 834, height: 1194 } });
+	const page = await context.newPage();
+	await negativeTouchIds(page);
+	const { ids } = await setup(page);
+	await page.goto(`/play/${ids[0]}/games/roxy/place/cafe`);
+	await expect(page.locator("canvas").first()).toBeVisible();
+	const was = await counts(page);
+	const cdp = await context.newCDPSession(page);
+	const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...at: [number, number][]) =>
+		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at.map(([x, y], i) => ({ x, y, id: i + 3 })) });
+	await page.getByRole("button", { name: "Friends", exact: true }).click();
+	const chip = (await page.getByRole("button", { name: "Nova", exact: true }).boundingBox())!;
+	const from = [chip.x + chip.width / 2, chip.y + chip.height / 2] as const;
+	const to = [417, 620] as const;
+	await touch("touchStart", [...from]);
+	for (let i = 1; i <= 14; i++) await touch("touchMove", [from[0] + ((to[0] - from[0]) * i) / 14, from[1] + ((to[1] - from[1]) * i) / 14]);
+	await touch("touchEnd");
+	await expect.poll(async () => (await counts(page)).people).toBe(was.people + 1);
+
+	// Two fingers on the sky.
+	await touch("touchStart", [60, 260], [760, 260]);
+	for (let i = 1; i <= 8; i++) await touch("touchMove", [60 + i * 20, 260], [760 - i * 20, 260]);
+	await touch("touchEnd");
+	expect(await counts(page)).toEqual({ people: was.people + 1, things: was.things });
+	await context.close();
 });
 
 test("travel to saved looks, edit an outfit and confirm before removing it", async ({ page }) => {

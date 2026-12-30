@@ -88,7 +88,7 @@ test("arrow keys move over the wall in both directions and into Learn", async ({
 	await press("ArrowRight", "Paperbloom");
 	await press("ArrowUp", "Jelly Blocks");
 	await press("Home", "Squishy Studio");
-	await press("ArrowDown", "Roxy’s town");
+	await press("ArrowDown", "Jade’s Sky City");
 	await press("ArrowDown", "Spelling");
 	await press("ArrowRight", "Math");
 	await press("End", "Code");

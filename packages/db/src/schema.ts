@@ -345,6 +345,15 @@ export const roxyHomes = sqliteTable("roxy_homes", {
 	updatedAt,
 });
 
+/** The sky city as the child left it: who and what is in each place, as JSON (see `World` in @jade/core/roxy). */
+export const roxyWorlds = sqliteTable("roxy_worlds", {
+	childId: text("child_id")
+		.primaryKey()
+		.references(() => children.id, { onDelete: "cascade" }),
+	worldJson: text("world_json").notNull(),
+	updatedAt,
+});
+
 /** Things a child has found around Roxy's town (see `FINDS` in @jade/core/roxy). */
 export const roxyFinds = sqliteTable(
 	"roxy_finds",

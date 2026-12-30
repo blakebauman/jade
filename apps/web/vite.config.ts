@@ -56,7 +56,7 @@ export default defineConfig({
 				name: "Jade's World",
 				short_name: "Jade's World",
 				description:
-					"Play Havoc Lab, Roxy’s studio and town, Gobble Town, Jelly Blocks, Campfire Woods and Phoenix DJ Party, with Spelling, Math and Code to practice.",
+					"Play Havoc Lab, Jade’s studio and Sky City, Gobble Town, Jelly Blocks, Campfire Woods and Phoenix DJ Party, with Spelling, Math and Code to practice.",
 				theme_color: "#212224",
 				background_color: "#212224",
 				display: "standalone",

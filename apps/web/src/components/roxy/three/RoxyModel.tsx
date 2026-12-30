@@ -67,9 +67,24 @@ const SHADE: { body: Shade[]; arm: (s: number) => Shade[]; leg: (s: number) => S
 	],
 };
 
-type Props = { look: Look; pose?: Pose; walking?: MutableRefObject<number> };
+/** What someone in the sky city is doing, read every frame: things in each hand (their right first), sitting, being carried. */
+export type Act = { hold: [boolean, boolean]; sit: boolean; carried: boolean /** When they last took a bite (ms). */; bite: number };
+/** Where things are held and worn: each hand (their right first) and the head. */
+export type Sockets = { hands: [Group, Group]; head: Group };
+/** How far forward an arm reaches when it's holding something. */
+export const REACH = 1.15;
+/** The palm, down from the shoulder. */
+export const PALM: [number, number, number] = [0, -ARM_LEN - 0.05, armBend(-ARM_LEN)];
 
-function RoxyModelBase({ look, pose, walking }: Props) {
+type Props = {
+	look: Look;
+	pose?: Pose;
+	walking?: MutableRefObject<number>;
+	act?: MutableRefObject<Act>;
+	onSockets?: (s: Sockets) => void;
+};
+
+function RoxyModelBase({ look, pose, walking, act, onSockets }: Props) {
 	const shape = (look.slots.body?.item.replace("body-", "") ?? "mid") as Shape3;
 	const d = DIMS3[shape];
 	const form = look.slots.form && ITEM.get(look.slots.form.item);
@@ -124,9 +139,19 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 		lastWorn.current = worn;
 	}, [worn]);
 
+	const told = useRef(onSockets);
+	told.current = onSockets;
+	useEffect(() => {
+		const [r, l] = arms;
+		if (r!.current && l!.current && head.current) told.current?.({ hands: [r!.current, l!.current], head: head.current });
+	}, []);
+	const seated = useRef(0);
+
 	useFrame((state, dt) => {
 		const t = state.clock.elapsedTime;
 		const k = Math.min(1, dt * 10);
+		const doing = act?.current;
+		const kick = doing?.carried && !reduced ? Math.sin(t * 11) * 0.35 : 0;
 		const n = now.current;
 		const walk = walking?.current ?? 0;
 		const swing = reduced ? 0 : Math.sin(t * 9) * walk;
@@ -166,9 +191,21 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 			}
 			spin.current.rotation.y = n.twirl;
 		}
+		const sit = doing?.sit ? 1 : 0;
+		if (Math.abs(sit - seated.current) > 0.002) busy = true;
+		seated.current = reduced ? sit : seated.current + (sit - seated.current) * k;
+		if (kick) busy = true;
 		legs.forEach((l, i) => {
-			if (l.current) l.current.rotation.x = (i ? 1 : -1) * swing * 0.55;
+			if (!l.current) return;
+			l.current.rotation.x = (i ? 1 : -1) * (swing * 0.55 + kick) - seated.current * 1.42;
+			l.current.rotation.z = seated.current * (i ? 1 : -1) * 0.12;
 		});
+		// A bite: two quick nods.
+		const chew = doing && !reduced ? (performance.now() - doing.bite) / 700 : 1;
+		if (chew < 1 && head.current) {
+			head.current.rotation.x += Math.abs(Math.sin(chew * Math.PI * 3)) * 0.16 * (1 - chew);
+			busy = true;
+		}
 		arms.forEach((a, i) => {
 			const g = a.current;
 			if (!g) return;
@@ -183,6 +220,16 @@ function RoxyModelBase({ look, pose, walking }: Props) {
 				}
 				if (p === "twirl") z = s * 1.25;
 				if (p === "wave" && i === 0) z = -2.5 + (reduced ? 0 : Math.sin(t * 6) * 0.3);
+			}
+			if (doing?.carried) {
+				z = s * 2.3;
+				x = kick * s;
+			} else if (doing?.hold[i]) {
+				z = s * 0.1;
+				x = -REACH;
+			} else if (doing?.sit && p === "stand") {
+				z = s * 0.2;
+				x = -0.55;
 			}
 			// A hop throws the arms out a little.
 			z += s * hop * 0.35;

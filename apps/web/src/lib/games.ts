@@ -8,10 +8,10 @@ export const GAMES = {
 	bloom: { name: "Paperbloom", to: "/play/$childId/games/bloom" },
 	ridge: { name: "Ridgeline", to: "/play/$childId/games/ridge" },
 	havoc: { name: "Havoc Lab", to: "/play/$childId/games/havoc" },
-	roxy: { name: "Roxy", to: "/play/$childId/games/roxy" },
+	roxy: { name: "Jade", to: "/play/$childId/games/roxy" },
 	gobble: { name: "Gobble Town", to: "/play/$childId/games/gobble" },
 	jelly: { name: "Jelly Blocks", to: "/play/$childId/games/jelly" },
-	town: { name: "Roxy’s town", to: "/play/$childId/games/roxy/town" },
+	town: { name: "Jade’s Sky City", to: "/play/$childId/games/roxy/town" },
 	woods: { name: "Campfire Woods", to: "/play/$childId/games/woods" },
 	phoenix: { name: "Phoenix DJ Party", to: "/play/$childId/games/phoenix" },
 } as const satisfies Record<GameId, { name: string; to: string }>;

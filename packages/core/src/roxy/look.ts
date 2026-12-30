@@ -19,7 +19,7 @@ export const LookSchema = z.object({
 	skin: z.enum(Object.keys(SKIN) as [SkinId, ...SkinId[]]),
 	slots: z.partialRecord(z.enum(SLOTS), WornSchema),
 	/**
-	 * What the kid calls their character (unset: "Roxy", `characterName`). Like the pet's name it isn't part of the
+	 * What the kid calls their character (unset: "Jade", `characterName`). Like the pet's name it isn't part of the
 	 * fingerprint, and it stays with the kid when they put on a saved look.
 	 */
 	name: z.string().trim().max(NAME_MAX_).optional(),
@@ -33,11 +33,11 @@ export const LOOK_NAME_MAX = 24;
 export const PET_NAME_MAX = PET_NAME_MAX_;
 export const NAME_MAX = NAME_MAX_;
 /** The character's name until the kid picks one. */
-export const DEFAULT_NAME = "Roxy";
+export const DEFAULT_NAME = "Jade";
 /** What the kid calls their character. */
 export const characterName = (look: Pick<Look, "name"> | undefined) => look?.name?.trim() || DEFAULT_NAME;
-/** `text` (written about Roxy) with the kid's own name for their character in it, say for a quest. */
-export const withName = (text: string, name: string) => text.replace(/\bRoxy\b/g, name);
+/** `text` (written about Jade) with the kid's own name for their character in it, say for a quest. */
+export const withName = (text: string, name: string) => text.replace(/\bJade\b(?!’s World)/g, name);
 export const MAX_SAVED_LOOKS = 12;
 
 /** Items that are free, or that this child has unlocked. Holiday gifts are never free: they're claimed, never bought. */

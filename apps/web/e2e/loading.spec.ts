@@ -72,7 +72,7 @@ test("with reduced motion the loading screen only fades", async ({ page }) => {
 	await watch(page);
 	const id = await setup(page);
 	await page.goto(`/play/${id}`);
-	await homeTile(page, "Roxy").click();
+	await homeTile(page, "Jade").click();
 	await expect(page.locator(".curtain")).toBeVisible();
 	await expect(page.locator(".curtain-pixels span").first()).toHaveCSS("animation-name", "none");
 	await expect(page.locator(".curtain")).toHaveCount(0, { timeout: 25_000 });

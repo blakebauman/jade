@@ -331,8 +331,8 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 					<SoundOrb scene="studio" />
 					<CornerWallet wallet={data.wallet} />
 					<Link
-						to="/play/$childId/games/roxy/home"
-						params={{ childId }}
+						to="/play/$childId/games/roxy/place/$placeId"
+						params={{ childId, placeId: "loft" }}
 						className="orb glass max-md:hidden"
 						aria-label="Home"
 						title={`${name}’s home`}

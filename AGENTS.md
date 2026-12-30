@@ -22,7 +22,7 @@ High-signal notes an agent is likely to miss. Full detail is in the sections bel
 
 ## Overview
 
-Jade's World is a kids' games portal with practice built in. Its home (`/play/$childId`) is a wall of every game (Havoc Lab, Squishy Studio, Roxy's studio, the town, Gobble Town, Jelly Blocks, Campfire Woods, Phoenix DJ Party, Ridgeline, Paperbloom), each with its own logo, the one the kid played last first and double size where it fits, then a **Learn** row: **Spelling**, **Math** and **Code**, in a fixed order, with the badges beside them. The order is `jade.shelf.{childId}` (`lib/wall.ts`; a game added since it was saved goes first, until the kid plays something). `wallLayout` lays any number of games out in whole rows for each kind of screen. The old Play home (`games/`) redirects here. `/profiles` ("Who's playing?") sends a family with one kid straight to that kid's home, which then carries the **Parents** key; the parent area's way out says "Back to games" for them. Spelling, Math and Code share sessions, per-answer saving, the offline queue, resume, Leitner review, stars/streaks/badges and the voice. Games pay their own **tickets**; practice stars stay apart unless a parent links them (see Learn and Play).
+Jade's World is a kids' games portal with practice built in. Its home (`/play/$childId`) is a wall of every game (Havoc Lab, Squishy Studio, the dress-up studio, the Sky City, Gobble Town, Jelly Blocks, Campfire Woods, Phoenix DJ Party, Ridgeline, Paperbloom), each with its own logo, the one the kid played last first and double size where it fits, then a **Learn** row: **Spelling**, **Math** and **Code**, in a fixed order, with the badges beside them. The order is `jade.shelf.{childId}` (`lib/wall.ts`; a game added since it was saved goes first, until the kid plays something). `wallLayout` lays any number of games out in whole rows for each kind of screen. The old Play home (`games/`) redirects here. `/profiles` ("Who's playing?") sends a family with one kid straight to that kid's home, which then carries the **Parents** key; the parent area's way out says "Back to games" for them. Spelling, Math and Code share sessions, per-answer saving, the offline queue, resume, Leitner review, stars/streaks/badges and the voice. Games pay their own **tickets**; practice stars stay apart unless a parent links them (see Learn and Play).
 
 Jade's World is a spelling bee and math practice app for 8–11 year olds. Spelling leads; the lines below describe it.
 - **Who uses it:** a parent loads word lists; a child plays on a laptop or an iPad.
@@ -159,7 +159,7 @@ Secrets:
 - Archiving never touches Review: review is per child from `word_progress`, not per list.
 
 **Learn and Play (`core/src/play.ts`, `routes/play.ts`, `lib/play.ts`):**
-- Games pay **tickets**: 10 per town find (first time only), and a game's go through `POST …/play/earn {key, tickets}` (once per key, e.g. `gobble:<seed>`, at most 30; nothing while Free). Wallets live on `child_stats`: `tickets_earned`/`tickets_spent`; `total_stars` is lifetime (badges read it, never goes down) and `stars_spent` is what games took.
+- Games pay **tickets**: 10 per Sky City find (first time only), and a game's go through `POST …/play/earn {key, tickets}` (once per key, e.g. `gobble:<seed>`, at most 30; nothing while Free). Wallets live on `child_stats`: `tickets_earned`/`tickets_spent`; `total_stars` is lifetime (badges read it, never goes down) and `stars_spent` is what games took.
 - Per kid, `child_play` (no row = defaults: tickets, not linked, open): `free`; `stars` (stars can pay too); `practice_first` + `goal` (`round` = a finished round with ≥5 answers, `stars5`, `stars10`, `stars20`, on the family `day`, tallied in `daily_practice` by `recordAttempts` and finish); `time_costs` (5 stars buy 10 minutes, `minutes_bought`/`seconds_used`). Parents set it in Kids → Learn and Play (`PUT …/play`), and can turn off both limits together. A parent can also grant 10 minutes through `POST …/play/time/gift` while metered; the server compares the previous lifetime minute total, so a retried tap never pays twice.
 - Turning Free off runs `keepWhatsUsed`: anything worn, in a saved look or placed at home becomes an unlock (cost 0).
 - `GET …/play?day=` returns settings, wallet, today, time and `shut`/`outOfTime`/`open` (in `jade-data` with `ignoreSearch`). `games/route.tsx` sends a closed kid from any game back to the home (through `games/`, which redirects) (a speed bump, like the PIN) and runs `usePlayClock`: seconds count only while a game screen is visible, kept in `jade.playtime.{childId}`, sent every 30s/on hide to `POST …/play/time/used` (only ever moves forward, capped at what was bought). GameScreen shows minutes left (never seconds); at zero `TimeUp` covers the screen, unless a game passes `goInProgress` (it finishes the go first).
@@ -174,7 +174,7 @@ Secrets:
 | Ridgeline | `ridge` | [ridge.md](docs/games/ridge.md) |
 | Havoc Lab | `havoc` | [havoc.md](docs/games/havoc.md) |
 | Squishy Studio | `squishy` | [squishy.md](docs/games/squishy.md) |
-| Roxy: studio, home and town | `roxy`, `roxy/home`, `roxy/town`, `roxy/place/$placeId` | [roxy.md](docs/games/roxy.md) |
+| Dress-up studio and Sky City (`roxy` in code) | `roxy`, `roxy/home`, `roxy/town`, `roxy/place/$placeId` | [roxy.md](docs/games/roxy.md) |
 | Gobble Town | `gobble` | [gobble.md](docs/games/gobble.md) |
 | Jelly Blocks | `jelly` | [jelly.md](docs/games/jelly.md) |
 | Campfire Woods, with linked friends | `woods` | [woods.md](docs/games/woods.md) |
@@ -223,7 +223,7 @@ Read `PRODUCT.md` (product truth) and `DESIGN.md` (the visual system) before any
 - Feedback colour goes on tile edges and corner marks. Letter ink stays dark.
 - No emoji as icons; use lucide.
 - Kids are identified by their initial on a round vinyl sticker plus a chosen number on a foil chip (`KidTile`).
-- **Coed:** copy never assumes the kid's gender. Say "your kid", "they" or the kid's name, never "she" or "he" for the player, in the UI, docs and code comments alike. Roxy is a character; her pronouns are hers.
+- **Coed:** copy never assumes the kid's gender. Say "your kid", "they" or the kid's name, never "she" or "he" for the player, in the UI, docs and code comments alike. The dress-up character is Jade until the kid renames them (`roxy` in code); say the name or "your character".
 
 **iPad and iPhone:**
 - The round screen sizes itself to `--vvh` (`useVisualViewport`) so the answer row stays above the on-screen keyboard. `compact` (keyboard up, or under 480px tall: a phone on its side) tightens both rounds.
