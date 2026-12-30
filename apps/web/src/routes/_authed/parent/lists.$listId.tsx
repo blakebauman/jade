@@ -10,6 +10,7 @@ import { ApiError, api, failure, isParent, type ListWord, type WordList } from "
 import { useCoarsePointer } from "#/lib/hooks.ts";
 import { preparePhoto, wordsFromFile } from "#/lib/import.ts";
 import { childrenQuery, listQuery } from "#/lib/queries.ts";
+import { useUpdateHold } from "#/lib/updateHold.ts";
 import { warmList } from "#/lib/warm.ts";
 
 export const Route = createFileRoute("/_authed/parent/lists/$listId")({ component: ListEditor });
@@ -133,6 +134,9 @@ function ListEditor() {
 	useEffect(() => {
 		if (draft) writeDraft(listId, dirty ? draft : null);
 	}, [draft, dirty, listId]);
+
+	// Words also arrive without typing: a photo, a file, a pack. A new list's Save bar is where the offer would be.
+	useUpdateHold(isNew || dirty || ocrBusy);
 
 	// Leaving on purpose (after saving or deleting) skips the "unsaved changes" question.
 	const leaving = useRef(false);

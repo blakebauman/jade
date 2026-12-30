@@ -2,13 +2,16 @@
  * Getting past a file that didn't arrive. For a minute or so after a release, some of Cloudflare's servers don't have
  * the new files yet. The Worker gets them from where releases are kept, but if that fails too, so does an `import()`. Loading the page again shortly
  * after puts it right. `jadeReload` (in index.html, so it works even when the app's own script is what failed) does
- * that a few times, further apart each time, then says no.
+ * that a few times, further apart each time, then says no. Each time it changes to a version that waits (`jadeFresh`), so
+ * a release that can't start is still put right by the next one, without the "Update now" bar.
  */
 
 declare global {
 	interface Window {
 		/** Loads the page again in a moment. False when it has tried enough, is offline, or can't keep count. */
 		jadeReload?: () => boolean;
+		/** Loads the page again, or `to`, in the version that waits if there is one. */
+		jadeFresh?: (to?: string) => void;
 	}
 }
 
@@ -36,5 +39,6 @@ export function reloadNow() {
 	try {
 		sessionStorage.removeItem("jade.reloads");
 	} catch {}
-	window.location.reload();
+	if (window.jadeFresh) window.jadeFresh();
+	else window.location.reload();
 }

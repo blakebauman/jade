@@ -19,6 +19,24 @@
 			// Here rather than in the app, since the app's own script may be the one that's missing.
 			(() => {
 				var KEY = "jade.reloads", WAITS = [1000, 4000, 10000], due = false;
+				// A version that waits (lib/updates.ts) may be the one that puts this right, so change to it first.
+				window.jadeFresh = (to) => {
+					var gone = false;
+					var go = () => {
+						if (gone) return;
+						gone = true;
+						if (to) location.assign(to);
+						else location.reload();
+					};
+					var workers = navigator.serviceWorker;
+					if (!workers) return go();
+					setTimeout(go, 2000);
+					workers.getRegistration().then((r) => {
+						if (!r?.waiting) return go();
+						workers.addEventListener("controllerchange", go, { once: true });
+						r.waiting.postMessage({ type: "SKIP_WAITING" });
+					}).catch(go);
+				};
 				window.jadeReload = () => {
 					if (due) return true;
 					if (!navigator.onLine) return false;
@@ -28,7 +46,7 @@
 						const n = last && Date.now() - last.at < 120000 ? last.n : 0;
 						if (n >= WAITS.length) return false;
 						sessionStorage.setItem(KEY, JSON.stringify({ n: n + 1, at: Date.now() + WAITS[n] }));
-						setTimeout(() => location.reload(), WAITS[n]);
+						setTimeout(() => window.jadeFresh(), WAITS[n]);
 						due = true;
 						return true;
 					} catch (e) {
@@ -36,9 +54,8 @@
 						return false;
 					}
 				};
-				addEventListener("error", (e) => {
-					if (!(e.target instanceof HTMLScriptElement) || window.jadeReload()) return;
-					// Out of tries (or offline), with nothing on the page: say so, plainly.
+				// Nothing on the page, and nothing coming: say so, plainly.
+				var sorry = () => {
 					var root = document.getElementById("root");
 					if (!root || root.firstChild) return;
 					var main = document.createElement("main"), h = document.createElement("h1"), p = document.createElement("p"), b = document.createElement("button");
@@ -48,9 +65,33 @@
 					p.textContent = "Check the internet, then try again.";
 					b.textContent = "Try again";
 					b.style.cssText = "min-height:3rem;padding:0 1.25rem;font:inherit;border-radius:0.85rem;border:0";
-					b.onclick = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+					b.onclick = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} window.jadeFresh(); };
 					main.append(h, p, b);
 					root.append(main);
+				};
+				// The app's script arrived but failed before it drew anything: a broken release, so there's no "Update now" to
+				// press. Change to a newer version as soon as one is here; without one a reload would only fail again.
+				var stuck = false;
+				var broken = () => {
+					var root = document.getElementById("root");
+					if (stuck || root?.firstChild) return;
+					stuck = true;
+					setTimeout(sorry, 3000);
+					var workers = navigator.serviceWorker;
+					if (!workers) return;
+					workers.getRegistration().then((r) => {
+						if (!r) return;
+						var watch = (w) => w?.addEventListener("statechange", () => { if (w.state === "installed") window.jadeReload(); });
+						if (r.waiting) return window.jadeReload();
+						watch(r.installing);
+						r.addEventListener("updatefound", () => watch(r.installing));
+						return r.update();
+					}).catch(() => {});
+				};
+				addEventListener("error", (e) => {
+					if (e.target === window) broken();
+					// Out of tries (or offline) once jadeReload says no.
+					else if (e.target instanceof HTMLScriptElement && !window.jadeReload()) sorry();
 				}, true);
 			})();
 		</script>

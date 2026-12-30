@@ -3,11 +3,14 @@ import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Problem } from "#/components/Problem.tsx";
+import { UpdateBar } from "#/components/UpdateBar.tsx";
 import { stopImpersonating } from "#/lib/admin.ts";
 import { authClient } from "#/lib/auth.ts";
 import { forgetDevice, rememberedUser, rememberUser } from "#/lib/device.ts";
 import { parentQuery } from "#/lib/queries.ts";
 import { applyAppearance } from "#/lib/theme.ts";
+import { useUpdateHold } from "#/lib/updateHold.ts";
+import { isPlaying } from "#/lib/updateScreens.ts";
 
 type User = NonNullable<Awaited<ReturnType<typeof authClient.getSession>>["data"]>["user"];
 
@@ -50,6 +53,7 @@ export const Route = createFileRoute("/_authed")({
 function Authed() {
 	const { data: parent } = useQuery(parentQuery);
 	const appearance = parent?.appearance;
+	useUpdateHold(useLocation({ select: (l) => isPlaying(l.pathname) }));
 	useEffect(() => {
 		if (appearance) applyAppearance(appearance);
 	}, [appearance]);
@@ -57,6 +61,7 @@ function Authed() {
 		<>
 			<ImpersonationBar />
 			<Outlet />
+			<UpdateBar />
 		</>
 	);
 }

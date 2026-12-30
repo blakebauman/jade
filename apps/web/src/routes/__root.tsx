@@ -31,7 +31,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 					<h1 className="text-3xl font-semibold">This is taking too long</h1>
 					<p className="text-page-muted">Check your connection and try again.</p>
 					<div className="flex flex-wrap justify-center gap-3">
-						<button type="button" className="key" data-variant="go" onClick={() => window.location.reload()}>
+						<button type="button" className="key" data-variant="go" onClick={reloadNow}>
 							Try again
 						</button>
 						{import.meta.env.DEV && (
@@ -52,7 +52,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 						<button type="button" className="key" data-variant="go" onClick={reset}>
 							Try again
 						</button>
-						<a href="/" className="key">
+						<a
+							href="/"
+							className="key"
+							onClick={(e) => {
+								if (!window.jadeFresh || e.metaKey || e.ctrlKey || e.shiftKey) return;
+								e.preventDefault();
+								window.jadeFresh("/");
+							}}
+						>
 							Back to the start
 						</a>
 					</div>

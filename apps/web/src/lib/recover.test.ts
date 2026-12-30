@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isLoadError, orReload } from "./recover.ts";
+import { isLoadError, orReload, reloadNow } from "./recover.ts";
 
 afterEach(() => {
 	delete window.jadeReload;
+	delete window.jadeFresh;
+	sessionStorage.clear();
 });
 
 describe("isLoadError", () => {
@@ -44,5 +46,15 @@ describe("orReload", () => {
 		window.jadeReload = vi.fn(() => true);
 		await expect(orReload(Promise.reject(new Error("no WebGL")))).rejects.toThrow("no WebGL");
 		expect(window.jadeReload).not.toHaveBeenCalled();
+	});
+});
+
+describe("reloadNow", () => {
+	it("starts the count over and loads the page afresh, in a waiting version if there is one", () => {
+		sessionStorage.setItem("jade.reloads", "{}");
+		window.jadeFresh = vi.fn();
+		reloadNow();
+		expect(sessionStorage.getItem("jade.reloads")).toBeNull();
+		expect(window.jadeFresh).toHaveBeenCalledOnce();
 	});
 });

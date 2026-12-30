@@ -11,6 +11,7 @@ import { SignOut } from "#/components/SignOut.tsx";
 import { ApiError, api } from "#/lib/api.ts";
 import { isParentUnlocked, lockParent, unlockParent } from "#/lib/parentLock.ts";
 import { childrenQuery, parentQuery } from "#/lib/queries.ts";
+import { useUpdateHold } from "#/lib/updateHold.ts";
 
 import "#/components/parent.css";
 export const Route = createFileRoute("/_authed/parent")({ component: ParentLayout });
@@ -210,6 +211,10 @@ function ParentLayout() {
 	const navigate = useNavigate();
 	const path = useLocation({ select: (l) => l.pathname.replace(/\/$/, "") });
 	const listsOpen = useLocation({ select: (l) => l.hash === "this-week" && l.pathname.replace(/\/$/, "") === "/parent" });
+	// Anything typed or chosen on a screen may not be saved yet, so a new version waits until the parent leaves it.
+	const [edited, setEdited] = useState<string | null>(null);
+	useUpdateHold(edited === path);
+	useEffect(() => () => setEdited(null), [path]);
 	const slow = useAfter(600);
 	const out = useWayOut();
 
@@ -264,7 +269,7 @@ function ParentLayout() {
 					{out.label}
 				</Link>
 			</header>
-			<main>
+			<main onInput={() => setEdited(path)}>
 				<InstallHint />
 				<Outlet />
 			</main>
