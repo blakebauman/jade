@@ -60,7 +60,7 @@ export async function openLanding(page: Page) {
 	await page.getByRole("heading", { name: "A world to play in. Room to grow." }).waitFor();
 }
 
-/** A tile on the kid's home, in the wall of games or the Learn row, by its name ("Roxy" doesn't match "Roxy’s town"). */
+/** A tile on the kid's home, in the wall of games or the Learn row, by its name ("Jade" doesn't match "Jade’s Sky City"). */
 export const homeTile = (page: Page, name: string) =>
 	page
 		.getByRole("list", { name: /^(Games|Learn)$/ })

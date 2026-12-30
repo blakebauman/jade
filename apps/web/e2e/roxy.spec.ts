@@ -23,7 +23,7 @@ async function findThings(page: Page, h: Record<string, string>, childId: string
 test("style a Roxy, add cat ears with a gem, and save it to the gallery", async ({ page }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}`);
-	await homeTile(page, "Roxy").click();
+	await homeTile(page, "Jade").click();
 
 	const starters = page.getByRole("group", { name: "Looks to start from" });
 	await expect(starters.getByRole("button")).toHaveCount(4);
@@ -145,8 +145,8 @@ test("decorate Roxy's home, and it's still there after a reload", async ({ page 
 	if (await page.getByRole("link", { name: "Home" }).isVisible()) await page.getByRole("link", { name: "Home" }).click();
 	else await page.goto(`/play/${ids[0]}/games/roxy/home`);
 	// Attached, not visible: on an upright phone the keys beside it leave the masthead no room, so only a reader hears it.
-	await expect(page.getByRole("heading", { name: "Roxy’s home" })).toBeAttached();
-	await expect(page.getByText("Tap the floor and Roxy walks there.")).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Jade’s home" })).toBeAttached();
+	await expect(page.getByText("Tap the floor and Jade walks there.")).toBeVisible();
 
 	await page.getByRole("button", { name: "Decorate" }).click();
 	const jump = page.getByRole("combobox", { name: "Jump to a section" });
@@ -232,7 +232,7 @@ test("without 3D, Help me look still finds things", async ({ page }) => {
 test("go to town, find something hidden in the park, and it's counted", async ({ page }) => {
 	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}`);
-	await homeTile(page, "Roxy’s town").click();
+	await homeTile(page, "Jade’s Sky City").click();
 	await expect(page.getByRole("heading", { name: "Town", exact: true })).toBeVisible();
 	await page.getByRole("link", { name: /^The park/ }).click();
 	await expect(page.getByRole("heading", { name: "The park" })).toBeVisible();

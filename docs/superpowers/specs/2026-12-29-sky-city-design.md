@@ -40,7 +40,8 @@ The code stays in `apps/web` beside the studio it shares its character with, rat
 - Everything works offline; the world is kept on the device and sent when there's a connection.
 - Every drag has a tap and a keyboard way to do the same thing. Without 3D the finds can still be collected.
 - Reduced motion: things move straight to where they go.
-- The character's name always comes from `characterName`; new copy never writes one out.
+- The character is called **Jade** until the kid picks a name, and the town is **Jade’s Sky City** (decided 2026-12-29). Ids, routes and
+  tables keep `roxy`. New copy takes the name from `characterName`.
 - Never name an outside game this was modelled on.
 
 ## Build order

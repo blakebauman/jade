@@ -40,8 +40,8 @@ const games = [
 	["squishy", "Squishy Studio", "Make a squishy, dress it up and take care of it."],
 	["woods", "Campfire Woods", "Build an island with family and friends. Keep the fire going and bring lost animals home."],
 	["gobble", "Gobble Town", "Start as a tiny hole. Gobble up flowers, cars and eventually whole houses."],
-	["roxy", "Roxy’s studio", "Mix outfits, hairstyles and accessories to create a look for Roxy."],
-	["town", "Roxy’s town", "Decorate a home and hunt for hidden treasures around town."],
+	["roxy", "Jade’s studio", "Mix outfits, hairstyles and accessories to create a look for Jade."],
+	["town", "Jade’s Sky City", "Decorate a home and hunt for hidden treasures around town."],
 	["phoenix", "Phoenix DJ Party", "Mix your own beats and light up the dance floor."],
 	["jelly", "Jelly Blocks", "Turn and drop wobbly blocks to fill a row and watch it pop."],
 ] as const;

@@ -71,9 +71,9 @@ export const QUESTS: readonly Quest[] = [
 	{ id: "jelly-rows", game: "jelly", label: "Pop 10 rows in Jelly Blocks", need: 10, tickets: 8, mode: "sum", value: jelly((e) => e.rows) },
 	{ id: "jelly-big", game: "jelly", label: "Pop 8 rows in one game", need: 8, tickets: 10, mode: "best", value: jelly((e) => e.rows) },
 	{ id: "town-places", game: "town", label: "Visit 3 places in town", need: 3, tickets: 8, mode: "distinct", value: place() },
-	{ id: "town-park", game: "town", label: "Take Roxy to the park", need: 1, tickets: 5, mode: "distinct", value: place("park") },
-	{ id: "town-petshop", game: "town", label: "Take Roxy to the pet shop", need: 1, tickets: 5, mode: "distinct", value: place("petshop") },
-	{ id: "town-school", game: "town", label: "Take Roxy to school", need: 1, tickets: 5, mode: "distinct", value: place("school") },
+	{ id: "town-park", game: "town", label: "Take Jade to the park", need: 1, tickets: 5, mode: "distinct", value: place("park") },
+	{ id: "town-petshop", game: "town", label: "Take Jade to the pet shop", need: 1, tickets: 5, mode: "distinct", value: place("petshop") },
+	{ id: "town-school", game: "town", label: "Take Jade to school", need: 1, tickets: 5, mode: "distinct", value: place("school") },
 	{
 		id: "studio-try",
 		game: "studio",

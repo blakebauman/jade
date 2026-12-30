@@ -33,7 +33,7 @@ function Town() {
 					</Link>
 					<h1 className="town-logo">
 						<span className="sr-only">Town</span>
-						<GameLogo text={`${name}’s town`} />
+						<GameLogo text={`${name}’s Sky City`} />
 					</h1>
 					<SoundOrb scene="town" />
 				</header>

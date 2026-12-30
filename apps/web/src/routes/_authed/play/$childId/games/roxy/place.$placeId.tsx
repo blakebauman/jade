@@ -220,7 +220,7 @@ function Place({ childId, place, data }: { childId: string; place: PlaceId; data
 					<ArrowLeft aria-hidden />
 				</Link>
 			}
-			eyebrow={`${name}’s town`}
+			eyebrow={`${name}’s Sky City`}
 			title={info.label}
 			logo={<GameLogo text={info.label} />}
 			orbs={
