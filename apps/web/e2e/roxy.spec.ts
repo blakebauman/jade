@@ -316,7 +316,10 @@ test("pull a thing and a friend off the shelf into the room, and they're still t
 	if ((await shelf.getAttribute("aria-expanded")) === "false") await shelf.click();
 	await pull("Strawberry");
 	await expect.poll(async () => (await counts(page)).things).toBe(was.things + 1);
-	const saved = page.waitForResponse((r) => r.url().includes("/roxy/world") && r.request().method() === "PUT" && r.ok());
+	// The save with Nova in it: on a slow machine the strawberry's goes by itself first.
+	const saved = page.waitForResponse(
+		(r) => r.url().endsWith("/roxy/world") && r.request().method() === "PUT" && r.ok() && (r.request().postData() ?? "").includes('"nova"'),
+	);
 	await page.getByRole("button", { name: "Friends", exact: true }).click();
 	await pull("Nova");
 	await expect.poll(async () => (await counts(page)).people).toBe(was.people + 1);
