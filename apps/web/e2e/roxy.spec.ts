@@ -212,7 +212,7 @@ test("something found offline is saved once the device is back online", async ({
 	await expect(page.getByText("You’re offline. Everything is kept on this device.")).toBeVisible();
 	await showPanel(page);
 	await page.getByRole("button", { name: "Help me look" }).click();
-	await expect(page.getByText(/You found the golden acorn!/)).toBeVisible();
+	await expect(page.locator(".sky-note", { hasText: "You found the golden acorn!" })).toBeVisible();
 
 	await page.getByRole("link", { name: "Back to the city" }).click();
 	await expect(page.getByRole("link", { name: /^Sky park.*1 of 5 found/ })).toBeVisible();
@@ -236,7 +236,7 @@ test("without 3D, the list still plays: find things, use the machine, open the s
 	await expect(page.getByText(/This device can’t show the 3D city/)).toBeVisible();
 	await showPanel(page);
 	await page.getByRole("button", { name: "Help me look" }).click();
-	await expect(page.getByText(/You found the golden acorn!/)).toBeVisible();
+	await expect(page.locator(".sky-note", { hasText: "You found the golden acorn!" })).toBeVisible();
 	await expect(page.getByText("1 of 5 found")).toBeVisible();
 
 	await page.goto(`/play/${ids[0]}/games/roxy/place/cafe`);
@@ -265,7 +265,7 @@ test("from the wall to the city, find something hidden in the park, and it's cou
 	await expect(page.getByText("0 of 5 found")).toBeVisible();
 	await showPanel(page);
 	await page.getByRole("button", { name: "Help me look" }).click();
-	await expect(page.getByText(/You found the golden acorn!/)).toBeVisible();
+	await expect(page.locator(".sky-note", { hasText: "You found the golden acorn!" })).toBeVisible();
 	await expect(page.getByText("1 of 5 found")).toBeVisible();
 
 	await page.getByRole("link", { name: "Back to the city" }).click();
