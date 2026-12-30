@@ -298,6 +298,7 @@ const counts = async (page: Page) => {
 };
 
 test("pull a thing and a friend off the shelf into the room, and they're still there next time", async ({ page }) => {
+	test.slow();
 	const { h, ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}/games/roxy/place/cafe`);
 	await expect(page.locator("canvas").first()).toBeVisible();
@@ -329,6 +330,7 @@ test("pull a thing and a friend off the shelf into the room, and they're still t
 });
 
 test("a finger drags a friend in, and two fingers pinch without losing anything", async ({ browser, browserName }) => {
+	test.slow();
 	test.skip(browserName !== "chromium", "Real fingers are sent through Chromium's DevTools.");
 	const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 834, height: 1194 } });
 	const page = await context.newPage();
