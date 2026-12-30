@@ -7,6 +7,7 @@ export type Budget = {
 	ratio: number;
 	bloom: boolean;
 	samples: number;
+	/** The shadow map's size, or 0 for no shadows. */
 	shadow: number;
 	cars: number;
 	/** How far away buildings swap to their simpler shape. */
@@ -19,9 +20,29 @@ const TABLE: Record<Exclude<Quality, "auto">, Budget> = {
 	ultra: { pixels: 8_300_000, ratio: 3, bloom: true, samples: 8, shadow: 4096, cars: 700, near: 36, trees: 3 },
 };
 
-/** A small touch screen starts light. Everything else starts at High and gives way if it can't keep up. */
-export const budgetFor = (q: Quality, small: boolean): Budget =>
-	q === "auto" ? (small ? TABLE.performance : { ...TABLE.high, pixels: 3_700_000 }) : TABLE[q];
+/** For a computer with no graphics chip, where the processor draws every pixel. */
+const BARE: Budget = { pixels: 300_000, ratio: 1, bloom: false, samples: 0, shadow: 0, cars: 60, near: 8, trees: 1 };
+
+/**
+ * A small touch screen starts light, and a computer with no graphics chip lighter still. Everything else starts at
+ * High and gives way if it can't keep up.
+ */
+export const budgetFor = (q: Quality, small: boolean, software = false): Budget =>
+	q !== "auto" ? TABLE[q] : software ? BARE : small ? TABLE.performance : { ...TABLE.high, pixels: 3_700_000 };
+
+/** Whether this is the name of something that draws WebGL on the processor. */
+export const drawnBySoftware = (name: string) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+
+let software: boolean | undefined;
+/** Asked once, on a scratch canvas, since smoothing has to be chosen before the real one exists. */
+export function softwareGl() {
+	if (software !== undefined) return software;
+	const gl = document.createElement("canvas").getContext("webgl2");
+	const info = gl?.getExtension("WEBGL_debug_renderer_info");
+	software = !!gl && !!info && drawnBySoftware(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+	gl?.getExtension("WEBGL_lose_context")?.loseContext();
+	return software;
+}
 
 /** How many pixels to draw for each one on the page. */
 export function renderRatio(w: number, h: number, device: number, b: Budget, scale: number, limit: number) {
@@ -45,9 +66,13 @@ export class Pace {
 	private late = 0;
 	private hold = 0;
 	private wait = 50;
+	private long = false;
 	/** Takes a frame's time in seconds. True when the scale changed. */
 	frame(dt: number): boolean {
-		if (dt > 0.25) return false; // a hidden tab, not a slow one
+		// One very long frame is a tab coming back. One after another is a slow computer.
+		const before = this.long;
+		this.long = dt > 0.25;
+		if (this.long && !before) return false;
 		this.sum += dt;
 		this.n++;
 		if (this.sum < 1.2) return false;

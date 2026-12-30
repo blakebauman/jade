@@ -42,6 +42,8 @@ Menu → Picture picks the quality:
 
 Auto lowers the scene's resolution when frames run late, and puts it back if that didn't help (a phone saving its battery holds every page to 30 frames). The controls stay sharp in every mode.
 
+Without a graphics chip (a test runner, or a browser that's given up on its own), Auto draws the lightest city: 0.3 million pixels, no shadows, glow or smoothing, and fewer cars. `softwareGl` in `quality.ts` spots it by the renderer's name. Picking another quality still works, but it will be slow.
+
 The city deliberately draws more triangles than the usual budget: about 2 million on Ultra and 0.7 million on a phone on its side. They're small, instanced, and take under 250 draw calls. If a real phone struggles, `near` and `trees` in `quality.ts` are the first things to lower.
 
 ## Checking it

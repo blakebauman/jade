@@ -50,7 +50,7 @@ import { Effects } from "./effects.ts";
 import { Kit, ring, round } from "./kit.ts";
 import { isModel, loadModel, MODEL_IDS, type ModelId } from "./models.ts";
 import { cityMaterial, landMaterial, modelMaterial, roadMaterial, skyMaterial, softTiles, waterMaterial, world } from "./paint.ts";
-import { type Budget, budgetFor, Pace, type Quality, renderRatio } from "./quality.ts";
+import { type Budget, budgetFor, Pace, type Quality, renderRatio, softwareGl } from "./quality.ts";
 import { DECK, Traffic } from "./traffic.ts";
 
 export type Lens = "power" | "traffic" | "smoke" | "value" | "happy" | "safety" | "school" | "clinic" | "transit" | "park";
@@ -209,6 +209,7 @@ export class CityView {
 	/** Seconds since the last few frames, for the graphics readout and tests. */
 	readonly times: number[] = [];
 	readonly small = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900;
+	private readonly software = softwareGl();
 
 	constructor(
 		private host: HTMLElement,
@@ -217,9 +218,14 @@ export class CityView {
 		calm: boolean,
 	) {
 		this.city = city;
-		this.budget = budgetFor("auto", this.small);
+		this.budget = budgetFor("auto", this.small, this.software);
 		const canvas = document.createElement("canvas");
-		const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance", stencil: false });
+		const gl = canvas.getContext("webgl2", {
+			antialias: !this.software,
+			alpha: false,
+			powerPreference: "high-performance",
+			stencil: false,
+		});
 		if (!gl) throw new Error("webgl");
 		this.renderer = new WebGLRenderer({ canvas, context: gl });
 		this.renderer.outputColorSpace = SRGBColorSpace;
@@ -347,13 +353,14 @@ export class CityView {
 
 	setQuality(q: Quality) {
 		this.quality = q;
-		this.budget = budgetFor(q, this.small);
+		this.budget = budgetFor(q, this.small, this.software);
 		this.pace.scale = 1;
-		world.fine.value = q === "performance" ? 0.6 : 1;
+		world.fine.value = q === "performance" || (q === "auto" && this.software) ? 0.6 : 1;
 		this.traffic.most = this.budget.cars;
 		this.sun.shadow.map?.dispose();
 		this.sun.shadow.map = null;
-		this.sun.shadow.mapSize.setScalar(this.budget.shadow);
+		this.sun.castShadow = this.budget.shadow > 0;
+		if (this.sun.castShadow) this.sun.shadow.mapSize.setScalar(this.budget.shadow);
 		this.composer?.dispose();
 		this.bloom?.dispose();
 		this.composer = null;
@@ -772,7 +779,7 @@ export class CityView {
 			s.updateProjectionMatrix();
 		}
 		// Steps of whole shadow pixels, or edges crawl as the camera moves.
-		const px = (wide * 2) / this.budget.shadow;
+		const px = (wide * 2) / (this.budget.shadow || 1024);
 		const [x, z] = [Math.round(target.x / px) * px, Math.round(target.z / px) * px];
 		this.sun.target.position.set(x, 0, z);
 		this.sun.position.set(x, 0, z).addScaledVector(dir, 60);
