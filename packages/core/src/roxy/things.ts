@@ -68,7 +68,7 @@ export const THINGS: readonly Thing[] = [
 	hat("flowercrown", "Flower crown", undefined, true),
 	toy("bubble", "Forever bubble", undefined, true),
 	// Pet shop
-	toy("bone", "Squeaky bone", "soft"),
+	toy("bone", "Toy bone", "soft"),
 	toy("yarn", "Ball of yarn", "soft"),
 	toy("gear", "Shiny gear", "metal"),
 	toy("bolt", "Spark bolt", "spark"),
