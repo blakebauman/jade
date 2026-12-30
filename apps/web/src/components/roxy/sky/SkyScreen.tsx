@@ -49,9 +49,9 @@ import { GameScreen, Hint } from "../GameScreen.tsx";
 import { SoundOrb } from "../SoundOrb.tsx";
 import * as sound from "../sound.ts";
 import { FindMark, TownFinds } from "../TownFinds.tsx";
-import type { Landing } from "./drag.ts";
+import { clearOf, type Landing } from "./drag.ts";
 import { type Action, HereList } from "./HereList.tsx";
-import { dropActor, dropThing, freeHand, type Happening, openSpot } from "./play.ts";
+import { dropActor, dropThing, freeHand, type Happening, heel, OWN_PET, openSpot } from "./play.ts";
 import type { SkyHandle, Tap } from "./SkyScene.tsx";
 import { type Finger, type Guest, Tray } from "./Tray.tsx";
 
@@ -157,22 +157,25 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		if (news) say(news, true);
 	}, [childId, place, free, say]);
 
-	// What they carry comes along.
+	// What they carry comes along, and so does their pet.
+	const pet = look.slots.pet?.item;
 	useEffect(() => {
 		const from = lastPlace.get(childId);
 		if (from && from !== place) set(carryAlong(now(), from, place));
 		lastPlace.set(childId, place);
-	}, [childId, place, set, now]);
+		set(heel(now(), place, pet, kit));
+	}, [childId, place, pet, kit, set, now]);
 
 	const nameOf = useCallback(
-		(a: Pick<Actor, "who"> | undefined) => {
+		(a: Actor | undefined) => {
+			if (a?.uid === OWN_PET && look.petName) return look.petName;
 			const who = a?.who;
 			if (who?.kind === "look") return data.looks.find((l) => l.id === who.id)?.name ?? name;
 			if (who?.kind === "town") return TOWNSFOLK.find((t) => t.id === who.id)?.name ?? "Someone";
 			if (who?.kind === "pet") return `the ${ITEMS.find((i) => i.id === who.id)?.label.toLowerCase() ?? "pet"}`;
 			return name;
 		},
-		[data.looks, name],
+		[data.looks, name, look.petName],
 	);
 	const label = (kind: string) => `the ${THING.get(kind)?.label.toLowerCase() ?? "thing"}`;
 	const actorOf = (w: World, uid: string | undefined) => w.places[place].actors.find((a) => a.uid === uid);
@@ -221,7 +224,8 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 	}
 	function drop(kind: "thing" | "actor", uid: string, l: Landing) {
 		const { world: next, what } = kind === "thing" ? dropThing(now(), place, uid, l, kit) : dropActor(now(), place, uid, l, kit);
-		set(next);
+		const mine = kind === "actor" && now().places[place].actors.find((a) => a.uid === uid)?.who.kind === "me";
+		set(mine ? heelIfHere(next) : next);
 		happen(what);
 	}
 
@@ -331,9 +335,11 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 			}
 		} else if (t.on === "floor") walkMe(t.at);
 	}
+	/** Sent home, their pet stays there until they go somewhere. */
+	const heelIfHere = (w: World) => (w.places[place].actors.some((a) => a.uid === OWN_PET) ? heel(w, place, pet, kit) : w);
 	function walkMe(at: { x: number; z: number }) {
 		const me = now().places[place].actors.find((a) => a.who.kind === "me");
-		if (me) set(moveActor(now(), place, me.uid, at));
+		if (me) set(heelIfHere(moveActor(now(), place, me.uid, clearOf(kit, { ...at, y: 0 }))));
 	}
 	const walk = useRef(walkMe);
 	walk.current = walkMe;
@@ -514,7 +520,13 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 				</div>
 			}
 			back={
-				<Link to="/play/$childId/games/roxy/town" params={{ childId }} className="orb glass" aria-label="Back to Town" title="Back to Town">
+				<Link
+					to="/play/$childId/games/roxy/town"
+					params={{ childId }}
+					className="orb glass"
+					aria-label="Back to the city"
+					title="Back to the city"
+				>
 					<ArrowLeft aria-hidden />
 				</Link>
 			}

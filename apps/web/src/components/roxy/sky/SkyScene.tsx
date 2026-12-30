@@ -48,6 +48,7 @@ import { modelOf } from "./models.ts";
 import { Built, Toy } from "./paint.tsx";
 import { SKY } from "./places/index.ts";
 import type { MachineState } from "./places/types.ts";
+import { OWN_PET } from "./play.ts";
 import { DOOR, doorPieces, type Palette, THRUSTERS } from "./room.ts";
 
 /**
@@ -592,12 +593,14 @@ function Person({
 	const l = liveOf(stage.current, actor.uid);
 	const pet = actor.who.kind === "pet" ? actor.who.id : null;
 	const shown = useMemo<Look>(() => {
+		// Their own pet keeps its colours and what it wears.
+		if (actor.uid === OWN_PET) return look;
 		if (pet) return { ...look, slots: { pet: { item: pet } } } as Look;
 		if (!bare) return look;
 		// Something from the room is on their head: their own hat comes off for it.
 		const { hat: _, ...slots } = look.slots;
 		return { ...look, slots };
-	}, [look, bare, pet]);
+	}, [look, bare, pet, actor.uid]);
 	return (
 		<group
 			ref={(g) => {

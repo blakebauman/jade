@@ -120,7 +120,7 @@
 .sky-isle:focus-visible {
 	outline-color: var(--color-select);
 }
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 	.sky-isle:hover .sky-isle-art {
 		scale: 1.05;
 	}
@@ -194,6 +194,5 @@
 	.sky-isle-art > img {
 		animation: none;
 		transition: none;
-		scale: 1 !important;
 	}
 }

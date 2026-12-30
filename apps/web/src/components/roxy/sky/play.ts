@@ -1,4 +1,5 @@
 import {
+	addActor,
 	eatThing,
 	feedMachine,
 	giveThing,
@@ -8,6 +9,7 @@ import {
 	PLACE_KIT,
 	type PlaceKit,
 	putThing,
+	removeActor,
 	type SkyPlaceId,
 	seatActor,
 	THING,
@@ -15,7 +17,7 @@ import {
 	type World,
 	wearThing,
 } from "@jade/core/roxy";
-import type { Landing } from "./drag.ts";
+import { clearOf, type Landing } from "./drag.ts";
 
 /** What just happened, for its sound, its burst and the line a reader hears. */
 export type Happening =
@@ -85,4 +87,22 @@ export function openSpot(w: World, place: SkyPlaceId, kit: PlaceKit = PLACE_KIT[
 	const spots = [5.5, 4.4, 6.6, 3.3, 7.7, 2.2, 8.8, 1.2].flatMap((x) => [7.2, 6.4].map((z) => ({ x, z })));
 	if (kit.blocks) return openFloor(kit, { x: 5.5, z: 7 }, taken);
 	return spots.find((s) => taken.every((t) => Math.hypot(t.x - s.x, t.z - s.z) > 0.95)) ?? kit.start;
+}
+
+/** The kid's own pet, wherever they are. */
+export const OWN_PET = "own-pet";
+
+/** The kid's own pet at their heel: it arrives with them, and comes along when they walk, unless it's settled in a seat. */
+export function heel(w: World, place: SkyPlaceId, pet: string | undefined, kit: PlaceKit = PLACE_KIT[place]): World {
+	const { actors } = w.places[place];
+	const me = actors.find((a) => a.who.kind === "me");
+	const old = actors.find((a) => a.uid === OWN_PET);
+	const same = old?.who.kind === "pet" && old.who.id === pet;
+	if (old && !same) return heel(removeActor(w, place, OWN_PET, kit), place, pet, kit);
+	if (!pet || !me || (old && "seat" in old.at)) return w;
+	const { at } = me;
+	const by = "seat" in at ? (kit.seats.find((s) => s.id === at.seat) ?? kit.start) : at;
+	const side = by.x > kit.area.w - 1.4 ? -0.85 : 0.85;
+	const spot = clearOf(kit, { x: by.x + side, y: 0, z: Math.min(by.z + 0.35, kit.area.d - 0.4) });
+	return old ? moveActor(w, place, OWN_PET, spot) : (addActor(w, place, { kind: "pet", id: pet }, OWN_PET, spot) ?? w);
 }
