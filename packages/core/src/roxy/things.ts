@@ -99,6 +99,14 @@ export const THING: ReadonlyMap<string, Thing> = new Map(THINGS.map((t) => [t.id
 /** Every place in the city. The loft is the kid's own home. */
 export const SKY_PLACES = ["loft", "park", "petshop", "school", "cafe", "tram"] as const;
 export type SkyPlaceId = (typeof SKY_PLACES)[number];
+export const SKY_INFO: Record<SkyPlaceId, { label: string; note: string }> = {
+	loft: { label: "Cloud loft", note: "A bed, a dream maker and your own things" },
+	park: { label: "Sky park", note: "Swings, a pond and a bubble fountain" },
+	petshop: { label: "Pet shop", note: "Meet the animals and build a robot one" },
+	school: { label: "Star school", note: "Desks, the star lab and the big board" },
+	cafe: { label: "Cloud café", note: "Mix a smoothie and find the pantry" },
+	tram: { label: "Sky station", note: "Ride the tram and drop off parcels" },
+};
 
 /** What two tastes make in each place's machine, in either order. The same one twice counts too. */
 type Recipe = readonly [Taste, Taste, string];

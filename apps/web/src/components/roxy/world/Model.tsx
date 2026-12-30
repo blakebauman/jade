@@ -1,7 +1,7 @@
 import { FINISH, ToyMaterial } from "@jade/gloss";
 import { useLoader } from "@react-three/fiber";
 import { Component, type ReactNode, Suspense, useMemo } from "react";
-import { Box3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import { Box3, Color, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -23,6 +23,10 @@ export const MODELS = {
 	"street-petshop": "/models/town/street-petshop.glb",
 	"street-school": "/models/town/street-school.glb",
 	"street-cottage": "/models/town/street-cottage.glb",
+	"sky-booth": "/models/sky/booth.glb",
+	"sky-podchair": "/models/sky/podchair.glb",
+	"sky-mixer": "/models/sky/mixer.glb",
+	"sky-robot": "/models/sky/robot.glb",
 	"pet-cat": "/models/pets/pet-cat.glb",
 	"pet-dog": "/models/pets/pet-dog.glb",
 	"pet-bunny": "/models/pets/pet-bunny.glb",
@@ -42,7 +46,11 @@ export const withMeshopt = (loader: GLTFLoader) => {
 const toys = new Map<Material, ToyMaterial>();
 /** What each one is mostly made of. The street's houses are far off with busy roofs, and would look like foil. */
 const glossOf = (id: ModelId) =>
-	id === "park-slide" ? FINISH.vinyl : id === "park-tree" || id.startsWith("street-") ? FINISH.matte : FINISH.satin;
+	id === "park-slide" || id.startsWith("sky-")
+		? FINISH.vinyl
+		: id === "park-tree" || id.startsWith("street-")
+			? FINISH.matte
+			: FINISH.satin;
 
 function toToy(m: Material, gloss: number) {
 	let t = toys.get(m);
@@ -54,7 +62,26 @@ function toToy(m: Material, gloss: number) {
 	return t;
 }
 
-function Loaded({ id, height, at, rot }: { id: ModelId; height: number; at: V3; rot: number }) {
+const tints = new Map<string, ToyMaterial>();
+/** The same model in another colour: its own paint is kept as light and shade over `colour`. */
+function tinted(m: ToyMaterial, colour: string) {
+	const key = `${m.uuid}|${colour}`;
+	let t = tints.get(key);
+	if (!t) {
+		t = m.clone() as ToyMaterial;
+		t.patch("tint", (shader) => {
+			shader.uniforms.tintTo = { value: new Color(colour) };
+			shader.fragmentShader = `uniform vec3 tintTo;\n${shader.fragmentShader}`.replace(
+				"#include <map_fragment>",
+				"#include <map_fragment>\n\tdiffuseColor.rgb = tintTo * clamp( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * 1.55, 0.0, 1.15 );",
+			);
+		});
+		tints.set(key, t);
+	}
+	return t;
+}
+
+function Loaded({ id, height, at, rot, tint }: { id: ModelId; height: number; at: V3; rot: number; tint?: string | undefined }) {
 	const gltf = useLoader(GLTFLoader, MODELS[id], withMeshopt);
 	// A clone per use, so the park's four trees can share one file.
 	const { object, scale, lift } = useMemo(() => {
@@ -63,6 +90,7 @@ function Loaded({ id, height, at, rot }: { id: ModelId; height: number; at: V3; 
 			const mesh = o as Mesh;
 			if (!mesh.isMesh) return;
 			mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => toToy(m, glossOf(id))) : toToy(mesh.material, glossOf(id));
+			if (tint) mesh.material = tinted(mesh.material as ToyMaterial, tint);
 			// Receiving shadows is part of a material's compiled shader: set it before the first draw, not after (a town
 			// place's ShadowFlags would otherwise flip it a moment later and the model would compile twice).
 			mesh.receiveShadow = true;
@@ -70,7 +98,7 @@ function Loaded({ id, height, at, rot }: { id: ModelId; height: number; at: V3; 
 		const box = new Box3().setFromObject(object);
 		const scale = height / (box.max.y - box.min.y);
 		return { object, scale, lift: -box.min.y * scale };
-	}, [gltf, height, id]);
+	}, [gltf, height, id, tint]);
 	return (
 		<group position={at} rotation={[0, rot, 0]}>
 			<primitive object={object} scale={scale} position={[0, lift, 0]} />
@@ -89,7 +117,7 @@ export class Fallback extends Component<{ fallback: ReactNode; children: ReactNo
 }
 
 /** A generated model standing on the ground at `at`, `height` tall, turned `rot` about y. */
-export function Model({ fallback, ...props }: { id: ModelId; height: number; at: V3; rot?: number; fallback: ReactNode }) {
+export function Model({ fallback, ...props }: { id: ModelId; height: number; at: V3; rot?: number; tint?: string; fallback: ReactNode }) {
 	return (
 		<Fallback fallback={fallback}>
 			<Suspense fallback={fallback}>

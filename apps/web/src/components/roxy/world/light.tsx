@@ -24,11 +24,13 @@ const RIG = {
 const SUN = [7, 13, 6] as const;
 
 /** `stamp`: changes whenever something that casts has moved (furniture), so its shadow follows. */
-export function TownLights({ area, stamp }: { area: { w: number; d: number }; stamp?: string }) {
+export type Rig = (typeof RIG)["day"];
+/** `rig`: another light for a place with its own time of day (the sky city's golden hour). */
+export function TownLights({ area, stamp, rig: own }: { area: { w: number; d: number }; stamp?: string; rig?: Rig }) {
 	const night = useNight();
 	// No shadows (a device without a real graphics chip): nothing to flag, and flagging would recompile every material.
 	const shadows = useThree((s) => s.gl.shadowMap.enabled);
-	const rig = night ? RIG.night : RIG.day;
+	const rig = own ?? (night ? RIG.night : RIG.day);
 	const key = useRef<DirectionalLight>(null);
 	const target = useRef(new Object3D());
 	const cx = area.w / 2;

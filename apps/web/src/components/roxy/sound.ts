@@ -19,7 +19,7 @@ const LEVEL = 0.5;
 const MUSIC_LEVEL = 0.2;
 const AMBIENCE_LEVEL = 0.35;
 
-export type Scene = "studio" | "gallery" | "town" | "home" | "park" | "petshop" | "school";
+export type Scene = "studio" | "gallery" | "town" | "home" | "park" | "petshop" | "school" | "cafe" | "tram" | "loft";
 export type Surface = "grass" | "path" | "wood" | "tile" | "carpet";
 
 const SCENES: Record<Scene, Loop[]> = {
@@ -30,6 +30,9 @@ const SCENES: Record<Scene, Loop[]> = {
 	park: ["music-town", "amb-park"],
 	petshop: ["music-town", "amb-petshop"],
 	school: ["music-town", "amb-school"],
+	cafe: ["music-town"],
+	tram: ["music-town"],
+	loft: ["music-town", "amb-home"],
 };
 
 let ctx: AudioContext | null = null;
@@ -288,3 +291,59 @@ export function step(surface: Surface) {
 	noise(0.07, f, f * 0.7, { gain: surface === "carpet" ? 0.03 : 0.05, q: 0.9 });
 	if (surface === "wood") tone(rand(150, 175), 110, 0.07, { gain: 0.04 });
 }
+
+// ── The sky city ──
+
+/** Lifted: a tiny pop upward. */
+export const lift = () => {
+	if (!shot("ui", 0.28, { rate: 1.25, vary: 0.08 })) tone(520, 780, 0.07, { gain: 0.07 });
+};
+/** Set down: softly, whatever it is. */
+export const setDown = () => {
+	if (!shot("place", 0.26, { rate: 1.2, vary: 0.08 })) knock(0.09, 1.2);
+};
+export function bite() {
+	noise(0.07, 2600, 1300, { gain: 0.22, q: 1.4 });
+	noise(0.06, 2200, 1000, { gain: 0.16, q: 1.4, at: 0.13 });
+}
+export function sip() {
+	noise(0.32, 500, 1900, { gain: 0.12, q: 5 });
+	tone(260, 520, 0.1, { gain: 0.05, at: 0.3 });
+}
+/** The last of it: a happy little finish. */
+export function allGone() {
+	bite();
+	notes([659, 880, 1047], { at: 0.22, gap: 0.07, dur: 0.18, gain: 0.05 });
+}
+/** Into the machine: a plop. */
+export function plop() {
+	tone(620, 180, 0.13, { gain: 0.14 });
+	tone(300, 700, 0.09, { gain: 0.07, at: 0.1 });
+}
+/** The machine at work, about as long as it takes (1.6s). */
+export function blend() {
+	noise(1.55, 300, 900, { gain: 0.12, q: 2.5 });
+	tone(90, 190, 1.5, { type: "triangle", gain: 0.06 });
+	for (let i = 0; i < 7; i++) tone(rand(500, 700), rand(900, 1200), 0.08, { gain: 0.03, at: 0.15 + i * 0.19 });
+}
+export function made() {
+	notes([784, 988, 1319, 1568], { gap: 0.07, dur: 0.35, gain: 0.07 });
+}
+/** Someone beams in, or out. */
+export function beam(arriving: boolean) {
+	const up = arriving ? [523, 784, 1047, 1568] : [1568, 1047, 784, 523];
+	noise(0.5, arriving ? 700 : 3200, arriving ? 3200 : 700, { gain: 0.06, q: 2 });
+	notes(up, { gap: 0.06, dur: 0.22, gain: 0.045 });
+}
+export function secretDoor(open: boolean) {
+	noise(0.6, open ? 300 : 600, open ? 600 : 250, { gain: 0.12, q: 1.5 });
+	if (open) notes([659, 831, 988, 1319, 1661], { at: 0.35, gap: 0.08, dur: 0.3, gain: 0.05 });
+}
+/** A hello, each voice a little different. */
+export function hello(seed: number) {
+	const f = 420 + (seed % 5) * 60;
+	tone(f, f * 1.35, 0.1, { type: "triangle", gain: 0.09 });
+	tone(f * 1.2, f * 1.7, 0.13, { type: "triangle", gain: 0.08, at: 0.12 });
+}
+/** The robot waiter. */
+export const beep = () => notes([1175, 1568, 1319], { gap: 0.09, dur: 0.09, gain: 0.05 });

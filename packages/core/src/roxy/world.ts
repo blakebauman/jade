@@ -96,7 +96,7 @@ const nook: Surface = { id: "nook", x0: -1.7, z0: 3.1, x1: -0.15, z1: 5.1, y: 0,
 export const PLACE_KIT: Record<SkyPlaceId, PlaceKit> = {
 	cafe: {
 		area: AREA,
-		start: { x: 5.6, z: 6.4 },
+		start: { x: 5.5, z: 7.1 },
 		surfaces: [
 			top("counter", 0.9, 1.3, 5.5, 2.35, 1),
 			top("case", 5.75, 1.25, 7.45, 2.15, 1.42),
