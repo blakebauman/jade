@@ -98,11 +98,11 @@ describe("the sky city on this device", () => {
 		const cafe = mount(base);
 		act(() => cafe.result.current.set(moved));
 		cafe.unmount();
+		await waitFor(() => expect(sent).toEqual([moved]));
 		const park = mount(base);
 		expect(park.result.current.world).toEqual(moved);
-		const later = moveActor(moved, "park", "park-me", { x: 3, z: 7 });
+		const later = moveActor(moved, "park", "park-me", { x: 6.5, z: 6.5 });
 		act(() => park.result.current.set(later));
-		await waitFor(() => expect(replies).toHaveLength(1));
 		await act(async () => replies[0]!(saved(moved, 10)));
 		expect(kept()).toEqual({ world: later, dirty: true, at: 10 });
 		await waitFor(() => expect(sent).toHaveLength(2));
