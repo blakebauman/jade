@@ -122,6 +122,7 @@ for (const repeated of [false, true])
 		expect(await frame()).toBe(idle);
 	});
 test("every sheet loads and creator demo starts", async ({ page }) => {
+	test.setTimeout(60000);
 	for (const p of pages) {
 		await page.evaluate((id) => localStorage.setItem("paperbloom.last", JSON.stringify(id)), p.id);
 		await page.reload();
@@ -405,7 +406,7 @@ test("native sharing is opt-in, sends just the PNG and leaves the draft unchange
 });
 
 test("the full shelf unlocks in sequence and every shape is reachable", async ({ page, isMobile }, info) => {
-	test.setTimeout(100_000);
+	test.setTimeout(180_000);
 	await page.getByTitle("Studio settings").click();
 	await page.getByLabel("Reduced motion").check();
 	await page.getByTitle("Close").click();
@@ -924,4 +925,23 @@ test("Creator samples open offline without AI", async ({ page, context }) => {
 		await expect(page.getByText("0 / " + count, { exact: true })).toBeVisible();
 		expect(await state(page)).toHaveLength(count);
 	}
+});
+
+test("filter collections and open today's page from any shelf", async ({ page }) => {
+	const open = () => page.getByTitle("Pages", { exact: true }).click();
+	const picker = page.getByRole("dialog", { name: "Pages" });
+	await open();
+	const today = await picker.getByText("Page of the day").locator("..").locator("span").innerText();
+	const select = picker.getByLabel("Collection", { exact: true });
+	for (const title of ["Woodland wonders", "Sky explorers", "Sweet treats", "Enchanted valley", "Blooming patterns"]) {
+		await select.selectOption(title);
+		await expect(picker.locator(".pb-book")).toHaveCount(1);
+		const cards = picker.locator(".pb-grid button");
+		await expect(cards).toHaveCount(4);
+		await expect(cards.first()).toBeEnabled();
+		await expect(cards.first()).toBeInViewport();
+		expect(await picker.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	}
+	await picker.getByRole("button", { name: "Today", exact: true }).click();
+	await expect(page.getByText(today, { exact: true })).toBeVisible();
 });

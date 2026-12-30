@@ -43,6 +43,12 @@ test("cold start with no connection; offline sign-out is refused", async ({ page
 	await offlinePage.reload();
 	await expect(offlinePage.getByText("1 / 15", { exact: true })).toBeVisible({ timeout: 15000 });
 	await offlinePage.getByTitle("Pages", { exact: true }).click();
+	await offlinePage.getByLabel("Collection", { exact: true }).selectOption("Woodland wonders");
+	await offlinePage.getByText("Autumn fox", { exact: true }).click();
+	await expect(offlinePage.getByText("0 / 14", { exact: true })).toBeVisible();
+	await offlinePage.locator("#game-canvas").click();
+	await expect(offlinePage.getByText("1 / 14", { exact: true })).toBeVisible();
+	await offlinePage.getByTitle("Pages", { exact: true }).click();
 	await offlinePage.getByText("AI Creator", { exact: true }).click();
 	await offlinePage.getByLabel("Describe a page").fill("a turtle");
 	await expect(offlinePage.getByRole("button", { name: "Generate", exact: true })).toBeDisabled();

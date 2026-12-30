@@ -10,9 +10,9 @@ In **Reveal → Share**, choose 0.5×, 1× or 2× for playback and video export.
 
 ## Choose a collection
 
-**Pages** has nine illustrated sheets across two collections. Paper garden starts with Butterfly gardens. Ocean friends starts with Reef explorer, then opens Jellyfish ballet and Whale song. Each collection tracks its own saved pictures. Saving a new color version of the same sheet counts once toward that collection.
+**Pages** has 29 illustrated sheets across seven collections. Choose a book from **All collections** to filter the library or tap **Today** to open the daily page directly. Woodland wonders, Sky explorers, Sweet treats, Enchanted valley and Blooming patterns each have four pages. Paper garden starts with Butterfly gardens. Ocean friends starts with Reef explorer, then opens Jellyfish ballet and Whale song. Each collection tracks its own saved pictures. Saving a new color version of the same sheet counts once toward that collection.
 
-The daily pick rotates through all nine illustrations using the local calendar. Begin coloring a daily page to keep it available after the date changes. The original page IDs and saves are unchanged. Pixel art, Blank canvas and AI Creator have separate shortcuts.
+The daily pick rotates through all 29 illustrations using the local calendar. Begin coloring a daily page to keep it available after the date changes. The original page IDs and saves are unchanged. Pixel art, Blank canvas and AI Creator have separate shortcuts.
 
 ## Build with blocks
 
@@ -55,3 +55,15 @@ Use `pnpm --filter @jade/bloom test:e2e` to build and run Chromium desktop and m
 Sunny sunflower and Splashing whale are bundled paths from a Claude Sonnet 5.6 comparison using a synthetic description and illustration. Opening either page runs locally. No player requests go to Anthropic or OpenAI. Photo inclusion resets when the photo changes, Creator closes, the browser goes offline or a request starts, including failed attempts. A server fallback can process the same image within that request.
 
 Before enabling external models for children, verify provider terms, retention for the exact route and credentials, age and parental controls, content moderation and reporting. The photo checkbox controls one upload. It does not verify parental permission.
+
+### Review a new illustration
+
+The 20 sheets in [collections.json](src/collections.json) were drawn from fixed [studio briefs](artwork/briefs.mjs) with Claude Sonnet 5.6 through Jade’s AI Gateway. The preview colors were selected individually for each drawing. The game bundles only the sheet data. This workflow never reads a profile, prompt history, player photo or gallery.
+
+Run these commands from the repository root.
+
+1. Add a new permanent ID, title and original description to `apps/bloom/artwork/briefs.mjs`. Keep the same IDs and geometry for published pages so saved strokes continue to line up.
+2. For paid generation, sign in to Cloudflare using `pnpm --filter @jade/web exec cf auth login`. Run `pnpm --filter @jade/web exec node scripts/bloom-art.mjs --generate NEW_ID` with the new ID. This starts an isolated loopback Worker on port 5218, uses the remote AI binding, then closes. The command accepts brief IDs only. Existing draft files and published IDs are skipped. CI and local-only mode cannot generate. For manual artwork, put a JSON object with an array of `parts` in `apps/bloom/artifacts/drafts/NEW_ID.json` instead.
+3. Run `pnpm --filter @jade/bloom exec node artwork/review.mjs`. The reviewer uses Chromium and local port 18478. Inspect `artifacts/drafts/proof.png` and `report.json` inside the bloom package. Check silhouettes, overlaps, visual clarity and age suitability. Edit the draft’s `preview` array to choose one Flower market swatch index per piece. Rerun review after changes.
+4. Run `pnpm --filter @jade/bloom exec node artwork/review.mjs approve DIGEST` with the digest for the reviewed proof. The validator rejects malformed paths, hidden pieces and regions that cannot fit a 28 × 28 square on the 1024 × 1024 ID map. This measurement is in map pixels. Use the browser tests to check actual reachability.
+5. Run `pnpm --filter @jade/bloom exec node artwork/review.mjs check` to validate the checked-in catalog without reading drafts or contacting AI. Run `pnpm --filter @jade/bloom test:e2e` to play through every sheet. Commit the catalog and briefs together.
