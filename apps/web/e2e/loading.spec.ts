@@ -86,9 +86,15 @@ test("on a wide screen the loading picture is never stretched past what it can s
 	// One game for each size of picture.
 	for (const game of ["gobble", "squishy", "havoc", "ridge"]) {
 		await page.goto(`/play/${id}/games/${game}`, { waitUntil: "commit" });
-		const shown = await page
-			.locator(".curtain-art")
-			.evaluate((el) => ({ width: (el as HTMLElement).offsetWidth, height: (el as HTMLElement).offsetHeight }));
+		// The curtain can unmount between resolving a locator and reading its size.
+		// Take both dimensions in the frame that first has a laid-out picture.
+		const size = await page.waitForFunction(() => {
+			const art = document.querySelector<HTMLElement>(".curtain-art");
+			return art?.offsetWidth ? { width: art.offsetWidth, height: art.offsetHeight } : null;
+		});
+		const shown = await size.jsonValue();
+		await size.dispose();
+		if (!shown) throw new Error(`Missing loading picture for ${game}`);
 		const real = await page.evaluate(async (src) => {
 			const image = new Image();
 			image.src = src;

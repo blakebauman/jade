@@ -34,20 +34,25 @@ test("Pulse Foundry opens from the wall, pauses and respects play limits", async
 	await button("Sound off").click();
 	await button("Sound on").click();
 	await button("Start").click();
-	await expect(button("Pause")).toBeVisible();
-	await expect(page.locator("canvas").first()).toBeInViewport();
-	for (const key of "DFJK") await expect(button(key)).toBeInViewport();
-	if (info.project.name === "laptop") await page.keyboard.press("d");
-	else await button("D").tap();
-	await expect(page.locator(".pf-note:not([hidden]) i").first()).toBeInViewport();
-	const pads = await page.locator(".pf-pad").evaluateAll((items) => items.map((item) => item.getBoundingClientRect()));
+	// With software WebGL, serial Playwright calls can outlast all ten retries.
+	// Check the same live board in parallel, keeping the real audio clock running.
+	const note = page.locator(".pf-note:not([hidden]) i").first();
+	await expect(note).toBeInViewport();
+	const [pads] = await Promise.all([
+		page.locator(".pf-pad").evaluateAll((items) => items.map((item) => item.getBoundingClientRect())),
+		expect(button("Pause")).toBeVisible(),
+		expect(page.locator("canvas").first()).toBeInViewport(),
+		...Array.from("DFJK", (key) => expect(button(key)).toBeInViewport()),
+		info.project.name === "laptop" ? page.keyboard.press("d") : button("D").tap(),
+		shot("play"),
+	]);
 	expect(pads).toHaveLength(4);
 	for (const pad of pads) {
 		expect(pad.y).toBe(pads[0]!.y);
 		expect(Math.min(pad.width, pad.height)).toBeGreaterThanOrEqual(44);
 	}
-	await shot("play");
-	await button("Pause").click();
+	if (info.project.name === "laptop") await page.keyboard.press("Escape");
+	else await button("Pause").click();
 	await button("Resume").click();
 	await expect(button("Pause")).toBeVisible();
 	await page.getByRole("link", { name: "Back to Games" }).click();
