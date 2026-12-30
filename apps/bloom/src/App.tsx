@@ -291,6 +291,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 		if (muted !== undefined) audio.current?.mute(muted);
 		audio.current?.volumes(vol[0]!, vol[1]!, vol[2]!);
 		engine.current!.reduced = reduce;
+		if (reduce) engine.current!.finishUnfold();
 		store(`${key}.vol`, vol);
 		store(`${key}.motion`, reduce);
 	}, [vol, reduce, muted, pageKey]);
@@ -308,7 +309,9 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 	}
 	function view(v: boolean, pose?: Pose | null) {
 		input.current?.transform(0.01);
-		g!.view(v && !blank, pose);
+		const animate = v && !free && pose === undefined;
+		g!.view(v && !blank, pose, animate);
+		if (animate) audio.current?.pop();
 		reveal(v);
 	}
 	function clear() {
@@ -348,6 +351,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 		if (!db || !g || saving || !ready) return;
 		setSaving(true);
 		try {
+			g.finishUnfold();
 			const { cover, fresh } = await db.add({
 				id,
 				title: remix ? `${title} · ${remix.palette}` : title,
@@ -587,7 +591,14 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 										<span>Scenery</span>
 									</button>
 								)}
-								<button type="button" className="pb-card" onClick={() => open("Share")}>
+								<button
+									type="button"
+									className="pb-card"
+									onClick={() => {
+										g!.finishUnfold();
+										open("Share");
+									}}
+								>
 									<Share2 />
 									Share
 								</button>
@@ -759,6 +770,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 											key={key}
 											aria-pressed={g?.backdrop === key}
 											onClick={() => {
+												g!.finishUnfold();
 												g!.changeBackdrop(key);
 												g!.draw();
 												open("");
