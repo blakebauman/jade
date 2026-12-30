@@ -48,12 +48,14 @@ export function UpdateBar() {
 		};
 	}, [ready, here]);
 
-	const offered = ready && here && free;
+	const offered = ready && free;
 	async function update() {
 		setBusy(true);
 		// False when a tab became busy just then: the page stays, and the offer comes back once it's free.
 		if (!(await updates?.apply())) setBusy(false);
 	}
+	// Nowhere else, so a game has only its own status to read out.
+	if (!here) return null;
 	return (
 		<div className={offered ? "pointer-events-none sticky bottom-0 z-20 flex justify-center px-safe-4 pt-3 pb-safe-4" : undefined}>
 			<div
@@ -63,8 +65,8 @@ export function UpdateBar() {
 						: undefined
 				}
 			>
-				{/* Always in the page: a screen reader only says what changes in a status it already knows. */}
-				<p role="status" className="font-medium">
+				{/* Here before there's anything to say: a screen reader only says what changes in a status it already knows. */}
+				<p role="status" data-update-status className="font-medium">
 					{offered && "A new version is ready."}
 				</p>
 				{offered && (

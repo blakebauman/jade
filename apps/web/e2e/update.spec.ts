@@ -15,7 +15,9 @@ test.afterEach(async () => {
 });
 
 /** Releases a version whose page says which it is: an open page finds it the next time it looks. */
-async function publish(version: string) {
+async function publish(version: string, { broken = false } = {}) {
+	// A second release in one test starts from the real build too.
+	await restore();
 	const [page, worker] = [join(BUILT, "index.html"), join(BUILT, "sw.js")];
 	const [html, sw] = await Promise.all([readFile(page, "utf8"), readFile(worker, "utf8")]);
 	const revision = /(url:"index\.html",revision:")[^"]+/;
@@ -23,7 +25,10 @@ async function publish(version: string) {
 	restore = async () => {
 		await Promise.all([writeFile(page, html), writeFile(worker, sw)]);
 	};
-	await writeFile(page, html.replace("<head>", `<head><meta name="version" content="${version}" />`));
+	const named = html.replace("<head>", `<head><meta name="version" content="${version}" />`);
+	const entry = /<script type="module"[^>]*src="[^"]+"[^>]*><\/script>/;
+	if (!entry.test(html)) throw new Error("The page doesn't name the app's script as expected");
+	await writeFile(page, broken ? named.replace(entry, '<script type="module">throw new Error("broken release");</script>') : named);
 	await writeFile(worker, sw.replace(revision, `$1${version}`));
 }
 
@@ -177,4 +182,24 @@ test("the page's own recovery changes to the version that waits", async ({ page 
 	await find(page);
 	await page.evaluate(() => window.jadeFresh?.());
 	await isVersion(page, "new");
+});
+
+test("a release that arrives but can't start says so, and its fix starts by itself", async ({ page }) => {
+	await family(page);
+	await publish("broken", { broken: true });
+	await find(page);
+	await offer(page).click();
+	await isVersion(page, "broken");
+	await expect(page.getByRole("heading", { name: "Jade’s World didn’t load" })).toBeVisible({ timeout: 10_000 });
+	await publish("fixed");
+	await page.reload();
+	await isVersion(page, "fixed");
+	await expect(homeTile(page, "Havoc Lab")).toBeVisible({ timeout: 30_000 });
+});
+
+test("a game has no empty status of the offer's", async ({ page }) => {
+	await family(page);
+	await expect(page.locator("[data-update-status]")).toHaveCount(1);
+	await openHavoc(page);
+	await expect(page.locator("[data-update-status]")).toHaveCount(0);
 });
