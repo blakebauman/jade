@@ -6,6 +6,7 @@ import { GAME_IDS, type GameId, isGame, tileOrder } from "./wall.ts";
 export const GAMES = {
 	squishy: { name: "Squishy Studio", to: "/play/$childId/games/squishy" },
 	bloom: { name: "Paperbloom", to: "/play/$childId/games/bloom" },
+	pulse: { name: "Pulse Foundry", to: "/play/$childId/games/pulse" },
 	ridge: { name: "Ridgeline", to: "/play/$childId/games/ridge" },
 	havoc: { name: "Havoc Lab", to: "/play/$childId/games/havoc" },
 	roxy: { name: "Roxy", to: "/play/$childId/games/roxy" },

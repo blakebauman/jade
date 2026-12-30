@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
  * The 3D games' specs. Drawn without a GPU on CI they're heavy, so CI runs them in their own job, one at a time
  * (`E2E_GROUP=games`), and everything else beside them in another (`E2E_GROUP=other`). Unset, everything runs.
  */
-const GAMES = /(bloom|ridge|squishy|gobble|havoc|loading|menus|jelly|woods|roxy|phoenix|profile|tickets)\.spec\.ts$/;
+const GAMES = /(bloom|pulse|ridge|squishy|gobble|havoc|loading|menus|jelly|woods|roxy|phoenix|profile|tickets)\.spec\.ts$/;
 const group = process.env.E2E_GROUP;
 /** Another checkout's dev server can hold 5190; `E2E_PORT=5191` points the run at this one's. */
 const origin = `http://localhost:${process.env.E2E_PORT ?? 5190}`;

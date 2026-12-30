@@ -98,9 +98,12 @@
 }
 .game-selection {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(7, minmax(0, 1fr));
 	gap: clamp(0.85rem, 1.5vw, 1.5rem);
 	margin-block: 2rem;
+}
+.game-selection button:first-child {
+	grid-area: 1 / 1 / span 2 / span 2;
 }
 .game-selection .game-tile {
 	border-radius: min(16%, 1.4rem);

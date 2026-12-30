@@ -46,6 +46,10 @@ const ICONS: Record<string, LucideIcon> = {
 	"bloom-three": GalleryHorizontalEnd,
 	"bloom-six": Palette,
 	"bloom-dozen": Frame,
+	"pulse-first": Music,
+	"pulse-streak": Zap,
+	"pulse-five": Layers,
+	"pulse-three": Sparkles,
 	"havoc-first": Bomb,
 	"havoc-chain": Link2,
 	"havoc-build": Wrench,
@@ -88,6 +92,7 @@ export function TrophyIcon({ id, className }: { id: string; className?: string }
 /** Each game's printed face for its trophies. The last of a game's four is foil. */
 const FACE: Record<GameId, "spell" | "math" | "roxy" | "code"> = {
 	bloom: "spell",
+	pulse: "math",
 	ridge: "code",
 	havoc: "code",
 	roxy: "roxy",
