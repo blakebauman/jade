@@ -318,9 +318,10 @@
 	width: 19px;
 }
 .pb h2 {
-	font:
-		bold 26px Georgia,
-		serif;
+	font-family: inherit;
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.2;
 	margin: 0;
 }
 @container studio (max-width: 930px) or (max-height: 600px) {
