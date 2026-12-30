@@ -1,6 +1,19 @@
 /** The kid's home: which tiles there are, the order they come in, and how the wall of games is laid out. */
 
-export const GAME_IDS = ["squishy", "havoc", "roxy", "gobble", "jelly", "town", "woods", "phoenix", "ridge", "bloom", "pulse"] as const;
+export const GAME_IDS = [
+	"squishy",
+	"havoc",
+	"roxy",
+	"gobble",
+	"jelly",
+	"town",
+	"woods",
+	"phoenix",
+	"ridge",
+	"bloom",
+	"pulse",
+	"lumen",
+] as const;
 export const LEARN_IDS = ["spelling", "math", "code"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type LearnId = (typeof LEARN_IDS)[number];

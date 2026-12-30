@@ -31,10 +31,12 @@ test("every game has its artwork and logo on the public homepage", async ({ page
 	await page.getByRole("link", { name: "Games" }).click();
 	const gallery = page.getByRole("region", { name: "Explore the games" });
 	const tiles = gallery.locator("button[aria-pressed]");
-	await expect(tiles).toHaveCount(11);
+	await expect(tiles).toHaveCount(12);
 	const havoc = gallery.getByRole("button", { name: "Havoc Lab", pressed: true });
 	await expect(havoc.locator(".tile-logo")).toHaveAttribute("src", "/tiles/havoc-logo.webp");
-	await expect(tiles.filter({ has: page.locator(".tile-logo, .tile-lettering") })).toHaveCount(11);
+	await expect(tiles.filter({ has: page.locator(".tile-logo, .tile-lettering") })).toHaveCount(12);
+	// The pictures load as they come near the screen, and a jump to the last could pass some by.
+	for (const tile of await tiles.all()) await tile.scrollIntoViewIfNeeded();
 	await expect
 		.poll(() =>
 			tiles.evaluateAll(
@@ -45,11 +47,15 @@ test("every game has its artwork and logo on the public homepage", async ({ page
 					}).length,
 			),
 		)
-		.toBe(11);
+		.toBe(12);
 	const pulse = gallery.getByRole("button", { name: "Pulse Foundry" });
 	await expect(pulse.locator(".tile-logo")).toHaveAttribute("src", "/tiles/pulse-logo.webp");
 	await pulse.click();
 	await expect(gallery.getByRole("heading", { name: "Pulse Foundry" })).toBeVisible();
+	const lumen = gallery.getByRole("button", { name: "Lumen Bay" });
+	await expect(lumen.locator(".tile-logo")).toHaveAttribute("src", "/tiles/lumen-logo.webp");
+	await lumen.click();
+	await expect(gallery.getByRole("heading", { name: "Lumen Bay" })).toBeVisible();
 	const bloom = gallery.getByRole("button", { name: "Paperbloom" });
 	await expect(bloom.locator(".tile-logo")).toHaveAttribute("src", "/tiles/bloom-logo.webp");
 	await bloom.click();

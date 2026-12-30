@@ -1,0 +1,37 @@
+{
+	"name": "@jade/lumen",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/LumenBay.tsx"
+	},
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"preview": "vite preview",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run src --testTimeout=60000",
+		"test:browser": "vite build && playwright test",
+		"test:e2e": "pnpm test:browser"
+	},
+	"dependencies": {
+		"@fontsource-variable/fredoka": "catalog:",
+		"@fontsource-variable/lexend": "catalog:",
+		"lucide-react": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"three": "catalog:"
+	},
+	"devDependencies": {
+		"@jade/tsconfig": "workspace:*",
+		"@playwright/test": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@types/three": "catalog:",
+		"pngjs": "^7.0.0",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"vitest": "catalog:"
+	}
+}
