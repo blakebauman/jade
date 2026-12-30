@@ -207,3 +207,42 @@ describe("a saved sky city", () => {
 		expect(normalizeWorld({ v: 9 })).toBeNull();
 	});
 });
+
+describe("nothing goes missing", () => {
+	const under = (p: (typeof SKY_PLACES)[number], at: { x: number; z: number }) =>
+		[...(PLACE_KIT[p].blocks ?? []), ...PLACE_KIT[p].surfaces.filter((s) => !s.secret && s.y > 0 && s.y < 1.5)].some(
+			(b) => at.x > b.x0 && at.x < b.x1 && at.z > b.z0 && at.z < b.z1,
+		);
+	it("puts what someone seated was holding on open floor, in every seat", () => {
+		for (const p of SKY_PLACES)
+			for (const seat of PLACE_KIT[p].seats) {
+				let w = takeFromShelf(starterWorld(), p, "donut", "d", { x: 5, y: 0, z: 7 })!;
+				const me = w.places[p].actors[0]!.uid;
+				w = removeActor(giveThing(seatActor(w, p, me, seat.id), p, "d", me, "right"), p, me);
+				const { at } = w.places[p].things.find((t) => t.uid === "d")!;
+				expect("x" in at && !under(p, at), `${p} ${seat.id}`).toBe(true);
+			}
+	});
+	it("keeps every one of the same thing carried over and over", () => {
+		let w = starterWorld();
+		for (let n = 1; n <= 4; n++) {
+			w = openSecret(openSecret(w, "cafe", false), "cafe", true);
+			const me = w.places.cafe.actors[0]!.uid;
+			w = carryAlong(giveThing(w, "cafe", "cafe-secret-0", me, "right"), "cafe", "park");
+			const kind = PLACE_KIT.cafe.secret[0]![0];
+			expect(w.places.park.things.filter((t) => t.kind === kind)).toHaveLength(n);
+		}
+	});
+	it("lets people out of the secret room when tidying, and keeps what's shut in it", () => {
+		const open = openSecret(starterWorld(), "cafe", true);
+		const me = open.places.cafe.actors[0]!.uid;
+		const inside = moveActor(open, "cafe", me, { x: -0.8, z: 4.1 });
+		expect(tidyPlace(inside, "cafe").places.cafe.actors[0]!.at).toMatchObject({ x: 0.9 });
+		const shut = openSecret(open, "cafe", false);
+		expect(normalizeWorld(JSON.parse(JSON.stringify(shut)))).toEqual(shut);
+	});
+	it("changes nothing when someone's already there", () => {
+		const w = moveActor(starterWorld(), "cafe", "cafe-me", { x: 2, z: 7 });
+		expect(moveActor(w, "cafe", "cafe-me", { x: 2, z: 7 })).toBe(w);
+	});
+});

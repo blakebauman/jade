@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { seeded } from "../math/rng.ts";
 import { ITEM, type Item } from "./catalog.ts";
+import { openFloor, solid } from "./floor.ts";
 import { type Look, randomLook, seedFrom } from "./look.ts";
 import { mix, SKY_PLACES, type SkyPlaceId, THING, TOWNSFOLK, type TownsfolkId } from "./things.ts";
 
@@ -354,7 +355,7 @@ export function normalizeWorld(input: unknown): World | null {
 				const actor = actors.find((a) => a.uid === owner);
 				if (!actor || used.has(slot)) thing.at = beside(place, actor);
 				else used.add(slot);
-			} else thing.at = keepIn(place, thing.at, open);
+			} else thing.at = keepIn(place, thing.at, true);
 			things.push(thing);
 		}
 		world.places[place] = { things, actors, machine: raw.data.machine.filter((k) => THING.has(k)).slice(0, MACHINE_HOLDS), open };
@@ -381,7 +382,9 @@ const retouch = (w: World, place: SkyPlaceId, t: PlacedThing, at: PlacedThing["a
 function beside(place: SkyPlaceId, actor?: Actor, kit: PlaceKit = PLACE_KIT[place]): Vec {
 	const seat = actor && "seat" in actor.at ? actor.at.seat : null;
 	const at = !actor ? kit.start : "seat" in actor.at ? (kit.seats.find((s) => s.id === seat) ?? kit.start) : actor.at;
-	return keepIn(place, { x: at.x + 0.65, y: 0, z: at.z + 0.45 }, at.x < 0);
+	const spot = keepIn(place, { x: at.x + 0.65, y: 0, z: at.z + 0.45 }, at.x < 0);
+	// Never under a table or inside the tram, where it couldn't be seen.
+	return spot.x < 0 ? spot : { ...openFloor({ area: kit.area, blocks: solid(kit) }, spot), y: 0 };
 }
 
 /** Something new off the place's shelf. Null when the place is full. */
@@ -431,7 +434,10 @@ const setActor = (w: World, place: SkyPlaceId, id: string, at: Actor["at"]) =>
 	change(w, place, { actors: w.places[place].actors.map((a) => (a.uid === id ? { ...a, at } : a)) });
 
 export function moveActor(w: World, place: SkyPlaceId, id: string, to: Spot2): World {
-	return actorIn(w, place, id) ? setActor(w, place, id, keepSpot(place, to, w.places[place].open)) : w;
+	const actor = actorIn(w, place, id);
+	if (!actor) return w;
+	const at = keepSpot(place, to, w.places[place].open);
+	return "x" in actor.at && actor.at.x === at.x && actor.at.z === at.z ? w : setActor(w, place, id, at);
 }
 
 /** Sits someone down. Whoever was there gets up and stands in front of the seat. */
@@ -482,7 +488,7 @@ export function openSecret(w: World, place: SkyPlaceId, open: boolean): World {
 	const s = w.places[place];
 	if (s.open === open) return w;
 	if (!open) {
-		// No one's shut in: people and things step out before the door closes.
+		// No one's shut in: people step out before the door closes. Things stay, for next time.
 		const actors = s.actors.map((a) => ("x" in a.at && a.at.x < 0 ? { ...a, at: keepSpot(place, { x: 0.9, z: a.at.z }, false) } : a));
 		return change(w, place, { open, actors });
 	}
@@ -493,11 +499,12 @@ export function openSecret(w: World, place: SkyPlaceId, open: boolean): World {
 	return change(w, place, { open, things: [...s.things, ...fresh].slice(0, MAX_THINGS) });
 }
 
-/** Everything back on its shelves. The people stay. */
-export const tidyPlace = (w: World, place: SkyPlaceId): World => change(w, place, { things: startThings(place), machine: [], open: false });
+/** Everything back on its shelves. The people stay, and anyone in the secret room steps out. */
+export const tidyPlace = (w: World, place: SkyPlaceId): World =>
+	change(openSecret(w, place, false), place, { things: startThings(place), machine: [], open: false });
 
 /** Going somewhere else: what the kid's own character holds and wears comes along. */
-export function carryAlong(w: World, from: SkyPlaceId, to: SkyPlaceId): World {
+export function carryAlong(w: World, from: SkyPlaceId, to: SkyPlaceId, kit: PlaceKit = PLACE_KIT[to]): World {
 	const mine = (p: SkyPlaceId) => w.places[p].actors.find((a) => a.who.kind === "me")?.uid;
 	const a = mine(from);
 	const b = mine(to);
@@ -510,9 +517,11 @@ export function carryAlong(w: World, from: SkyPlaceId, to: SkyPlaceId): World {
 	let next = change(w, from, { things: w.places[from].things.filter((t) => !gone.has(t.uid)) });
 	const there = new Set(next.places[to].things.map((t) => t.uid));
 	for (const t of going) {
-		const id = there.has(t.uid) ? `${t.uid}-${to}`.slice(-24) : t.uid;
-		next = change(next, to, { things: [...next.places[to].things, { ...t, uid: id, at: beside(to, actorIn(next, to, b)) }] });
-		next = "held" in t.at ? giveThing(next, to, id, b, t.at.hand) : wearThing(next, to, id, b);
+		let id = t.uid;
+		for (let n = 2; there.has(id); n++) id = `${t.uid.slice(0, 20)}~${n}`;
+		there.add(id);
+		next = change(next, to, { things: [...next.places[to].things, { ...t, uid: id, at: beside(to, actorIn(next, to, b), kit) }] });
+		next = "held" in t.at ? giveThing(next, to, id, b, t.at.hand, kit) : wearThing(next, to, id, b, kit);
 	}
 	return next;
 }

@@ -50,7 +50,10 @@ export function dropThing(
 			// What's left stays in their hand, or at a pet's feet.
 			if (r.ate === "last") return { world: r.world, what };
 			const held = giveThing(r.world, place, uid, l.uid, freeHand(r.world, place, l.uid, uid), kit);
-			return { world: held === r.world ? putThing(r.world, place, uid, { x: l.at.x + 0.5, y: 0, z: l.at.z + 0.35 }) : held, what };
+			return {
+				world: held === r.world ? putThing(r.world, place, uid, clearOf(kit, { x: l.at.x + 0.5, y: 0, z: l.at.z + 0.35 })) : held,
+				what,
+			};
 		}
 		if (l.do === "wear") return { world: wearThing(w, place, uid, l.uid, kit), what: { did: "wear", at: l.at, thing, who: l.uid } };
 		return {

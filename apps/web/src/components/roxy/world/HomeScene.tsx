@@ -107,7 +107,11 @@ export function HomeScene(props: Props) {
 		<div
 			className="h-full w-full"
 			style={{ touchAction: "none" }}
-			// A drag ends in a click; swallow it before the scene sees a tap on the floor.
+			// A finger's drag has no click after it, so a new press always starts clean.
+			onPointerDownCapture={() => {
+				dragged.current = false;
+			}}
+			// A mouse's drag ends in a click; swallow it before the scene sees a tap on the floor.
 			onClickCapture={(e) => {
 				if (!dragged.current) return;
 				dragged.current = false;

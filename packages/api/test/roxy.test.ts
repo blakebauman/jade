@@ -58,15 +58,17 @@ const today = () => new Date().toISOString().slice(0, 10);
 describe("roxy", () => {
 	it("keeps the sky city as it was left, for this family only", async () => {
 		const { cookie, base, studio } = await family();
-		expect((await studio()).world).toEqual(starterWorld());
+		expect(await studio()).toMatchObject({ world: starterWorld(), worldAt: 0 });
 		const world = takeFromShelf(starterWorld(), "cafe", "banana", "t-1", { x: 4, y: 0, z: 5 })!;
 		const put = (json: unknown, as = cookie) => call(`${base}/world`, { method: "PUT", cookie: as, json });
 		const strange = structuredClone(world);
 		strange.places.cafe.things.push({ uid: "t-2", kind: "not-invented-yet", at: { x: 1, y: 0, z: 1 } });
 		const saved = await put({ world: strange });
 		expect(saved.status).toBe(200);
-		expect(await saved.json()).toEqual(world);
-		expect((await studio()).world).toEqual(world);
+		const { at, ...kept } = await saved.json<{ world: unknown; at: number }>();
+		expect(kept).toEqual({ world });
+		expect(at).toBeGreaterThan(0);
+		expect(await studio()).toMatchObject({ world, worldAt: at });
 		expect((await put({ world: "nope" })).status).toBe(400);
 		expect((await put({ world: { ...world, junk: "x".repeat(200_000) } })).status).toBe(413);
 		expect((await put({ world }, await signUp())).status).toBe(404);

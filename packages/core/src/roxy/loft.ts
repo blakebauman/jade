@@ -1,3 +1,4 @@
+import { hits, openFloor } from "./floor.ts";
 import { FURNITURE_BY_ID, footprint, type Home } from "./home.ts";
 import type { SkyPlaceId } from "./things.ts";
 import type { Block2, PlaceKit, Seat, Spot2, Surface, Vec, World } from "./world.ts";
@@ -33,31 +34,7 @@ const TOPS: Record<string, readonly [number, number, number, number, number]> = 
 	piano: [-0.9, -0.34, 0.9, 0.2, 1.06],
 };
 
-const PAD = 0.3;
 const round = (n: number) => Math.round(n * 100) / 100;
-const hits = (b: Block2, at: Spot2, pad = PAD) => at.x > b.x0 - pad && at.x < b.x1 + pad && at.z > b.z0 - pad && at.z < b.z1 + pad;
-
-/** The open floor nearest a spot. A room packed wall to wall has none: then it's the spot itself. */
-export function openFloor(kit: Pick<PlaceKit, "area" | "blocks">, near: Spot2, taken: readonly Spot2[] = []): Spot2 {
-	const blocks = kit.blocks ?? [];
-	const free = (s: Spot2, pad: number) =>
-		!blocks.some((b) => hits(b, s, pad)) && taken.every((t) => Math.hypot(t.x - s.x, t.z - s.z) > 0.7);
-	if (free(near, PAD)) return near;
-	for (const pad of [PAD, 0.05]) {
-		let best: Spot2 | null = null;
-		let off = Number.POSITIVE_INFINITY;
-		for (let x = 0.5; x <= kit.area.w - 0.5; x += 0.25)
-			for (let z = 0.6; z <= kit.area.d - 0.4; z += 0.25) {
-				const d = Math.hypot(x - near.x, z - near.z);
-				if (d < off && free({ x, z }, pad)) {
-					best = { x: round(x), z: round(z) };
-					off = d;
-				}
-			}
-		if (best) return best;
-	}
-	return near;
-}
 
 export function loftKit(home: Home): PlaceKit {
 	const base = PLACE_KIT.loft;

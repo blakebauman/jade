@@ -91,6 +91,8 @@ async function studio(db: Db, parentId: string, childId: string, day: string) {
 		home: home ? homeWithoutHolidays(JSON.parse(home.homeJson) as Home, off) : starterHome(),
 		finds: finds.map((f) => f.findId),
 		world: (world && normalizeWorld(JSON.parse(world.worldJson))) || starterWorld(),
+		/** When it was saved, so a device can tell an older copy from a newer one (0: never). */
+		worldAt: world?.updatedAt.getTime() ?? 0,
 		current: current ? withoutHolidays(JSON.parse(current.lookJson) as Look, off) : starterLook(childId),
 		wornLookId: current?.wornLookId ?? null,
 		/** Nothing saved yet: a new kid, who's offered a few looks to start from. */
@@ -220,11 +222,12 @@ export const roxyRoutes = new Hono<AppEnv>()
 		const world = normalizeWorld(c.req.valid("json").world);
 		if (!world) throw new HTTPException(400, { message: "That isn’t a sky city" });
 		const worldJson = JSON.stringify(world);
+		const updatedAt = new Date();
 		await db
 			.insert(schema.roxyWorlds)
-			.values({ childId: child.id, worldJson })
-			.onConflictDoUpdate({ target: schema.roxyWorlds.childId, set: { worldJson, updatedAt: new Date() } });
-		return c.json(world);
+			.values({ childId: child.id, worldJson, updatedAt })
+			.onConflictDoUpdate({ target: schema.roxyWorlds.childId, set: { worldJson, updatedAt } });
+		return c.json({ world, at: updatedAt.getTime() });
 	})
 	/** Save the look to the gallery. Every saved look in Jade is one of a kind. */
 	.post("/looks", zValidator("json", z.object({ name: z.string().trim().min(1).max(LOOK_NAME_MAX), look: z.unknown() })), async (c) => {

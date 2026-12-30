@@ -6,18 +6,18 @@ import { useRef } from "react";
 import { useCharacterName } from "#/lib/roxy.ts";
 import * as sound from "./sound.ts";
 
-/** Where Jade is now: the studio, or a place in the city (her home is the loft). */
+/** Where the character is now: the studio, or a place in the city (home is the loft). */
 export type Here = "studio" | SkyPlaceId;
 
 /**
- * "Go to…": every place in Jade's world from wherever she is, so a kid can hop from the park to the pet shop without
- * going back through the map. The one she's in is marked "here".
+ * "Go to…": every place in Jade's world from wherever the character is, so a kid can hop from the park to the pet shop without
+ * going back through the map. The one they're in is marked "here".
  */
 export function Destinations({ childId, here }: { childId: string; here: Here }) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const name = useCharacterName(childId);
 	const close = () => dialog.current?.close();
-	/** Off somewhere else: a whoosh, unless it's where she already is. */
+	/** Off somewhere else: a whoosh, unless it's where they already are. */
 	const go = (to: Here) => () => {
 		if (to !== here) sound.travel();
 		close();

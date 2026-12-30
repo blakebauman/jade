@@ -98,7 +98,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 	const info = SKY_INFO[place];
 	const look = shownLook(childId, data);
 	const name = characterName(look);
-	const { world, set, now } = useWorld(childId, data.world);
+	const { world, set, now } = useWorld(childId, data.world, data.worldAt);
 	const here = world.places[place];
 	const { home } = useHomeDraft(childId, data.home);
 	const kit = useMemo(() => (place === "loft" ? loftKit(home) : PLACE_KIT[place]), [place, home]);
@@ -161,7 +161,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 	const pet = look.slots.pet?.item;
 	useEffect(() => {
 		const from = lastPlace.get(childId);
-		if (from && from !== place) set(carryAlong(now(), from, place));
+		if (from && from !== place) set(carryAlong(now(), from, place, kit));
 		lastPlace.set(childId, place);
 		set(heel(now(), place, pet, kit));
 	}, [childId, place, pet, kit, set, now]);
@@ -473,6 +473,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 		if (a.do === "sit") return drop("actor", a.uid, { kind: "seat", seat: a.seat, at: a.at });
 		if (a.do === "stand") return drop("actor", a.uid, { kind: "floor", at: { ...openSpot(now(), place, kit), y: 0 } });
 		if (a.do === "machine") return drop("thing", a.uid, { kind: "machine", at: kit.machine.in });
+		if (a.do === "floor") return drop("thing", a.uid, { kind: "floor", at: { ...openSpot(now(), place, kit), y: 0 } });
 		if (a.do === "put") return drop("thing", a.uid, { kind: "surface", at: a.at });
 		if (!("to" in a)) return;
 		const who = actorOf(now(), a.to);
@@ -561,9 +562,15 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 			prompt={
 				<div className="flex flex-col items-center gap-2">
 					{!online && <p className="glass glass-pill text-sm text-page-muted">You’re offline. Everything is kept on this device.</p>}
-					<p role="status" className={note.show ? "sky-note" : "sr-only"} key={note.show ? note.n : 0}>
+					{/* Always there, so a reader hears each change; the bubble is the same words for the eye. */}
+					<p role="status" className="sr-only">
 						{note.text}
 					</p>
+					{note.show && (
+						<p className="sky-note" key={note.n} aria-hidden>
+							{note.text}
+						</p>
+					)}
 				</div>
 			}
 			actions={

@@ -4,13 +4,13 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roxyQuery, type Studio } from "./roxy.ts";
-import { useWorld } from "./world.ts";
+import { forgetWorlds, useWorld } from "./world.ts";
 
 const CHILD = "kid-1";
 const KEY = `jade.roxyworld.${CHILD}`;
 const base = starterWorld();
 const moved = moveActor(base, "cafe", "cafe-me", { x: 2, z: 7 });
-const kept = () => JSON.parse(localStorage.getItem(KEY) ?? "null") as { world: World; dirty: boolean } | null;
+const kept = () => JSON.parse(localStorage.getItem(KEY) ?? "null") as { world: World; dirty: boolean; at: number } | null;
 
 let online = true;
 let sent: World[] = [];
@@ -25,11 +25,14 @@ function server(reply: (w: World) => Response) {
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function mount(from?: World) {
+/** What the server says to a save, `at` this time. */
+const saved = (world: World, at = 100) => json({ world, at });
+
+function mount(from?: World, at = 0) {
 	const qc = new QueryClient();
 	qc.setQueryData(roxyQuery(CHILD).queryKey, { current: starterLook(CHILD), home: starterHome() } as Studio);
 	const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: qc }, children);
-	return { qc, ...renderHook(() => useWorld(CHILD, from), { wrapper }) };
+	return { qc, ...renderHook(() => useWorld(CHILD, from, at), { wrapper }) };
 }
 const goOnline = () =>
 	act(() => {
@@ -38,6 +41,7 @@ const goOnline = () =>
 	});
 
 beforeEach(() => {
+	forgetWorlds();
 	const store = new Map<string, string>();
 	vi.stubGlobal("localStorage", {
 		getItem: (k: string) => store.get(k) ?? null,
@@ -57,10 +61,10 @@ afterEach(async () => {
 describe("the sky city on this device", () => {
 	it("keeps a change made offline and sends it when the connection is back", async () => {
 		online = false;
-		server((w) => json(w));
+		server((w) => saved(w));
 		const { result, qc } = mount(base);
 		act(() => result.current.set(moved));
-		expect(kept()).toEqual({ world: moved, dirty: true });
+		expect(kept()).toMatchObject({ world: moved, dirty: true });
 		expect(sent).toHaveLength(0);
 		goOnline();
 		await waitFor(() => expect(kept()?.dirty).toBe(false));
@@ -74,9 +78,36 @@ describe("the sky city on this device", () => {
 		expect(mount(base).result.current.world).toEqual(moved);
 	});
 
-	it("opens on the server's copy when online with nothing unsent", () => {
-		localStorage.setItem(KEY, JSON.stringify({ world: base, dirty: false }));
-		expect(mount(moved).result.current.world).toEqual(moved);
+	it("opens on the server's copy when it's newer and nothing here is unsent", () => {
+		localStorage.setItem(KEY, JSON.stringify({ world: base, dirty: false, at: 5 }));
+		expect(mount(moved, 9).result.current.world).toEqual(moved);
+	});
+
+	it("keeps its own copy when the server's is from before its last save, even online", () => {
+		localStorage.setItem(KEY, JSON.stringify({ world: moved, dirty: false, at: 9 }));
+		expect(mount(base, 5).result.current.world).toEqual(moved);
+	});
+
+	it("saves one at a time across places, and an old place's reply never marks the next one's changes as sent", async () => {
+		const replies: ((r: Response) => void)[] = [];
+		sent = [];
+		vi.spyOn(globalThis, "fetch").mockImplementation((_, init) => {
+			sent.push((JSON.parse(String(init?.body)) as { world: World }).world);
+			return new Promise((r) => replies.push(r));
+		});
+		const cafe = mount(base);
+		act(() => cafe.result.current.set(moved));
+		cafe.unmount();
+		const park = mount(base);
+		expect(park.result.current.world).toEqual(moved);
+		const later = moveActor(moved, "park", "park-me", { x: 3, z: 7 });
+		act(() => park.result.current.set(later));
+		await waitFor(() => expect(replies).toHaveLength(1));
+		await act(async () => replies[0]!(saved(moved, 10)));
+		expect(kept()).toEqual({ world: later, dirty: true, at: 10 });
+		await waitFor(() => expect(sent).toHaveLength(2));
+		await act(async () => replies[1]!(saved(later, 20)));
+		await waitFor(() => expect(kept()).toEqual({ world: later, dirty: false, at: 20 }));
 	});
 
 	it("doesn't send a refused save again, and leaves the room as the kid had it", async () => {
@@ -92,7 +123,7 @@ describe("the sky city on this device", () => {
 
 	it("keeps trying after a hiccup", async () => {
 		localStorage.setItem(KEY, JSON.stringify({ world: moved, dirty: true }));
-		server(() => (sent.length === 1 ? json({ error: "busy" }, 500) : json(moved)));
+		server(() => (sent.length === 1 ? json({ error: "busy" }, 500) : saved(moved)));
 		mount(base);
 		await waitFor(() => expect(sent).toHaveLength(1));
 		expect(kept()?.dirty).toBe(true);

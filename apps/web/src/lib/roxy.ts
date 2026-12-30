@@ -49,6 +49,8 @@ export type Studio = {
 	finds: string[];
 	/** The sky city as it was left (missing from copies cached before it existed). */
 	world?: World;
+	/** When the server saved it. */
+	worldAt?: number;
 };
 
 export const roxyQuery = (childId: string) =>

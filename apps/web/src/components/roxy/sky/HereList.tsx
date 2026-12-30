@@ -16,7 +16,7 @@ import { useState } from "react";
 
 export type Action =
 	| { do: "hold" | "eat" | "wear"; uid: string; to: string }
-	| { do: "machine" | "away" | "home" | "hello" | "stand"; uid: string }
+	| { do: "machine" | "away" | "home" | "hello" | "stand" | "floor"; uid: string }
 	| { do: "put"; uid: string; at: Vec }
 	| { do: "sit"; uid: string; seat: string; at: Vec };
 
@@ -48,6 +48,16 @@ export function clearSpot(s: Surface, things: readonly PlacedThing[]): Vec {
 			return { x, y: s.y, z };
 	}
 	return { x: (s.x0 + s.x1) / 2, y: s.y, z };
+}
+
+/** Two chairs, or two people with the same name, get a number each. */
+function numbered<T extends { label: string }>(list: T[]): T[] {
+	const seen = new Map<string, number>();
+	return list.map((a) => {
+		const n = (seen.get(a.label) ?? 0) + 1;
+		seen.set(a.label, n);
+		return n === 1 ? a : { ...a, label: `${a.label} ${n}` };
+	});
 }
 
 export function HereList({
@@ -90,7 +100,7 @@ export function HereList({
 			</button>
 			{open === id && (
 				<div className="sky-acts">
-					{actions().map((a) => (
+					{numbered(actions()).map((a) => (
 						<button key={a.label} type="button" onClick={() => onAct(a.act)}>
 							{a.label}
 						</button>
@@ -114,7 +124,9 @@ export function HereList({
 							seat ? (kit.seats.find((s) => s.id === seat)?.label.toLowerCase() ?? "") : "standing",
 							() => [
 								{ label: "Say hello", act: { do: "hello", uid: a.uid } },
-								...(seat ? [{ label: "Stand up", act: { do: "stand", uid: a.uid } as Action }] : []),
+								...(seat
+									? [{ label: "Stand up", act: { do: "stand", uid: a.uid } as Action }]
+									: [{ label: "Walk somewhere else", act: { do: "stand", uid: a.uid } as Action }]),
 								...kit.seats
 									.filter((s) => !taken.has(s.id))
 									.map((s) => ({
@@ -154,6 +166,7 @@ export function HereList({
 									label: `On ${s.label ?? TOPS[s.id] ?? "a table"}`,
 									act: { do: "put", uid: t.uid, at: clearSpot(s, state.things) } as Action,
 								})),
+							{ label: "On the floor", act: { do: "floor", uid: t.uid } },
 							{ label: "Put away", act: { do: "away", uid: t.uid } },
 						]);
 					})}

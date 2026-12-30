@@ -1,4 +1,5 @@
 export * from "./catalog.ts";
+export * from "./floor.ts";
 export * from "./holidays.ts";
 export * from "./home.ts";
 export * from "./loft.ts";
