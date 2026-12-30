@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import type { BloomCreatorMode } from "@jade/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Pause } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
@@ -6,6 +7,7 @@ import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { PauseMenu } from "#/components/play/PauseMenu.tsx";
 import { GameLoading } from "#/components/roxy/GameLoading.tsx";
 import { GameScreen } from "#/components/roxy/GameScreen.tsx";
+import { api } from "#/lib/api.ts";
 import { useMuted } from "#/lib/gameSound.ts";
 import { usePlayClockValue } from "#/lib/play.ts";
 import { parentQuery } from "#/lib/queries.ts";
@@ -19,7 +21,16 @@ export const Route = createFileRoute("/_authed/play/$childId/games/bloom")({ com
 function Studio() {
 	const { childId } = Route.useParams();
 	const { up } = usePlayClockValue();
-	const mode = useQuery(parentQuery).data?.bloomCreator;
+	const { data: parent, refetch } = useQuery(parentQuery);
+	const mode = parent?.bloomCreator;
+	const qc = useQueryClient();
+	async function checkAccess(signal: AbortSignal) {
+		const { mode: current } = await api<{ mode: BloomCreatorMode }>("/api/bloom/access", { signal, cache: "no-store" });
+		signal.throwIfAborted();
+		if (current !== "local" && current !== "text" && current !== "photo") throw Error("Invalid Creator access");
+		if (current !== mode) qc.setQueryData(parentQuery.queryKey, (old) => old && { ...old, bloomCreator: current });
+		return current;
+	}
 	const [muted] = useMuted();
 	const [paused, setPaused] = useState(false);
 	// WebKit can leave focus on the document after a tap inside the pause menu.
@@ -79,8 +90,12 @@ function Studio() {
 					<Suspense fallback={<GameLoading game="bloom" label="Laying out the paper…" />}>
 						<Paperbloom
 							key={childId}
-							{...(mode === "text" || mode === "photo" ? { creatorUrl: "/api/bloom" } : {})}
-							allowPhoto={mode === "photo"}
+							onCreatorOpen={() => {
+								if (navigator.onLine) void refetch();
+							}}
+							creator={
+								mode === "text" || mode === "photo" ? { url: "/api/bloom", allowPhoto: mode === "photo", check: checkAccess } : undefined
+							}
 							storageKey={`jade.bloom.${childId}`}
 							onComplete={onComplete}
 							muted={muted || paused}

@@ -5,7 +5,7 @@ export default defineConfig(({ mode }) => ({
 		name: "jade",
 		entrypoint: "./src/worker.ts",
 		compatibilityDate: "2026-08-22",
-		compatibilityFlags: ["nodejs_compat"],
+		compatibilityFlags: ["nodejs_compat", "enable_request_signal"],
 		// Built files are served by the asset layer. What isn't one wakes the Worker: the API, the app's screens (it answers
 		// with the page) and another release's files (`site` in packages/api). Not notFoundHandling's
 		// "single-page-application": that answers for a missing script with the page and a 200.

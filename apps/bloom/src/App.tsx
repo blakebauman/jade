@@ -44,6 +44,7 @@ import "./style.css";
 import { BlockPicker } from "./BlockPicker.tsx";
 import { type BlockLevel, heights } from "./blocks.ts";
 import { CreatorPanel } from "./CreatorPanel.tsx";
+import type { CreatorAccess } from "./creator.ts";
 import { Engine, type Pose } from "./engine.ts";
 import { canSharePicture, download, Playback, replay, sharePicture, thumbnail, videoType } from "./export.ts";
 import { GalleryPanel } from "./GalleryPanel.tsx";
@@ -65,8 +66,8 @@ type Props = {
 	logo?: string;
 	muted?: boolean;
 	onComplete?: (id: string) => void;
-	allowPhoto?: boolean;
-	creatorUrl?: string;
+	onCreatorOpen?: () => void;
+	creator?: CreatorAccess | undefined;
 };
 function load<T>(key: string, fallback: T): T {
 	try {
@@ -75,7 +76,7 @@ function load<T>(key: string, fallback: T): T {
 		return fallback;
 	}
 }
-export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUrl, allowPhoto = false }: Props) {
+export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, onCreatorOpen }: Props) {
 	const ref = useRef<HTMLDivElement>(null),
 		engine = useRef<Engine>(null),
 		audio = useRef<StudioSound>(null),
@@ -729,11 +730,14 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creatorUr
 								gallery={gallery}
 								colors={colors}
 								choose={choose}
-								create={() => open("AI Creator")}
+								create={() => {
+									onCreatorOpen?.();
+									open("AI Creator");
+								}}
 								started={(page) => !!load<{ log?: Stroke[] }>(`${key}.${page}`, {}).log?.length}
 							/>
 						)}
-						{sheet === "AI Creator" && <CreatorPanel allowPhoto={allowPhoto} creatorUrl={creatorUrl} onCreate={createPage} />}
+						{sheet === "AI Creator" && <CreatorPanel creator={creator} onCreate={createPage} />}
 						{sheet === "Share" && (
 							<>
 								{canSharePicture() && (

@@ -32,12 +32,19 @@ describe("Paperbloom Creator", () => {
 		const { ai, calls } = fakeAi({ [textModel]: () => completion({ parts }) });
 		const change = (bloomCreator: string) => call("/api/parent", { method: "PUT", cookie, json: { bloomCreator } });
 		const generate = (image?: string) => call("/api/bloom", { ...request, cookie, json: { prompt: "Kite", image } }, ai);
+		const access = () => call("/api/bloom/access", { cookie }, ai);
+		expect((await call("/api/bloom/access", {}, ai)).status).toBe(401);
+		const initial = await access();
+		expect(initial.headers.get("Cache-Control")).toContain("no-store");
+		expect(await initial.json()).toEqual({ mode: "photo" });
 		expect((await change("invalid")).status).toBe(400);
 		expect((await change("local")).ok).toBe(true);
+		expect(await (await access()).json()).toEqual({ mode: "local" });
 		await call("/api/parent", { method: "PUT", cookie, json: { appearance: "day" } });
 		expect((await generate()).status).toBe(403);
 		expect((await generate(photo(50))).status).toBe(403);
 		expect((await change("text")).ok).toBe(true);
+		expect(await (await access()).json()).toEqual({ mode: "text" });
 		expect((await generate(photo(50))).status).toBe(403);
 		expect(calls).toHaveLength(0);
 		expect((await generate()).ok).toBe(true);
@@ -110,6 +117,36 @@ describe("Paperbloom Creator", () => {
 			expect(await (await call("/api/bloom", { ...request, cookie }, ai)).json()).toEqual({ parts });
 			expect(calls[1]?.options).toEqual(options);
 			expect(calls.map((c) => c.model)).toEqual([textModel, model]);
+		}
+	});
+	it("does not share a photo with Scout if access changed during the primary call", async () => {
+		const cookie = await signUp();
+		const { ai, calls } = fakeAi({
+			[photoModel]: async () => {
+				await call("/api/parent", { method: "PUT", cookie, json: { bloomCreator: "text" } });
+				return completion({ parts: [] });
+			},
+			[model]: () => ({ response: { parts } }),
+		});
+		const res = await call("/api/bloom", { ...request, cookie, json: { image: photo(50), prompt: "kite" } }, ai);
+		expect(res.status).toBe(403);
+		expect(calls.map((c) => c.model)).toEqual([photoModel]);
+	});
+	it("forwards cancellation to the running model and skips fallback and late results", async () => {
+		const cookie = await signUp();
+		for (const valid of [false, true]) {
+			const controller = new AbortController();
+			const { ai, calls } = fakeAi({
+				[textModel]: () => {
+					controller.abort();
+					return completion({ parts: valid ? parts : [] });
+				},
+				[model]: () => ({ response: { parts } }),
+			});
+			const res = await call("/api/bloom", { ...request, cookie, signal: controller.signal }, ai);
+			expect(res.ok).toBe(false);
+			expect(calls.map((c) => c.model)).toEqual([textModel]);
+			expect(calls[0]?.options).toMatchObject({ signal: { aborted: true } });
 		}
 	});
 	it("uses a separate deadline for Scout after a vision timeout", async () => {

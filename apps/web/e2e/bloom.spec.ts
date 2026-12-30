@@ -74,6 +74,79 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	await page.getByLabel("Describe a page").fill("Only my idea");
 	await generate.click();
 	await page.getByText("Back to my idea").click();
+	// Cancel after the generation request itself has left the browser.
+	const endpoint = "**/api/bloom";
+	let finish!: () => void;
+	const pending = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	await page.route(
+		endpoint,
+		async (route) => {
+			await pending;
+			await route.fulfill({ status: 502, json: { error: "Late error" } });
+		},
+		{ times: 1 },
+	);
+	const submitted = page.waitForRequest(endpoint);
+	await generate.click();
+	const sent = await submitted;
+	expect(sent.postDataJSON()).toEqual({ prompt: "Only my idea" });
+	const cancelled = page.waitForEvent("requestfailed", (request) => request === sent);
+	await page.getByRole("button", { name: "Cancel generation" }).click();
+	finish();
+	await cancelled;
+	await expect(page.getByLabel("Describe a page")).toHaveValue("Only my idea");
+	await expect(page.getByRole("alert")).toHaveCount(0);
+	// Keep the same Creator open while another device tightens permissions.
+	const setMode = async (bloomCreator: string) => {
+		const res = await page.request.put("/api/parent", { headers, data: { bloomCreator } });
+		expect(res.ok()).toBe(true);
+	};
+	const access = "**/api/bloom/access";
+	// Hold a check open until the player cancels. A late success must never submit the draft.
+	let release!: () => void;
+	const held = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(
+		access,
+		async (route) => {
+			await held;
+			await route.fulfill({ json: { mode: "photo" } });
+		},
+		{ times: 1 },
+	);
+	await include.check();
+	const started = page.waitForRequest(access);
+	await generate.click();
+	await started;
+	await page.getByRole("button", { name: "Cancel generation" }).click();
+	release();
+	await expect(include).not.toBeChecked();
+	await expect(generate).toBeEnabled();
+	await expect(page.getByAltText("Selected for this page")).toBeVisible();
+	await page.route(access, (route) => route.fulfill({ json: { mode: "unknown" } }), { times: 1 });
+	await include.check();
+	await generate.click();
+	await expect(page.getByRole("alert")).toContainText("Couldn’t check family settings");
+	expect(calls).toEqual([true, true, false]);
+	await setMode("text");
+	await include.check();
+	const check = page.waitForRequest(access);
+	await generate.click();
+	const request = await check;
+	expect(request.method()).toBe("GET");
+	expect(request.postData()).toBeNull();
+	await expect(include).toHaveCount(0);
+	await expect(page.getByRole("alert")).toContainText("Photos stay on this device");
+	expect(calls).toEqual([true, true, false]);
+	await setMode("local");
+	await generate.click();
+	await expect(generate).toHaveCount(0);
+	await expect(page.getByRole("alert")).toContainText("Online generation is off");
+	await expect(page.getByLabel("Describe a page")).toHaveValue("Only my idea");
+	await setMode("photo");
 	await page.getByText("Use outline", { exact: true }).click();
 	await expect(page.getByText("My design 1", { exact: true })).toBeVisible();
 	expect(calls).toEqual([true, true, false]);

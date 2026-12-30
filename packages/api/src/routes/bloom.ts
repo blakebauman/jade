@@ -99,65 +99,72 @@ const page = candidate
 
 const pageSchema = z.toJSONSchema(candidate, { target: "draft-7" });
 
+async function creatorMode({ db, userId }: AppEnv["Variables"]) {
+	const settings = await db.query.parentSettings.findFirst({
+		columns: { bloomCreator: true },
+		where: eq(schema.parentSettings.userId, userId),
+	});
+	return settings?.bloomCreator ?? DEFAULT_BLOOM_CREATOR;
+}
+
 // Neither the photo nor the generated drawing goes into D1 or R2.
-export const bloomRoutes = new Hono<AppEnv>().post(
-	"/",
-	rateLimit("bloom"),
-	bodyLimit({ maxSize: 2 * 1024 * 1024 }),
-	zValidator("json", input),
-	async (c) => {
-		const { prompt, image } = c.req.valid("json");
-		const settings = await c.var.db.query.parentSettings.findFirst({
-			columns: { bloomCreator: true },
-			where: eq(schema.parentSettings.userId, c.var.userId),
-		});
-		const mode = settings?.bloomCreator ?? DEFAULT_BLOOM_CREATOR;
+export const bloomRoutes = new Hono<AppEnv>();
+// This check must never use the offline copy of /api/parent.
+bloomRoutes.get("/access", async (c) => {
+	c.header("Cache-Control", "private, no-store");
+	return c.json({ mode: await creatorMode(c.var) });
+});
+bloomRoutes.post("/", rateLimit("bloom"), bodyLimit({ maxSize: 2 * 1024 * 1024 }), zValidator("json", input), async (c) => {
+	const { prompt, image } = c.req.valid("json");
+	const text = prompt || "Draw this photo";
+	const content = image
+		? [
+				{ type: "text" as const, text },
+				{ type: "image_url" as const, image_url: { url: image } },
+			]
+		: text;
+	const messages = [
+		{ role: "system" as const, content: INSTRUCTIONS },
+		{ role: "user" as const, content },
+	];
+	const deadline = Date.now() + 30_000;
+	const expired = () => c.req.raw.signal.aborted || Date.now() > deadline;
+	for (const model of [image ? PHOTO : TEXT, FALLBACK] as const) {
+		// Leave room for the second call inside the studio's one-minute deadline.
+		if (expired()) break;
+		// Family settings may change during the primary call. Check again before sharing with Scout.
+		const mode = await creatorMode(c.var);
 		if (mode !== "photo" && (mode !== "text" || image)) return c.json({ error: "Your family settings don’t allow this request." }, 403);
-		const text = prompt || "Draw this photo";
-		const content = image
-			? [
-					{ type: "text" as const, text },
-					{ type: "image_url" as const, image_url: { url: image } },
-				]
-			: text;
-		const messages = [
-			{ role: "system" as const, content: INSTRUCTIONS },
-			{ role: "user" as const, content },
-		];
-		const started = Date.now();
-		for (const model of [image ? PHOTO : TEXT, FALLBACK] as const) {
-			// Leave room for the second call inside the studio's one-minute deadline.
-			if (c.req.raw.signal.aborted || Date.now() - started > 30000) break;
-			const options = {
-				gateway: { ...AI_OPTIONS.gateway, requestTimeoutMs: MODEL_TIMEOUT_MS },
-				signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(MODEL_TIMEOUT_MS)]),
-			};
-			try {
-				let response: unknown;
-				if (model === FALLBACK) {
-					response = (await c.env.AI.run(model, { messages, max_tokens: 2400, response_format: { type: "json_object" } }, options))
-						.response;
-				} else {
-					const { choices } = await c.env.AI.run(
-						model,
-						{
-							messages,
-							max_tokens: 4096,
-							...(model === PHOTO ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: "low" as const }),
-							response_format: { type: "json_schema", json_schema: { name: "coloring_page", strict: true, schema: pageSchema } },
-						},
-						options,
-					);
-					const choice = choices[0];
-					if (choice?.message.refusal || choice?.finish_reason === "content_filter") break;
-					response = choice?.message.content;
-				}
-				const result = page.safeParse(typeof response === "string" ? parseJsonObject(response) : response);
-				if (result.success) return c.json({ parts: result.data.parts.sort((a, b) => a.layer - b.layer) });
-			} catch {
-				// Provider errors may contain the original prompt or image. Keep them out of logs.
+		if (expired()) break;
+		const options = {
+			gateway: { ...AI_OPTIONS.gateway, requestTimeoutMs: MODEL_TIMEOUT_MS },
+			signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(MODEL_TIMEOUT_MS)]),
+		};
+		try {
+			let response: unknown;
+			if (model === FALLBACK) {
+				response = (await c.env.AI.run(model, { messages, max_tokens: 2400, response_format: { type: "json_object" } }, options)).response;
+			} else {
+				const { choices } = await c.env.AI.run(
+					model,
+					{
+						messages,
+						max_tokens: 4096,
+						...(model === PHOTO ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: "low" as const }),
+						response_format: { type: "json_schema", json_schema: { name: "coloring_page", strict: true, schema: pageSchema } },
+					},
+					options,
+				);
+				const choice = choices[0];
+				if (choice?.message.refusal || choice?.finish_reason === "content_filter") break;
+				response = choice?.message.content;
 			}
+			if (c.req.raw.signal.aborted) break;
+			const result = page.safeParse(typeof response === "string" ? parseJsonObject(response) : response);
+			if (result.success) return c.json({ parts: result.data.parts.sort((a, b) => a.layer - b.layer) });
+		} catch {
+			// Provider errors may contain the original prompt or image. Keep them out of logs.
 		}
-		return c.json({ error: "Couldn’t draw that page. Try a simpler subject." }, 502);
-	},
-);
+	}
+	return c.json({ error: "Couldn’t draw that page. Try a simpler subject." }, 502);
+});
