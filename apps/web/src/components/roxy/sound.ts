@@ -30,8 +30,8 @@ const SCENES: Record<Scene, Loop[]> = {
 	park: ["music-town", "amb-park"],
 	petshop: ["music-town", "amb-petshop"],
 	school: ["music-town", "amb-school"],
-	cafe: ["music-town"],
-	tram: ["music-town"],
+	cafe: ["music-town", "amb-cafe"],
+	tram: ["music-town", "amb-tram"],
 	loft: ["music-town", "amb-home"],
 };
 
@@ -303,10 +303,12 @@ export const setDown = () => {
 	if (!shot("place", 0.26, { rate: 1.2, vary: 0.08 })) knock(0.09, 1.2);
 };
 export function bite() {
+	if (shot("bite", 0.42, { vary: 0.1 })) return;
 	noise(0.07, 2600, 1300, { gain: 0.22, q: 1.4 });
 	noise(0.06, 2200, 1000, { gain: 0.16, q: 1.4, at: 0.13 });
 }
 export function sip() {
+	if (shot("sip", 0.34, { vary: 0.06 })) return;
 	noise(0.32, 500, 1900, { gain: 0.12, q: 5 });
 	tone(260, 520, 0.1, { gain: 0.05, at: 0.3 });
 }
@@ -317,33 +319,41 @@ export function allGone() {
 }
 /** Into the machine: a plop. */
 export function plop() {
+	if (shot("plop", 0.45, { vary: 0.08 })) return;
 	tone(620, 180, 0.13, { gain: 0.14 });
 	tone(300, 700, 0.09, { gain: 0.07, at: 0.1 });
 }
 /** The machine at work, about as long as it takes (1.6s). */
 export function blend() {
+	if (shot("blend", 0.32)) return;
 	noise(1.55, 300, 900, { gain: 0.12, q: 2.5 });
 	tone(90, 190, 1.5, { type: "triangle", gain: 0.06 });
 	for (let i = 0; i < 7; i++) tone(rand(500, 700), rand(900, 1200), 0.08, { gain: 0.03, at: 0.15 + i * 0.19 });
 }
 export function made() {
+	if (shot("made", 0.42)) return;
 	notes([784, 988, 1319, 1568], { gap: 0.07, dur: 0.35, gain: 0.07 });
 }
 /** Someone beams in, or out. */
 export function beam(arriving: boolean) {
+	if (shot("beam", 0.3, { rate: arriving ? 1 : 0.8 })) return;
 	const up = arriving ? [523, 784, 1047, 1568] : [1568, 1047, 784, 523];
 	noise(0.5, arriving ? 700 : 3200, arriving ? 3200 : 700, { gain: 0.06, q: 2 });
 	notes(up, { gap: 0.06, dur: 0.22, gain: 0.045 });
 }
 export function secretDoor(open: boolean) {
+	if (open && shot("secret", 0.4)) return;
 	noise(0.6, open ? 300 : 600, open ? 600 : 250, { gain: 0.12, q: 1.5 });
 	if (open) notes([659, 831, 988, 1319, 1661], { at: 0.35, gap: 0.08, dur: 0.3, gain: 0.05 });
 }
 /** A hello, each voice a little different. */
 export function hello(seed: number) {
+	if (shot("hello", 0.36, { rate: 0.88 + (seed % 5) * 0.07 })) return;
 	const f = 420 + (seed % 5) * 60;
 	tone(f, f * 1.35, 0.1, { type: "triangle", gain: 0.09 });
 	tone(f * 1.2, f * 1.7, 0.13, { type: "triangle", gain: 0.08, at: 0.12 });
 }
 /** The robot waiter. */
-export const beep = () => notes([1175, 1568, 1319], { gap: 0.09, dur: 0.09, gain: 0.05 });
+export const beep = () => {
+	if (!shot("robot", 0.36)) notes([1175, 1568, 1319], { gap: 0.09, dur: 0.09, gain: 0.05 });
+};

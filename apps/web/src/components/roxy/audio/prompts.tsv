@@ -27,3 +27,16 @@ ui	0.5	0.8	-	soft rounded UI pop click, gentle and cute, kids game menu, no musi
 note	-	-	-	tryon-1 is the first round's tryon-2; tryon-2 and place-2, away, hop-1 are second-round takes with the softer prompts; hop-2 and decor are first-round takes. Clipped peaks were redrawn (cubic declip) before levelling.
 music-town	40	-	loop	Music API (instrumental): cozy gentle stroll through a toy town for a kids game, exactly 96 BPM in 4/4, ukulele strums, glockenspiel melody, soft upright bass, light brushed snare, warm and sunny, constant energy, no intro, no outro, no fade, designed to loop (cut to 12 bars, 1.265s-31.265s, 15ms blend at the seam)
 music-studio	40	-	loop	Music API (instrumental): playful dress-up boutique background music for a kids game, exactly 104 BPM in 4/4 (came out at 102.03), steady four-on-the-floor soft kick, continuous bouncy pizzicato strings and plucky synth chords, light funky bass, finger snaps on 2 and 4, constant energy, no breaks, no stops, no silences, no intro, no outro, no fade, designed to loop (cut to 8 bars, 11.467s-30.286s, 15ms blend at the seam)
+bite-1	0.6	0.75	-	one single soft crunchy bite of a crisp strawberry cookie, cute and close, kids game, no music, no voice
+bite-2	0.6	0.75	-	one single soft crunchy bite of a crisp apple, cute and close, kids game, no music, no voice
+sip	0.9	0.7	-	short cute slurp through a drinking straw from a nearly empty glass, close, gentle, kids game, no music, no voice
+plop	0.6	0.75	-	single cute bubbly plop of a berry dropping into thick liquid, kids game, no music, no voice
+blend	1.8	0.65	-	friendly futuristic smoothie machine blending and bubbling, soft whirr rising in pitch with gurgling bubbles, kids toy, no music, no voice
+made	1.3	0.65	-	delightful magic creation chime, a soft pop then bright sparkling rising bells, kids game reward, no voice
+beam	1.0	0.65	-	gentle futuristic teleport beam arriving, airy shimmering rising glissando with soft sparkle, cute kids game, no voice
+secret	1.8	0.6	-	secret door sliding open with a soft stone rumble then a wondrous sparkling harp shimmer, kids game discovery, no voice
+hello-1	0.6	0.7	-	tiny cute cartoon creature saying hi, a short happy wordless chirpy hum, two notes going up, soft
+hello-2	0.6	0.7	-	cute toy character happy giggle, very short, soft, wordless
+robot	0.8	0.7	-	friendly little robot happy beep boop, three short rounded tones, cute, soft, no voice
+amb-cafe	20	0.45	loop	seamless cozy futuristic cafe ambience high in the clouds, soft cups clinking now and then, gentle airy hum, quiet bubbling machine, calm, no voices, no music
+amb-tram	20	0.45	loop	seamless futuristic sky tram station ambience, gentle high wind, soft electric maglev hum, a distant two tone chime now and then, calm, no voices, no music
