@@ -12,7 +12,7 @@ import {
 	questsFor,
 	recordQuestEvent,
 } from "../quests.ts";
-import { PLACES } from "../roxy/places.ts";
+import { PLACES } from "../roxy/things.ts";
 
 const q = (id: string) => QUEST_BY_ID[id]!;
 

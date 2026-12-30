@@ -1,28 +1,6 @@
-@import "./walking.css";
-.town-page {
-	background:
-		radial-gradient(ellipse at 50% 0%, #e857aa26, transparent 65%),
-		radial-gradient(#a780b21c 1px, transparent 1.4px) 0 0 / 18px 18px;
-}
-.town-heading {
-	display: grid;
-	grid-template-columns: 1fr auto 1fr;
-	align-items: center;
-}
-.town-heading .key {
-	justify-self: start;
-}
-.town-heading > :last-child {
-	justify-self: end;
-}
-.town-heading .town-logo {
-	height: clamp(5rem, 13dvh, 8.5rem);
-	max-width: 50vw;
-}
+/* What's been found, in berry pills: on the map, and in each place that hides things. */
 .town-total,
-.town-finds,
-.town-prize,
-.town-notice {
+.town-finds {
 	display: flex;
 	gap: 0.65rem;
 	align-items: center;
@@ -39,29 +17,10 @@
 	font-variant-numeric: tabular-nums;
 	padding: 0.55rem 0.85rem;
 }
-.town-total {
-	align-self: center;
-	margin-top: 0.65rem;
-}
-.town-total svg,
-.town-prize svg {
+.town-total svg {
 	color: #ffafd5;
 	width: 1.1rem;
 	height: 1.1rem;
-}
-.town-page .town-map {
-	grid-template-columns: repeat(3, minmax(0, min(25rem, max(13rem, 100dvh - 20rem))));
-	gap: clamp(0.9rem, 2.4vw, 2rem);
-}
-.town-note {
-	display: block;
-	text-align: center;
-	margin: 1rem 0 0.65rem;
-	font-weight: 500;
-	text-wrap: balance;
-}
-.town-place .town-finds {
-	margin-inline: auto;
 }
 .find-slots {
 	display: flex;
@@ -99,50 +58,6 @@
 	width: 70%;
 	height: 70%;
 }
-.town-notice {
-	text-align: center;
-	max-width: min(25rem, 85vw);
-	text-wrap: balance;
-}
-.key.town-action {
-	color: #39102d;
-	background: linear-gradient(#ffdeef, #ff93c4);
-	box-shadow:
-		inset 0 2px #fff9,
-		inset 0 -3px #aa266966;
-}
-@media (max-width: 65rem) {
-	.town-page .town-finds {
-		flex-direction: column;
-		gap: 0.25rem;
-	}
-	.town-note {
-		min-height: 3em;
-	}
-}
-@media (max-width: 48rem) and (orientation: portrait) {
-	.town-page .town-map {
-		grid-template-columns: 1fr;
-		gap: 1.6rem;
-	}
-	.town-note {
-		min-height: 0;
-		margin-top: 0.75rem;
-	}
-	.town-page .town-finds {
-		flex-direction: row;
-		gap: 0.65rem;
-	}
-	.town-heading .key {
-		font-size: 0;
-		gap: 0;
-		padding: 0;
-		width: 3rem;
-	}
-	.town-heading .key svg {
-		width: 1.25rem;
-	}
-}
 @media (max-width: 42rem), (max-height: 32rem) {
 	.town-finds {
 		padding: 0.42rem 0.64rem;
@@ -150,47 +65,5 @@
 	}
 	.find-slot {
 		width: 1.24rem;
-	}
-}
-@media (max-height: 32rem) and (orientation: landscape) {
-	.town-page > div {
-		padding-block: max(0.75rem, var(--safe-top)) max(0.75rem, var(--safe-bottom));
-	}
-	.town-heading .town-logo {
-		height: 3.25rem;
-	}
-	.town-total {
-		margin-top: 0.3rem;
-		font-size: 0.78rem;
-		padding: 0.35rem 0.7rem;
-	}
-	.town-page .town-map {
-		padding-block: 0.35rem;
-	}
-	.town-place > .game-tile {
-		aspect-ratio: 8 / 5;
-	}
-	.town-note {
-		font-size: 0.77rem;
-		margin: 0.25rem 0;
-	}
-	.town-page .town-finds {
-		padding: 0.3rem 0.55rem;
-	}
-}
-
-@media (max-height: 32rem) and (max-width: 63.99rem) {
-	.town-notice {
-		font-size: 0.8rem;
-		padding: 0.4rem 0.65rem;
-	}
-	[data-walk="panel"] .town-notice {
-		max-width: calc(100vw - 23rem);
-	}
-	[data-walk="scene"] .town-notice {
-		max-width: calc(100vw - 18rem);
-	}
-	[data-walk="panel"] .find-slots {
-		display: none;
 	}
 }

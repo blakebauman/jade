@@ -1,4 +1,4 @@
-import { FURNITURE_BY_ID, footprint, type Home, hex, type Placed } from "@jade/core/roxy";
+import { FURNITURE_BY_ID, type Furniture, footprint, type Home, hex, type Placed } from "@jade/core/roxy";
 import { FINISH } from "@jade/gloss";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -23,7 +23,7 @@ import type { MachineState, SkyPlace } from "./types.ts";
  */
 
 const { wet, matte } = FINISH;
-const palette: Palette = {
+export const loftPalette: Palette = {
 	wall: "#fff8ee",
 	side: "#fbf1e2",
 	trim: "#fff3e2",
@@ -35,7 +35,7 @@ const palette: Palette = {
 };
 
 const room = (): Piece[] => [
-	...shell(palette, [], [], { papered: true }),
+	...shell(loftPalette, [], [], { papered: true }),
 	...secretShelves("#a99be0", ["#fff1bd", "#c9b8ff", "#ffffff", "#8ff1ff", "#ffb9cf"]),
 ];
 
@@ -74,28 +74,38 @@ function Papered({ home }: { home: Home }) {
 	);
 }
 
-function Piece3D({ placed }: { placed: Placed }) {
-	const item = FURNITURE_BY_ID.get(placed.item);
-	if (!item) return null;
-	const colour = placed.c1 ? hex("fabric", placed.c1) : undefined;
+/** Where a piece stands or hangs. Anything hung where the secret door is goes above it. */
+export function standing(placed: Placed, item: Furniture): { at: V3; turn: number } {
 	if (item.kind === "wall") {
 		const left = placed.wall === "left";
 		const from = left ? placed.z : placed.x;
-		// Anything hung where the secret door is goes above it.
 		const over = left && from < DOOR.at + DOOR.w / 2 && from + item.w > DOOR.at - DOOR.w / 2;
 		const y = over ? WALL_H - 2.45 : 0;
-		const at = from + item.w / 2;
-		return (
-			<group position={left ? [0.05, y, at] : [at, y, 0.05]} rotation={[0, left ? Math.PI / 2 : 0, 0]}>
-				<FurnitureMesh item={item} colour={colour} />
-			</group>
-		);
+		const mid = from + item.w / 2;
+		return { at: left ? [0.05, y, mid] : [mid, y, 0.05], turn: left ? Math.PI / 2 : 0 };
 	}
 	const f = footprint(placed, item);
+	return { at: [f.x0 + f.w / 2, 0, f.z0 + f.d / 2], turn: (-placed.rot * Math.PI) / 2 };
+}
+
+function Piece3D({ placed }: { placed: Placed }) {
+	const item = FURNITURE_BY_ID.get(placed.item);
+	if (!item) return null;
+	const { at, turn } = standing(placed, item);
 	return (
-		<group position={[f.x0 + f.w / 2, 0, f.z0 + f.d / 2]} rotation={[0, (-placed.rot * Math.PI) / 2, 0]}>
-			<FurnitureMesh item={item} colour={colour} />
+		<group position={at} rotation={[0, turn, 0]}>
+			<FurnitureMesh item={item} colour={placed.c1 ? hex("fabric", placed.c1) : undefined} />
 		</group>
+	);
+}
+
+/** The room itself, before anything's in it: the platform, the walls and floor as the kid has them, the secret room. */
+export function LoftShell({ home }: { home: Home }) {
+	return (
+		<>
+			<Built make={room} />
+			<Papered home={home} />
+		</>
 	);
 }
 
@@ -189,12 +199,11 @@ function Room({ machine, home }: { machine: MachineState; open: boolean; home: H
 	const furniture = useMemo(() => home.items.map((p) => <Piece3D key={p.uid} placed={p} />), [home.items]);
 	return (
 		<>
-			<Built make={room} />
-			<Papered home={home} />
+			<LoftShell home={home} />
 			<Static>{furniture}</Static>
 			<DreamMaker {...machine} />
 		</>
 	);
 }
 
-export const loft: SkyPlace = { palette, Room };
+export const loft: SkyPlace = { palette: loftPalette, Room };

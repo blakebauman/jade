@@ -6,7 +6,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /**
- * Generated models (Tripo text-to-3D, in public/models): town scenery that's never recoloured, and pets, whose
+ * Generated models (Tripo text-to-3D, in public/models): scenery that's never recoloured, and pets, whose
  * white-and-grey coats are tinted from the palette (three/GeneratedPet.tsx). Each file has been cut down to one 512px
  * colour map and meshopt geometry; here its material becomes the one the shapes built in code use, with the
  * finish of what the thing is made of, so the two sit together. Until a file has loaded, or if it can't, the code-built version shows instead.
@@ -14,15 +14,6 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export const MODELS = {
 	"park-tree": "/models/town/park-tree.glb",
-	"park-bench": "/models/town/park-bench.glb",
-	"park-slide": "/models/town/park-slide.glb",
-	"petshop-counter": "/models/town/petshop-counter.glb",
-	"school-desk": "/models/town/school-desk.glb",
-	"school-teacher-desk": "/models/town/school-teacher-desk.glb",
-	"school-bookshelf": "/models/town/school-bookshelf.glb",
-	"street-petshop": "/models/town/street-petshop.glb",
-	"street-school": "/models/town/street-school.glb",
-	"street-cottage": "/models/town/street-cottage.glb",
 	"sky-booth": "/models/sky/booth.glb",
 	"sky-podchair": "/models/sky/podchair.glb",
 	"sky-mixer": "/models/sky/mixer.glb",
@@ -49,13 +40,8 @@ export const withMeshopt = (loader: GLTFLoader) => {
 };
 
 const toys = new Map<Material, ToyMaterial>();
-/** What each one is mostly made of. The street's houses are far off with busy roofs, and would look like foil. */
-const glossOf = (id: ModelId) =>
-	id === "park-slide" || id.startsWith("sky-")
-		? FINISH.vinyl
-		: id === "park-tree" || id.startsWith("street-")
-			? FINISH.matte
-			: FINISH.satin;
+/** What each one is mostly made of: the city is vinyl, leaves are matte, and pets are in between. */
+const glossOf = (id: ModelId) => (id.startsWith("sky-") ? FINISH.vinyl : id === "park-tree" ? FINISH.matte : FINISH.satin);
 
 function toToy(m: Material, gloss: number) {
 	let t = toys.get(m);

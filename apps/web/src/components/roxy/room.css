@@ -1,8 +1,6 @@
-@import "./walking.css";
 .room-wallet {
 	display: contents;
 }
-.room-mode,
 .room-picked,
 .room-tip {
 	background: linear-gradient(150deg, #5f2757f7, #29142efa);
@@ -12,40 +10,8 @@
 		0 4px 10px #160d2126;
 	border-radius: 1.25rem;
 }
-.room-mode {
-	display: flex;
-	padding: 0.22rem;
-	gap: 0.25rem;
-	border-radius: 3rem;
-}
-.room-mode .orb {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	color: white;
-	gap: 0.45rem;
-}
-.room-mode .orb[aria-pressed="true"] {
-	color: #361333;
-	background: linear-gradient(#ffdfef, #ff98cd);
-	box-shadow:
-		inset 0 2px white,
-		inset 0 -3px #bc408157;
-}
-.room-mode span,
 .room-balance {
 	display: none;
-}
-@media (min-width: 85rem) {
-	.room-mode .orb {
-		width: auto;
-		padding-inline: 1rem;
-		font-weight: 600;
-		font-size: 1rem;
-	}
-	.room-mode span {
-		display: inline;
-	}
 }
 .room-tip {
 	text-align: center;
@@ -143,14 +109,6 @@
 	.room-picked {
 		padding: 0.8rem;
 	}
-	.room-mode span {
-		display: none;
-	}
-}
-@media (hover: hover) {
-	.room-mode .orb:hover:not([aria-pressed="true"]) {
-		background-color: #ffffff24;
-	}
 }
 @media (max-width: 25rem) {
 	.room-moves .key {
@@ -165,11 +123,8 @@
 }
 
 @media (max-height: 32rem) and (max-width: 63.99rem) {
-	[data-walk="panel"] .room-tip {
+	[data-panel="open"] .room-tip {
 		max-width: calc(100vw - 23rem);
-	}
-	[data-walk="scene"] .room-tip {
-		max-width: calc(100vw - 18rem);
 	}
 	.room-moves .key {
 		padding-inline: 0.4rem;

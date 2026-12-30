@@ -78,7 +78,6 @@ export function GameScreen({
 	useWakeLock(true);
 	useArrive();
 	const sheet = open && !!panel;
-	const walking = panelKey === "home" || panelKey === "place";
 	const gutterTop = insetScene ? "bg-page px-safe-3 pt-safe-2 pb-2" : GUTTER_TOP;
 	const clock = usePlayClockValue();
 	// A go under way holds off the time-up sheet until it's over.
@@ -91,11 +90,7 @@ export function GameScreen({
 		if (reveal) setOpen(true);
 	}, [reveal]);
 	return (
-		<main
-			data-walk={walking ? (sheet ? "panel" : "scene") : undefined}
-			data-panel={sheet ? "open" : undefined}
-			className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink"
-		>
+		<main data-panel={sheet ? "open" : undefined} className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink">
 			<div className="contents" inert={!!menu}>
 				{/* The scene fills what the panel leaves: beside it on wide screens, above it on narrow ones. */}
 				<div
@@ -181,7 +176,7 @@ export function GameScreen({
 						</div>
 					</div>
 					{/* The stick and Hop get their own row on a touch screen, under the actions. */}
-					{touch && !sheet && <div className={`${TOUCH_ONLY} ${walking ? "walk-controls" : "pointer-events-auto"}`}>{touch}</div>}
+					{touch && !sheet && <div className={`${TOUCH_ONLY} pointer-events-auto`}>{touch}</div>}
 				</div>
 
 				{sheet && (

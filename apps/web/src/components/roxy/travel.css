@@ -52,8 +52,9 @@
 .travel-link img {
 	width: 100%;
 	aspect-ratio: 1.22;
-	object-fit: cover;
+	object-fit: contain;
 	border-radius: 0.75rem;
+	background: linear-gradient(#ffe4cf, #e8b8c6);
 }
 .travel-link[aria-current="page"] {
 	background: #ffd2e8;

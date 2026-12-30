@@ -47,24 +47,3 @@ describe("walking round things", () => {
 		expect(findPath(g, { x: 1, z: 4 }, { x: 8, z: 4 })).toEqual([]);
 	});
 });
-
-describe("the town's places", () => {
-	it("lets Roxy reach every find from where she starts, without walking through anything", async () => {
-		const { PLACES } = await import("@jade/core/roxy");
-		const { FIND_SPOTS_FOR, findSpot, placeLayout } = await import("./PlaceScene.tsx");
-		for (const place of PLACES) {
-			const { area, start, blocks } = placeLayout(place);
-			const g = makeGrid(area, blocks);
-			expect(nearestFree(g, start), `${place} start is clear`).toEqual(start);
-			for (const id of FIND_SPOTS_FOR(place)) {
-				const want = findSpot(place, id)!;
-				const route = findPath(g, start, want);
-				expect(route.length, id).toBeGreaterThan(0);
-				const end = route.at(-1)!;
-				// Close enough to reach out and pick it up.
-				expect(Math.hypot(end.x - want.x, end.z - want.z), id).toBeLessThan(1.3);
-				expect(crosses(start, route, blocks), id).toBe(false);
-			}
-		}
-	});
-});

@@ -1127,28 +1127,7 @@
 		.game-results ol { display: none; }
 		.result-total { font-size: 2.25rem; }
 	}
-	.town-logo { height: 5rem; }
-	/* The town map: a picture of each place, as big as the screen allows without scrolling, or stacked on a phone. */
-	.town-map {
-		--side: min(calc((100vw - 11rem) / 3), calc(100dvh - 17rem), 25rem);
-		display: grid;
-		grid-template-columns: repeat(3, max(13rem, var(--side)));
-		justify-content: center;
-		align-content: center;
-		gap: 2rem;
-		flex: 1;
-		padding-block: 1.5rem;
-	}
-	.town-place { display: block; color: var(--color-page-ink); outline: none; }
-	.town-place:active > .game-tile { transform: scale(0.98); }
-	.town-place:focus-visible > .game-tile { outline-color: var(--tone-ring); transform: scale(1.025); }
-	@media (hover: hover) { .town-place:hover > .game-tile { outline-color: var(--tone-ring); transform: scale(1.025); } }
-	@media (max-width: 48rem) and (orientation: portrait) {
-		.town-map { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-		.town-place > .game-tile { aspect-ratio: 8 / 5; }
-	}
 	.place-lettering { position: absolute; inset: auto 8% 5%; width: 84%; height: 27%; font-family: var(--font-display); font-weight: 700; overflow: visible; }
-	@media (prefers-reduced-motion: reduce) { .town-place > .game-tile { transform: none !important; } }
 	.tile-lettering {
 		position: absolute;
 		inset: 0;

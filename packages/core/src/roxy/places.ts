@@ -1,25 +1,16 @@
+import type { SkyPlaceId } from "./things.ts";
+
 /**
- * Places in Roxy's town, each with things hidden in it to find. Finding things is for fun, a collection to fill;
- * it never earns stars (stars come only from practice).
+ * Things hidden round the sky city to find. Finding them is for fun, a collection to fill; it never earns stars
+ * (stars come only from practice).
  */
 
-export const PLACES = ["park", "petshop", "school"] as const;
-export type PlaceId = (typeof PLACES)[number];
+export type Find = { id: string; place: SkyPlaceId; label: string };
 
-export type PlaceInfo = { id: PlaceId; label: string; note: string; area: { w: number; d: number } };
-
-export const PLACE_INFO: Record<PlaceId, PlaceInfo> = {
-	park: { id: "park", label: "The park", note: "Trees, a pond and a playground", area: { w: 14, d: 10 } },
-	petshop: { id: "petshop", label: "Pet shop", note: "Meet the animals and pick a pet", area: { w: 10, d: 8 } },
-	school: { id: "school", label: "School", note: "Desks, books and the big chalkboard", area: { w: 12, d: 9 } },
-};
-
-export type Find = { id: string; place: PlaceId; label: string };
-
-/** Five finds per place. Where each one hides is the scene's business; this is what can be found. */
+/** Five each in the park, the pet shop and the school. Where each one hides is the scene's business. */
 export const FINDS: readonly Find[] = [
 	{ id: "park-acorn", place: "park", label: "Golden acorn" },
-	{ id: "park-shell", place: "park", label: "Pond shell" },
+	{ id: "park-shell", place: "park", label: "Pearl shell" },
 	{ id: "park-kite", place: "park", label: "Lost kite" },
 	{ id: "park-ladybug", place: "park", label: "Ladybug" },
 	{ id: "park-feather", place: "park", label: "Blue feather" },

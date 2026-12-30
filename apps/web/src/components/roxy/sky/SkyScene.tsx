@@ -32,6 +32,7 @@ import {
 	Vector3,
 } from "three";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
+import { type Surface, step } from "../sound.ts";
 import { type Act, PALM, PetModel, RoxyModel, type Sockets } from "../three/RoxyModel.tsx";
 import { Diagnostics } from "../world/diagnostics.tsx";
 import { type Rig, TownLights } from "../world/light.tsx";
@@ -96,7 +97,7 @@ type Props = {
 };
 
 /** Golden hour: low peach sun, lilac bounce from the clouds below. */
-const GOLDEN: Rig = { sky: "#fffaf4", ground: "#d3c0d2", fill: 1.45, sun: "#ffe9cf", key: 1.85, rim: "#cdc4ff", rimI: 0.7 };
+export const GOLDEN: Rig = { sky: "#fffaf4", ground: "#d3c0d2", fill: 1.45, sun: "#ffe9cf", key: 1.85, rim: "#cdc4ff", rimI: 0.7 };
 /** How far a press moves before it's a drag. */
 const SLOP = 7;
 
@@ -125,6 +126,8 @@ type Live = {
 	grow: number;
 	squash: number;
 	poked: number;
+	/** Seconds since the last footfall. */
+	stride: number;
 	route: { x: number; z: number }[];
 	walking: { current: number };
 	act: { current: Act };
@@ -157,6 +160,7 @@ const liveOf = (s: Stage, uid: string): Live => {
 			grow: 0,
 			squash: 1,
 			poked: 1,
+			stride: 0,
 			route: [],
 			walking: { current: 0 },
 			act: { current: { hold: [false, false], sit: false, carried: false, bite: 0 } },
@@ -168,6 +172,9 @@ const liveOf = (s: Stage, uid: string): Live => {
 	}
 	return l;
 };
+
+/** What each of the loft's floors sounds like underfoot. */
+const LOFT_FLOOR: Record<Home["floor"]["style"], Surface> = { wood: "wood", darkwood: "wood", checker: "tile", carpet: "carpet" };
 
 const facing = Math.atan2(8, 11);
 
@@ -268,7 +275,13 @@ export function SkyScene(props: Props) {
 					{props.state.things.map((t) => (
 						<Thing3D key={t.uid} thing={t} stage={stage} />
 					))}
-					<Director stage={stage} state={props.state} kit={kit} fx={fx} />
+					<Director
+						stage={stage}
+						state={props.state}
+						kit={kit}
+						fx={fx}
+						underfoot={place === "loft" ? LOFT_FLOOR[props.home.floor.style] : place === "park" ? "grass" : "tile"}
+					/>
 					<Effects ref={fx} />
 				</Pace>
 			</Canvas>
@@ -646,7 +659,19 @@ const o3 = new Object3D();
 const DISCS = 80;
 
 /** Moves everyone and everything, once a frame. */
-function Director({ stage, state, kit, fx }: { stage: RefObject<Stage>; state: PlaceState; kit: PlaceKit; fx: RefObject<Fx | null> }) {
+function Director({
+	stage,
+	state,
+	kit,
+	fx,
+	underfoot,
+}: {
+	stage: RefObject<Stage>;
+	state: PlaceState;
+	kit: PlaceKit;
+	fx: RefObject<Fx | null>;
+	underfoot: Surface;
+}) {
 	const camera = useThree((s) => s.camera) as PerspectiveCamera;
 	const el = useThree((s) => s.gl.domElement);
 	const wake = useWake();
@@ -809,6 +834,11 @@ function Director({ stage, state, kit, fx }: { stage: RefObject<Stage>; state: P
 			const walking = l.route.length ? 1 : 0;
 			l.walking.current += (walking - l.walking.current) * Math.min(1, dt * 10);
 			if (l.walking.current > 0.01) moving = true;
+			l.stride = walking ? l.stride + dt : 0.2;
+			if (l.stride > 0.35) {
+				l.stride = 0;
+				step(underfoot);
+			}
 			if (!l.seen) l.yaw = yaw;
 			const turn = Math.atan2(Math.sin(yaw - l.yaw), Math.cos(yaw - l.yaw));
 			if (Math.abs(turn) > 0.01) moving = true;
@@ -972,7 +1002,7 @@ function shape(l: Live, g: Group, dt: number, reduced: boolean) {
 }
 
 /** The secret door sinks into the floor. */
-function Door({ open, palette }: { open: boolean; palette: Palette }) {
+export function Door({ open, palette }: { open: boolean; palette: Palette }) {
 	const g = useRef<Group>(null);
 	const at = useRef(open ? 1 : 0);
 	const make = useMemo(() => () => doorPieces(palette), [palette]);
@@ -997,7 +1027,7 @@ function Door({ open, palette }: { open: boolean; palette: Palette }) {
 }
 
 /** Light breathing under the engines: bright at the nozzle, gone by the tip. */
-function Engines() {
+export function Engines() {
 	const reduced = useMemo(prefersReducedMotion, []);
 	const flame = useMemo(() => {
 		const m = new ShaderMaterial({
