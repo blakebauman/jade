@@ -2,9 +2,13 @@ import * as T from "three";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import { butterfly, grid, N, type Part } from "./pages.ts";
 import { Paint, type Stroke, vertexShader } from "./paint.ts";
+import { type Backdrop, cutScene } from "./scenery.ts";
 import { createSeededRandom } from "./utils/random.ts";
 
 const surface = `
+ #ifdef USE_COLOR
+ varying vec3 stock;
+ #endif
  varying vec2 v;varying float edge;
  uniform sampler2D ids,paint,ink,shadows;
  uniform float id,light,showcase;
@@ -16,6 +20,9 @@ const surface = `
  vec2 u=vec2(v.x,1.-v.y);
  vec4 c=texture2D(paint,v);
  vec3 paper=vec3(1.,.988,.961);
+ #ifdef USE_COLOR
+ paper=stock*(.93+.08*v.y+.12*(light-.5)*(v.x-.5));
+ #endif
  float line=texture2D(ink,v).a;
  // Keep the high-contrast guide grid on the editing sheet only.
  if(pixel&&showcase>.5)line*=id==0.?0.:.36;
@@ -40,7 +47,7 @@ const surface = `
  }`;
 const paperVertex = `varying float edge;varying vec3 face;${vertexShader.replace("v=uv;", "v=uv;edge=0.;face=normalMatrix*normal;")}`;
 const shapeVertex = paperVertex.replace("v=uv;edge=0.;", "v=vec2(uv.x,1000.-uv.y)/1000.;edge=step(abs(normal.z),.1);");
-export type Pose = { x: number; y: number; z: number; light: number };
+export type Pose = { x: number; y: number; z: number; light: number; backdrop?: Backdrop };
 export class Engine extends Paint {
 	scene = new T.Scene();
 	antennae =
@@ -66,7 +73,7 @@ export class Engine extends Paint {
 	shadows = new T.CanvasTexture(this.shadow);
 	light = { value: 0.72 };
 	showcase = { value: 0 };
-	makeMaterial(id: number) {
+	makeMaterial(id: number, scenic = false) {
 		return new T.ShaderMaterial({
 			side: T.DoubleSide,
 			uniforms: {
@@ -80,7 +87,12 @@ export class Engine extends Paint {
 				showcase: this.showcase,
 				shadows: { value: this.shadows },
 			},
-			vertexShader: id ? shapeVertex : paperVertex,
+			vertexColors: scenic,
+			vertexShader: scenic
+				? "varying vec3 stock;" + paperVertex.replace("v=uv;", "stock=color;v=position.xy*.001+.5;")
+				: id
+					? shapeVertex
+					: paperVertex,
 			fragmentShader: surface,
 		});
 	}
@@ -118,7 +130,30 @@ export class Engine extends Paint {
 	raf = 0;
 	frame = 0;
 	start = performance.now();
-	constructor(parent: HTMLElement, parts: Part[]) {
+	private stage?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+	private clearStage() {
+		const m = this.stage;
+		if (!m) return;
+		this.board.remove(m);
+		m.geometry.dispose();
+		m.material.dispose();
+		this.stage = undefined;
+		this.base.visible = true;
+	}
+	changeBackdrop(next: Backdrop) {
+		this.clearStage();
+		this.backdrop = next;
+		if (this.showcase.value && next !== "paper") {
+			this.stage = new T.Mesh(cutScene(next), this.makeMaterial(0, true));
+			this.board.add(this.stage);
+			this.base.visible = false;
+		}
+	}
+	constructor(
+		parent: HTMLElement,
+		parts: Part[],
+		public backdrop: Backdrop = "paper",
+	) {
 		super(parts);
 		this.shadow.width = this.shadow.height = 512;
 		this.board.add(this.base, ...this.antennae);
@@ -191,15 +226,17 @@ export class Engine extends Paint {
 	};
 	pose(): Pose {
 		const { x, y, z } = this.board.rotation;
-		return { x, y, z, light: this.light.value };
+		return { x, y, z, light: this.light.value, backdrop: this.backdrop };
 	}
-	view(show: boolean, pose?: Pose) {
+	// A null pose is a legacy gallery entry. Omitted poses keep the current scenery.
+	view(show: boolean, pose?: Pose | null) {
 		this.showcase.value = Number(show);
 		this.board.rotation.set(show ? -0.65 : 0, show ? -0.32 : 0, show ? 0.12 : 0);
 		if (show && pose) {
 			this.board.rotation.set(pose.x, pose.y, pose.z);
 			this.light.value = pose.light;
 		}
+		this.changeBackdrop(show && pose !== undefined ? (pose?.backdrop ?? "paper") : this.backdrop);
 		this.board.scale.setScalar(show ? 0.84 : 1);
 		this.sync();
 	}
@@ -249,6 +286,7 @@ export class Engine extends Paint {
 		this.sync();
 	}
 	override dispose() {
+		this.clearStage();
 		cancelAnimationFrame(this.raf);
 		for (const m of [...this.antennae, ...this.flecks, ...this.pieces, this.base]) {
 			m.geometry.dispose();

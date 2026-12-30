@@ -1165,3 +1165,17 @@
 		0 -22px #fffdfb,
 		0 5px 6px #fffdfb;
 }
+@container studio (max-width: 490px) {
+	.pb .pb-scene span {
+		display: none;
+	}
+	.pb .pb-foot:has(.pb-scene) {
+		gap: 4px;
+	}
+	.pb .pb-foot:has(.pb-scene) button {
+		padding-inline: 7px;
+	}
+}
+.pb section[aria-label="Scenery"] button[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 3px var(--purple);
+}

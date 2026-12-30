@@ -11,6 +11,7 @@ import {
 	ChevronsUp,
 	Download,
 	Eraser,
+	File,
 	Flower2,
 	Hand,
 	Highlighter,
@@ -19,6 +20,8 @@ import {
 	Lock,
 	LockOpen,
 	Minus,
+	Moon,
+	Mountain,
 	PaintBucket,
 	Palette,
 	Pencil,
@@ -35,6 +38,7 @@ import {
 	Sun,
 	Undo2,
 	Video,
+	Waves,
 	X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -56,6 +60,7 @@ import { type Part, pages } from "./pages.ts";
 import { type Stroke, tools } from "./paint.ts";
 import { name, palettes } from "./palettes.ts";
 import { recolor, swatches } from "./remix.ts";
+import { type Backdrop, scenery, setting } from "./scenery.ts";
 import { StudioSound } from "./sound.ts";
 import { patterns, type Symmetry } from "./symmetry.ts";
 
@@ -185,7 +190,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 				g.redo = data.redo;
 				update((n) => n + 1);
 			}
-			view(!!log, art?.pose);
+			view(!!log, art?.pose ?? null);
 		} else {
 			reveal(!!log);
 			select(next);
@@ -235,7 +240,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 		update((n) => n + 1);
 	}
 	useEffect(() => {
-		const e = new Engine(ref.current!, parts);
+		const e = new Engine(ref.current!, parts, setting(id));
 		engine.current = e;
 		const sound = new StudioSound();
 		audio.current = sound;
@@ -254,7 +259,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 		if (pending.current) {
 			e.play(pending.current.log.slice());
 			e.redo = [];
-			e.view(!blank, pending.current.pose);
+			e.view(!blank, pending.current.pose ?? null);
 			pending.current = null;
 		}
 		hooks(e, (v) => {
@@ -301,7 +306,7 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 		audio.current?.pop();
 		save();
 	}
-	function view(v: boolean, pose?: Pose) {
+	function view(v: boolean, pose?: Pose | null) {
 		input.current?.transform(0.01);
 		g!.view(v && !blank, pose);
 		reveal(v);
@@ -576,6 +581,12 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 							</div>
 						) : show ? (
 							<>
+								{!free && (
+									<button type="button" className="pb-card pb-scene" title="Scenery" aria-label="Scenery" onClick={() => open("Scenery")}>
+										<Mountain />
+										<span>Scenery</span>
+									</button>
+								)}
 								<button type="button" className="pb-card" onClick={() => open("Share")}>
 									<Share2 />
 									Share
@@ -738,6 +749,28 @@ export function Paperbloom({ storageKey: key, logo, muted, onComplete, creator, 
 							/>
 						)}
 						{sheet === "AI Creator" && <CreatorPanel creator={creator} onCreate={createPage} />}
+						{sheet === "Scenery" && (
+							<div className="pb-grid">
+								{(Object.keys(scenery) as Backdrop[]).map((key) => {
+									const Icon = { meadow: Flower2, night: Moon, lagoon: Waves, paper: File }[key];
+									return (
+										<button
+											type="button"
+											key={key}
+											aria-pressed={g?.backdrop === key}
+											onClick={() => {
+												g!.changeBackdrop(key);
+												g!.draw();
+												open("");
+											}}
+										>
+											<Icon />
+											{scenery[key]}
+										</button>
+									);
+								})}
+							</div>
+						)}
 						{sheet === "Share" && (
 							<>
 								{canSharePicture() && (

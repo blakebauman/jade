@@ -6,6 +6,8 @@ Pick a swatch and tap a shape. Switch to a brush to draw. Lock Lines keeps each 
 
 ## Replay a picture
 
+In **Reveal → Scenery**, choose Meadow, Starry night, Lagoon or Plain paper. The layered scenery appears behind the artwork in the gallery and PNG export. Older saves open on plain paper. Pixel art and blank canvases keep their own backgrounds.
+
 In **Reveal → Share**, choose 0.5×, 1× or 2× for playback and video export. **Watch timelapse** lets you pause and resume. Stop or press Escape to return to the original view. Recording runs continuously and Stop cancels the download. If the browser cannot record, the Share sheet still offers a PNG.
 
 ## Choose a collection

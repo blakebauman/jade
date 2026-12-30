@@ -245,6 +245,32 @@ test("custom palette, gradient and eyedropper", async ({ page }) => {
 	expect(await inspect(page)).toEqual(before);
 });
 
+test("scenery changes only the reveal and settles without idle rendering", async ({ page }) => {
+	await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setState("complete"));
+	const paint = await inspect(page);
+	const stats = () => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!);
+	const before = (await stats()).renderer;
+	const canvas = page.locator("#game-canvas");
+	const image = () => canvas.evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+	const original = await image();
+	for (const scene of ["Plain paper", "Lagoon", "Starry night", "Meadow"]) {
+		await page.getByTitle("Scenery").click();
+		await page.getByRole("button", { name: scene, exact: true }).click();
+		expect((await image()) === original).toBe(scene === "Meadow");
+		expect(await inspect(page)).toEqual(paint);
+		const { renderer } = await stats();
+		expect(renderer.calls).toBe(before.calls);
+		expect(renderer.geometries).toBeLessThanOrEqual(before.geometries);
+		expect(renderer.textures).toBe(before.textures);
+	}
+	const frame = (await stats()).frame;
+	await page.waitForTimeout(200);
+	expect((await stats()).frame).toBe(frame);
+	await page.getByText("Edit", { exact: true }).click();
+	await expect(page.getByTitle("Scenery")).toHaveCount(0);
+	expect(await inspect(page)).toEqual(paint);
+});
+
 test("gallery preserves the chosen view, playback restores it and Back returns to the draft", async ({ page }) => {
 	await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setState("complete"));
 	const box = (await page.locator("canvas").boundingBox())!;
@@ -254,6 +280,8 @@ test("gallery preserves the chosen view, playback restores it and Back returns t
 	await page.mouse.up();
 	await page.getByLabel("Light", { exact: true }).press("Home");
 	const image = () => page.locator("canvas").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+	await page.getByTitle("Scenery").click();
+	await page.getByRole("button", { name: "Starry night" }).click();
 	const selected = await image();
 	await page.getByText("Save to gallery").click();
 	const gallery = page.getByRole("dialog");
@@ -274,6 +302,28 @@ test("gallery preserves the chosen view, playback restores it and Back returns t
 	await page.getByText("Back", { exact: true }).click();
 	expect(await inspect(page)).toEqual(draft);
 	await expect(page.getByText("1 / 15")).toBeVisible();
+});
+
+test("older pictures with no saved pose still open on plain paper", async ({ page }) => {
+	await page.evaluate(() => {
+		localStorage.setItem(
+			"paperbloom.gallery",
+			JSON.stringify([
+				{
+					id: "butterfly",
+					title: "Old butterfly",
+					image: document.querySelector("canvas")!.toDataURL(),
+					version: 1,
+					log: [{ tool: "Fill", color: "#ee527e", size: 18, lock: true, id: 1, points: [[100, 100, 1]], up: [1] }],
+				},
+			]),
+		);
+	});
+	await page.reload();
+	await page.getByTitle("Gallery", { exact: true }).click();
+	await page.getByText("Old butterfly").click();
+	await page.getByTitle("Scenery").click();
+	await expect(page.getByRole("button", { name: "Plain paper" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("migrate a local gallery once and keep it separate from unfinished work", async ({ page }) => {
