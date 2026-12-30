@@ -116,8 +116,6 @@ bloomRoutes.get("/access", async (c) => {
 });
 bloomRoutes.post("/", rateLimit("bloom"), bodyLimit({ maxSize: 2 * 1024 * 1024 }), zValidator("json", input), async (c) => {
 	const { prompt, image } = c.req.valid("json");
-	const mode = await creatorMode(c.var);
-	if (mode !== "photo" && (mode !== "text" || image)) return c.json({ error: "Your family settings don’t allow this request." }, 403);
 	const text = prompt || "Draw this photo";
 	const content = image
 		? [
@@ -129,10 +127,15 @@ bloomRoutes.post("/", rateLimit("bloom"), bodyLimit({ maxSize: 2 * 1024 * 1024 }
 		{ role: "system" as const, content: INSTRUCTIONS },
 		{ role: "user" as const, content },
 	];
-	const started = Date.now();
+	const deadline = Date.now() + 30_000;
+	const expired = () => c.req.raw.signal.aborted || Date.now() > deadline;
 	for (const model of [image ? PHOTO : TEXT, FALLBACK] as const) {
 		// Leave room for the second call inside the studio's one-minute deadline.
-		if (c.req.raw.signal.aborted || Date.now() - started > 30000) break;
+		if (expired()) break;
+		// Family settings may change during the primary call. Check again before sharing with Scout.
+		const mode = await creatorMode(c.var);
+		if (mode !== "photo" && (mode !== "text" || image)) return c.json({ error: "Your family settings don’t allow this request." }, 403);
+		if (expired()) break;
 		const options = {
 			gateway: { ...AI_OPTIONS.gateway, requestTimeoutMs: MODEL_TIMEOUT_MS },
 			signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(MODEL_TIMEOUT_MS)]),
@@ -156,6 +159,7 @@ bloomRoutes.post("/", rateLimit("bloom"), bodyLimit({ maxSize: 2 * 1024 * 1024 }
 				if (choice?.message.refusal || choice?.finish_reason === "content_filter") break;
 				response = choice?.message.content;
 			}
+			if (c.req.raw.signal.aborted) break;
 			const result = page.safeParse(typeof response === "string" ? parseJsonObject(response) : response);
 			if (result.success) return c.json({ parts: result.data.parts.sort((a, b) => a.layer - b.layer) });
 		} catch {

@@ -74,6 +74,30 @@ test("Paperbloom opens from the wall, closes its canvas and respects play time",
 	await page.getByLabel("Describe a page").fill("Only my idea");
 	await generate.click();
 	await page.getByText("Back to my idea").click();
+	// Cancel after the generation request itself has left the browser.
+	const endpoint = "**/api/bloom";
+	let finish!: () => void;
+	const pending = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	await page.route(
+		endpoint,
+		async (route) => {
+			await pending;
+			await route.fulfill({ status: 502, json: { error: "Late error" } });
+		},
+		{ times: 1 },
+	);
+	const submitted = page.waitForRequest(endpoint);
+	await generate.click();
+	const sent = await submitted;
+	expect(sent.postDataJSON()).toEqual({ prompt: "Only my idea" });
+	const cancelled = page.waitForEvent("requestfailed", (request) => request === sent);
+	await page.getByRole("button", { name: "Cancel generation" }).click();
+	finish();
+	await cancelled;
+	await expect(page.getByLabel("Describe a page")).toHaveValue("Only my idea");
+	await expect(page.getByRole("alert")).toHaveCount(0);
 	// Keep the same Creator open while another device tightens permissions.
 	const setMode = async (bloomCreator: string) => {
 		const res = await page.request.put("/api/parent", { headers, data: { bloomCreator } });

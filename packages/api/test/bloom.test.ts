@@ -119,6 +119,36 @@ describe("Paperbloom Creator", () => {
 			expect(calls.map((c) => c.model)).toEqual([textModel, model]);
 		}
 	});
+	it("does not share a photo with Scout if access changed during the primary call", async () => {
+		const cookie = await signUp();
+		const { ai, calls } = fakeAi({
+			[photoModel]: async () => {
+				await call("/api/parent", { method: "PUT", cookie, json: { bloomCreator: "text" } });
+				return completion({ parts: [] });
+			},
+			[model]: () => ({ response: { parts } }),
+		});
+		const res = await call("/api/bloom", { ...request, cookie, json: { image: photo(50), prompt: "kite" } }, ai);
+		expect(res.status).toBe(403);
+		expect(calls.map((c) => c.model)).toEqual([photoModel]);
+	});
+	it("forwards cancellation to the running model and skips fallback and late results", async () => {
+		const cookie = await signUp();
+		for (const valid of [false, true]) {
+			const controller = new AbortController();
+			const { ai, calls } = fakeAi({
+				[textModel]: () => {
+					controller.abort();
+					return completion({ parts: valid ? parts : [] });
+				},
+				[model]: () => ({ response: { parts } }),
+			});
+			const res = await call("/api/bloom", { ...request, cookie, signal: controller.signal }, ai);
+			expect(res.ok).toBe(false);
+			expect(calls.map((c) => c.model)).toEqual([textModel]);
+			expect(calls[0]?.options).toMatchObject({ signal: { aborted: true } });
+		}
+	});
 	it("uses a separate deadline for Scout after a vision timeout", async () => {
 		const { ai, calls } = fakeAi({
 			[photoModel]: () => {
