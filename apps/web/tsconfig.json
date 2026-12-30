@@ -3,7 +3,7 @@
 	"extends": "@jade/tsconfig/spa.json",
 	"compilerOptions": {
 		"paths": { "#/*": ["./src/*"] },
-		"types": ["./.cloudflare/types/index.d.ts", "node", "vite/client", "vite-plugin-pwa/client"]
+		"types": ["./.cloudflare/types/index.d.ts", "node", "vite/client"]
 	},
 	"include": [
 		"cloudflare.config.ts",

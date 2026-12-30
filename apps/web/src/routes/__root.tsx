@@ -52,7 +52,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 						<button type="button" className="key" data-variant="go" onClick={reset}>
 							Try again
 						</button>
-						<a href="/" className="key">
+						<a
+							href="/"
+							className="key"
+							onClick={(e) => {
+								if (!window.jadeFresh || e.metaKey || e.ctrlKey || e.shiftKey) return;
+								e.preventDefault();
+								window.jadeFresh("/");
+							}}
+						>
 							Back to the start
 						</a>
 					</div>

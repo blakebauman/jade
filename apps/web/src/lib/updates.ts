@@ -104,3 +104,7 @@ export class Updates {
 		for (const cb of this.#listeners) cb();
 	}
 }
+
+/** None in dev, which has no service worker, or in a browser that keeps nothing, as in some private windows. */
+export const updates =
+	import.meta.env.PROD && "serviceWorker" in navigator ? new Updates(navigator.serviceWorker, () => window.location.reload()) : null;

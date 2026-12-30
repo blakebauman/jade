@@ -19,6 +19,24 @@
 			// Here rather than in the app, since the app's own script may be the one that's missing.
 			(() => {
 				var KEY = "jade.reloads", WAITS = [1000, 4000, 10000], due = false;
+				// A version that waits (lib/updates.ts) may be the one that puts this right, so change to it first.
+				window.jadeFresh = (to) => {
+					var gone = false;
+					var go = () => {
+						if (gone) return;
+						gone = true;
+						if (to) location.assign(to);
+						else location.reload();
+					};
+					var workers = navigator.serviceWorker;
+					if (!workers) return go();
+					setTimeout(go, 2000);
+					workers.getRegistration().then((r) => {
+						if (!r?.waiting) return go();
+						workers.addEventListener("controllerchange", go, { once: true });
+						r.waiting.postMessage({ type: "SKIP_WAITING" });
+					}).catch(go);
+				};
 				window.jadeReload = () => {
 					if (due) return true;
 					if (!navigator.onLine) return false;
@@ -28,7 +46,7 @@
 						const n = last && Date.now() - last.at < 120000 ? last.n : 0;
 						if (n >= WAITS.length) return false;
 						sessionStorage.setItem(KEY, JSON.stringify({ n: n + 1, at: Date.now() + WAITS[n] }));
-						setTimeout(() => location.reload(), WAITS[n]);
+						setTimeout(() => window.jadeFresh(), WAITS[n]);
 						due = true;
 						return true;
 					} catch (e) {
@@ -48,7 +66,7 @@
 					p.textContent = "Check the internet, then try again.";
 					b.textContent = "Try again";
 					b.style.cssText = "min-height:3rem;padding:0 1.25rem;font:inherit;border-radius:0.85rem;border:0";
-					b.onclick = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+					b.onclick = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} window.jadeFresh(); };
 					main.append(h, p, b);
 					root.append(main);
 				}, true);

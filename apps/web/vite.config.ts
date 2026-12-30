@@ -50,7 +50,10 @@ export default defineConfig({
 		cloudflare({ remoteBindings: process.env.JADE_LOCAL_ONLY !== "1" }),
 		builtTo,
 		VitePWA({
-			registerType: "autoUpdate",
+			// A new version waits until someone presses "Update now", or the app is closed: it never reloads a game. The app
+			// registers it itself (src/lib/updates.ts).
+			registerType: "prompt",
+			injectRegister: false,
 			includeAssets: ["favicon.svg", "apple-touch-icon.png"],
 			manifest: {
 				name: "Jade's World",
@@ -74,6 +77,8 @@ export default defineConfig({
 				// same name as the good file, so only starting a new store clears it. The old one is deleted.
 				cacheId: "jade-2",
 				cleanupOutdatedCaches: true,
+				// The first visit is kept for offline at once.
+				clientsClaim: true,
 				manifestTransforms: [checksums],
 				navigateFallback: "/index.html",
 				navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
