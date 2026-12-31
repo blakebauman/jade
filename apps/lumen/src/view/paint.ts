@@ -92,7 +92,7 @@ uniform float time;`,
 				"#include <begin_vertex>",
 				`#include <begin_vertex>
 vPart=part; vWall=wall; vLive=live; vHeight=position.y;
-if(part>4.5){ float a=time*(1.1+fract(live.x*7.)*.5)*(.2+live.y)+live.x*20.; float c=cos(a),s2=sin(a); vec2 q=transformed.xy-vec2(0.,1.52); transformed.xy=vec2(q.x*c-q.y*s2,q.x*s2+q.y*c)+vec2(0.,1.52); }
+if(part>4.5&&part<5.5){ float a=time*(1.1+fract(live.x*7.)*.5)*(.2+live.y)+live.x*20.; float c=cos(a),s2=sin(a); vec2 q=transformed.xy-vec2(0.,1.52); transformed.xy=vec2(q.x*c-q.y*s2,q.x*s2+q.y*c)+vec2(0.,1.52); }
 if(part>3.5&&part<4.5){ transformed.x+=sin(time*1.3+instanceMatrix[3].x*2.+position.y*3.)*.012*position.y; }`,
 			)
 			.replace(
@@ -107,7 +107,9 @@ vWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
 varying float vPart; varying vec2 vWall; varying vec4 vLive; varying vec3 vWorld; varying float vHeight;
 uniform float time,night,lens,fine,storm; uniform vec3 lensLow,lensMid,lensHigh; uniform sampler2D soft;
 ${HASH}${CLOUD}${LENS}
-float pane,lit,glassy,bulb;`,
+float pane,lit,glassy,bulb;
+// 1 on a line every whole step of x, as wide as w, however far off it is.
+float rule(float x,float w){ float d=fwidth(x); float f=abs(fract(x-.5)-.5); return (1.-smoothstep(w,w+d*1.2,f))*clamp(1.6-d*3.,0.,1.); }`,
 			)
 			.replace(
 				"#include <color_fragment>",
@@ -138,6 +140,41 @@ if(vPart>.5&&vPart<1.5){
  glassy=pane;
 }
 if(vPart>2.5&&vPart<3.5){ glassy=.9; vec2 g=vWall*vec2(9.); vec2 w=fwidth(g); vec2 f=abs(fract(g)-.5); float mull=smoothstep(.44-w.x,.46,f.x)*step(w.x,.5); diffuseColor.rgb=mix(diffuseColor.rgb*.7,vec3(.75),mull*.5); lit=.2; }
+if(vPart>5.5&&vPart<6.5){
+ // A flat roof: felt laid in sheets, a colour of its own, stains where the rain sits, and what's let into it.
+ float far=clamp(max(fwidth(vWall.x),fwidth(vWall.y))*26.-.25,0.,1.);
+ float kind=fract(vLive.x*17.3)*6.; float grey=dot(diffuseColor.rgb,vec3(.3,.55,.15));
+ vec3 felt=kind<1.?vec3(.3,.19,.15):kind<2.?vec3(.2,.27,.25):kind<3.?vec3(.4,.39,.36):kind<4.?vec3(.17,.21,.27):kind<5.?vec3(.31,.29,.26):vec3(.22,.23,.25);
+ diffuseColor.rgb=mix(felt,diffuseColor.rgb,smoothstep(.3,.6,grey)*.75);
+ vec2 s=vWall*vec2(3.4,7.); s.x+=hash12(vec2(floor(s.y),7.))*.9; float sheet=hash12(floor(s)+floor(vLive.x*61.));
+ diffuseColor.rgb*=mix(.84+.3*sheet,1.,far*.7);
+ diffuseColor.rgb*=1.-.3*max(rule(s.y,.05),rule(s.x,.025));
+ float worn=vnoise(vWorld.xz*5.)*.65+vnoise(vWorld.xz*17.)*.35;
+ diffuseColor.rgb*=.8+.42*worn; diffuseColor.rgb*=1.+.22*(hash12(floor(vWall*150.))-.5)*(1.-far);
+ float pool=smoothstep(.6,.72,vnoise(vWorld.xz*3.3+9.)); diffuseColor.rgb*=1.-.32*pool; glassy=pool*(.3+.6*storm);
+ // Skylights, grilles and hatches, each with the shadow it would throw.
+ vec2 q=vWall*6.; vec2 id=floor(q); vec2 f=fract(q); vec2 w=fwidth(q); float h=hash12(id+floor(vLive.x*43.)*3.);
+ if(h>.72){
+  vec2 half_=h>.88?vec2(.36,.22):h>.8?vec2(.24,.24):vec2(.16,.3);
+  vec2 d=abs(f-.5)-half_; float box=1.-smoothstep(-w.x,w.x*.5,max(d.x,d.y)); vec2 e=abs(f-vec2(.57,.58))-half_; float shade=1.-smoothstep(-.02,.06,max(e.x,e.y));
+  diffuseColor.rgb*=1.-.45*shade*(1.-box);
+  float rim=box*smoothstep(-.07,-.04,max(d.x,d.y));
+  if(h>.88){ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.2,.24),box); lit=(box-rim)*step(.35,fract(h*91.))*.8; glassy=max(glassy,box-rim); }
+  else if(h>.8) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.43,.42)*(.45+.55*step(.5,fract(f.y*9.))*(1.-far)+.27*far),box);
+  else diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.49,.45),box);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.56,.53),rim);
+ }
+}
+if(vPart>6.5){
+ // Ribbed metal in sheets, painted once and rained on since.
+ float kind=fract(vLive.x*23.1)*6.; vec3 coat=kind<1.?vec3(1.12,.8,.56):kind<2.?vec3(.6,.86,1.1):kind<3.?vec3(.74,1.02,.82):kind<4.?vec3(1.,.98,.92):kind<5.?vec3(.72,.98,1.02):vec3(.88,.95,1.02);
+ float grey=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(diffuseColor.rgb,coat*max(grey*1.08,.34),.8);
+ float rib=vWall.x*44.; float rw=fwidth(rib); diffuseColor.rgb*=1.+.2*sin(rib*6.2832)*clamp(1.-rw*1.8,0.,1.);
+ vec2 s=vec2(vWall.x*5.5,vWall.y*7.); diffuseColor.rgb*=.9+.18*hash12(floor(s)+floor(vLive.x*53.)); diffuseColor.rgb*=1.-.35*max(rule(s.y,.035),rule(s.x,.02));
+ float run=vnoise(vec2(vWall.x*26.,vWall.y*2.2+vLive.x*30.))*.6+vnoise(vec2(vWall.x*70.,vWall.y*4.))*.4;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.22,.15),smoothstep(.6,.9,run)*.4);
+ float grime=vnoise(vWorld.xz*9.+vWorld.y*7.); diffuseColor.rgb*=(.88+.16*grime)*mix(.72,1.,smoothstep(0.,.25,vHeight));
+}
 // Settled dust low down on the walls, and a little unevenness, so nothing is flat.
 if(vPart<1.5){ float grime=vnoise(vWorld.xz*9.+vWorld.y*7.); diffuseColor.rgb*=.93+.1*grime; diffuseColor.rgb*=mix(.8,1.,smoothstep(0.,.22,vHeight)); }
 if(vPart>3.5&&vPart<4.5){ diffuseColor.rgb*=.72+.5*smoothstep(0.,.5,fract(vHeight*2.3))+.16*vnoise(vWorld.xz*14.); }
@@ -154,7 +191,7 @@ diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15)))*.62,diffuseCol
 if(lens>.001){ vec4 t=texture2D(soft,(vWorld.xz+${(N / 2).toFixed(1)})/${N}.); vec3 c=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),lensRamp(t.g),.72); diffuseColor.rgb=mix(diffuseColor.rgb,c*.95,lens); }`,
 			)
 			.replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness,.12,glassy);")
-			.replace("#include <metalnessmap_fragment>", "float metalnessFactor=mix(metalness,.55,glassy);")
+			.replace("#include <metalnessmap_fragment>", "float metalnessFactor=mix(vPart>6.5?.22:metalness,.55,glassy);")
 			.replace(
 				"#include <emissivemap_fragment>",
 				`#include <emissivemap_fragment>

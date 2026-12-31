@@ -13,6 +13,10 @@ export const PART = {
 	leaf: 4,
 	/** Turns round the hub (turbine blades). */
 	spin: 5,
+	/** A flat roof: sheets, seams, stains, skylights and vents. `lid` picks it by itself. */
+	deck: 6,
+	/** Ribbed metal walls that have been out in the weather. */
+	clad: 7,
 } as const;
 type Part = (typeof PART)[keyof typeof PART];
 
@@ -43,6 +47,9 @@ export const PAINT = {
 } as const;
 export type Paint = keyof typeof PAINT;
 
+/** The paints that make a roof rather than a garden or a lamp. */
+const ROOF: readonly Paint[] = ["slate", "graphite", "pearl", "mist", "titanium"];
+
 type Shape = readonly (readonly [number, number])[];
 type Look = { paint: Paint; part?: Part; top?: Paint | null; topPart?: Part };
 const color = new Color();
@@ -71,6 +78,8 @@ export const ring = (r: number, sides: number, turn = 0): Shape =>
 
 /** Builds one mesh out of extruded shapes, with the colours and surfaces kept in its corners. */
 export class Kit {
+	/** `roofs` is for buildings: their flat tops become roofs. A skyway's or a boat's stay plain. */
+	constructor(private roofs = false) {}
 	private pos: number[] = [];
 	private nor: number[] = [];
 	private col: number[] = [];
@@ -145,6 +154,11 @@ export class Kit {
 
 	private lid(edge: number[][], paint: Paint, part: Part, up: 1 | -1) {
 		const n = [0, up, 0];
+		if (this.roofs && up > 0 && part === PART.solid && ROOF.includes(paint) && edge[0]![1]! > 0.2) {
+			const xs = edge.map((p) => p[0]!);
+			const zs = edge.map((p) => p[2]!);
+			if (Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) > 0.24) part = PART.deck;
+		}
 		for (let i = 1; i < edge.length - 1; i++) {
 			const [a, b, c] = up > 0 ? [edge[0]!, edge[i + 1]!, edge[i]!] : [edge[0]!, edge[i]!, edge[i + 1]!];
 			this.tri(
@@ -155,6 +169,74 @@ export class Kit {
 				[a, b, c].map((p) => [p[0]!, p[2]!]),
 			);
 		}
+	}
+
+	/** A low wall round the edge of a flat roof. */
+	parapet(shape: Shape, x: number, z: number, y: number, paint: Paint, h = 0.035, thick = 0.03) {
+		const n = shape.length;
+		const w = Math.max(...shape.map(([a]) => Math.abs(a)));
+		const d = Math.max(...shape.map(([, b]) => Math.abs(b)));
+		const at = (i: number, inner: boolean, up: number) => {
+			const [a, b] = shape[i % n]!;
+			return [x + a * (inner ? 1 - thick / w : 1.012), y + up, z + b * (inner ? 1 - thick / d : 1.012)];
+		};
+		const flat = [
+			[0, 0],
+			[0, 0],
+			[0, 0],
+		];
+		for (let i = 0; i < n; i++) {
+			const [ax, az] = shape[i]!;
+			const [bx, bz] = shape[(i + 1) % n]!;
+			const l = Math.hypot(bx - ax, bz - az) || 1;
+			const out = [(bz - az) / l, 0, -(bx - ax) / l];
+			const back = [-out[0]!, 0, -out[2]!];
+			const up = [0, 1, 0];
+			for (const [a, b, c, e, q] of [
+				[at(i, false, -0.02), at(i, false, h), at(i + 1, false, h), at(i + 1, false, -0.02), out],
+				[at(i, false, h), at(i, true, h), at(i + 1, true, h), at(i + 1, false, h), up],
+				[at(i, true, h), at(i, true, 0), at(i + 1, true, 0), at(i + 1, true, h), back],
+			] as const) {
+				this.tri([a, b, c], [q, q, q], paint, PART.solid, flat);
+				this.tri([a, c, e], [q, q, q], paint, PART.solid, flat);
+			}
+		}
+		return this;
+	}
+
+	/** A cooling unit for a roof: a box on feet with a round fan let into its lid. */
+	fan(x: number, z: number, y: number, w = 0.14) {
+		this.box(w, w * 0.55, w, x, y + 0.012, z, { paint: "mist", top: "titanium" });
+		this.rise(ring(w * 0.4, 8), x, z, y + 0.012 + w * 0.55, y + 0.02 + w * 0.6, { paint: "titanium", top: "graphite" });
+		return this.box(w * 0.7, 0.008, w * 0.12, x, y + 0.021 + w * 0.6, z, { paint: "mist" });
+	}
+
+	/** An open-topped tube: the lip, then down inside to the dark. */
+	mouth(r: number, x: number, z: number, y: number, deep: number, sides: number, paint: Paint) {
+		const inner = ring(r * 0.8, sides);
+		const outer = ring(r, sides);
+		const none = [
+			[0, 0],
+			[0, 0],
+			[0, 0],
+		];
+		for (let i = 0; i < sides; i++) {
+			const j = (i + 1) % sides;
+			const p = (q: readonly [number, number], down: number) => [x + q[0], y - down, z + q[1]];
+			const up = [0, 1, 0];
+			const [a, b, c, d] = [p(outer[i]!, 0), p(outer[j]!, 0), p(inner[j]!, 0), p(inner[i]!, 0)];
+			this.tri([a, c, b], [up, up, up], paint, PART.solid, none);
+			this.tri([a, d, c], [up, up, up], paint, PART.solid, none);
+			const [e, f] = [p(inner[i]!, deep), p(inner[j]!, deep)];
+			const [ni, nj] = [
+				[-inner[i]![0] / r, 0, -inner[i]![1] / r],
+				[-inner[j]![0] / r, 0, -inner[j]![1] / r],
+			];
+			this.tri([d, e, f], [ni, ni, nj], "graphite", PART.solid, none);
+			this.tri([d, f, c], [ni, nj, nj], "graphite", PART.solid, none);
+			this.tri([e, [x, y - deep, z], f], [up, up, up], "graphite", PART.solid, none);
+		}
+		return this;
 	}
 
 	/** A box, for anything too small to need rounding. */

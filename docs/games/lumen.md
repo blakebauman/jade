@@ -62,7 +62,7 @@ Four full, busy plots of one kind can stand as one great building (`blocks.ts`).
 
 Trains run along the roads from each maglev station to the nearest one before it, and the first out to the highway (`life.ts`). People walk the pavements when the camera is close. Neither is part of the rules.
 
-Glow, windows, map colours and the shading between towers live in one shader (`paint.ts`).
+Glow, windows, map colours and the shading between towers live in one shader (`paint.ts`). So do flat roofs (sheets, stains, skylights that light up, grilles) and the works' ribbed metal walls, which cost no triangles. A building's flat top becomes a roof by itself (`lid` in `kit.ts`); parapets, fans and open chimneys are real shapes, on the near version only.
 
 Menu → Picture picks the quality:
 
@@ -77,7 +77,7 @@ Auto lowers the scene's resolution when frames run late, and puts it back if tha
 
 Without a graphics chip (a test runner, or a browser that's given up on its own), Auto draws the lightest city: 0.3 million pixels, no shadows, glow or smoothing, and fewer cars. `softwareGl` in `quality.ts` spots it by the renderer's name. Picking another quality still works, but it will be slow.
 
-The city deliberately draws more triangles than the usual budget: about 2 million on Ultra and 0.8 million on a phone on its side. They're small, instanced, and take under 280 draw calls. If a real phone struggles, `near` and `trees` in `quality.ts` are the first things to lower.
+The city deliberately draws more triangles than the usual budget: about 2.2 million on Ultra and 0.8 million on a phone on its side. They're small, instanced, and take under 280 draw calls. If a real phone struggles, `near` and `trees` in `quality.ts` are the first things to lower.
 
 ## Checking it
 
