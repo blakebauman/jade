@@ -21,6 +21,10 @@ export class Rig {
 	/** How high the roofs are at a place: the camera rides over them, never through. */
 	roof: (x: number, z: number) => number = () => 0;
 	private lift = 0;
+	/** The view still sliding after a flick, in tiles a second. */
+	private slide = { x: 0, z: 0 };
+	/** How fast it closes on where it's going. Slower for a flight across the city. */
+	private haste = 11;
 
 	/** How steeply it looks down: flatter close up, more like a map from far away. */
 	private pitch(p: Pose) {
@@ -29,6 +33,34 @@ export class Rig {
 
 	jolt(n: number) {
 		if (!this.calm) this.shake = Math.min(1, this.shake + n);
+	}
+
+	/** Lets go of the ground with this much speed. Zero stops it dead. */
+	fling(x: number, z: number) {
+		const n = Math.hypot(x, z);
+		const most = this.goal.far * 1.3;
+		const k = this.calm || n < 0.8 ? 0 : Math.min(1, most / n);
+		this.slide = { x: x * k, z: z * k };
+	}
+	get sliding() {
+		return this.slide.x !== 0 || this.slide.z !== 0;
+	}
+	/** A smooth flight to somewhere else. The next touch takes over. */
+	fly(p: Partial<Pose>) {
+		this.fling(0, 0);
+		Object.assign(this.goal, p);
+		if (p.turn !== undefined) {
+			// The short way round.
+			const d = (((p.turn - this.now.turn) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2);
+			this.goal.turn = this.now.turn + d - Math.PI;
+		}
+		this.fit();
+		this.haste = this.calm ? 40 : 3.4;
+	}
+	/** The player has the camera now. */
+	take() {
+		this.haste = 11;
+		this.fling(0, 0);
 	}
 
 	pan(dx: number, dz: number) {
@@ -80,13 +112,23 @@ export class Rig {
 	}
 
 	update(dt: number, time: number) {
-		const k = 1 - Math.exp(-dt * 11);
+		if (this.sliding) {
+			this.goal.x += this.slide.x * dt;
+			this.goal.z += this.slide.z * dt;
+			this.fit();
+			const slow = Math.exp(-dt * 4.2);
+			this.slide.x *= slow;
+			this.slide.z *= slow;
+			if (Math.hypot(this.slide.x, this.slide.z) < 0.25) this.fling(0, 0);
+		}
+		const k = 1 - Math.exp(-dt * this.haste);
 		let gap = 0;
 		for (const f of ["x", "z", "far", "turn", "tilt"] as const) {
 			const d = this.goal[f] - this.now[f];
 			gap += Math.abs(d);
 			this.now[f] += d * k;
 		}
+		if (gap < 0.05) this.haste = 11;
 		if (gap > 0.0005 || this.shake > 0) this.moved++;
 		this.shake = Math.max(0, this.shake - dt * 1.6);
 		const p = this.now;

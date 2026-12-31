@@ -2,10 +2,14 @@ import {
 	Banknote,
 	BatteryCharging,
 	Building2,
+	Camera,
 	Check,
+	ChevronDown,
 	ChevronRight,
 	CircleHelp,
+	CloudLightning,
 	Coins,
+	Compass,
 	Factory,
 	Flame,
 	Flower2,
@@ -23,6 +27,7 @@ import {
 	Meh,
 	Menu,
 	Minus,
+	Moon,
 	Pause,
 	Play,
 	Plus,
@@ -42,6 +47,7 @@ import {
 	TreePine,
 	Undo2,
 	Users,
+	Vibrate,
 	Volume2,
 	VolumeX,
 	Waypoints,
@@ -49,11 +55,13 @@ import {
 	X,
 	Zap,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { Tool } from "./advice.ts";
+import type { Heard } from "./cues.ts";
 import { Game, type Report } from "./game.ts";
 import { listen } from "./input.ts";
-import { day } from "./sim/city.ts";
+import { MiniMap } from "./MiniMap.tsx";
+import { day, stormy } from "./sim/city.ts";
 import {
 	CIVIC,
 	type CivicId,
@@ -79,6 +87,7 @@ import "@fontsource-variable/fredoka";
 import "@fontsource-variable/lexend";
 import "./lumen.css";
 
+export type { Cue, Heard } from "./cues.ts";
 export type { Report } from "./game.ts";
 
 const ICON: Record<Exclude<Tool, "look"> | "power" | "services" | "parks" | "roads", LucideIcon> = {
@@ -131,6 +140,8 @@ export type LumenProps = {
 	/** Stops the city and its sound: the player's time is up. */
 	blocked?: boolean;
 	onReport?: (r: Report) => void;
+	/** Hears about every sound as it plays, with where it came from: see `cues.ts` for the list. */
+	onSound?: (h: Heard) => void;
 	/** The host draws the way back, the logo and Full screen along the top. */
 	hosted?: boolean;
 	logo?: ReactNode;
@@ -146,6 +157,7 @@ export function LumenBay({
 	onMute,
 	blocked = false,
 	onReport,
+	onSound,
 	hosted = false,
 	logo,
 	loading,
@@ -154,16 +166,20 @@ export function LumenBay({
 }: LumenProps) {
 	const report = useRef(onReport);
 	report.current = onReport;
+	const hear = useRef(onSound);
+	hear.current = onSound;
 	const [game, setGame] = useState<Game | null>(null);
 	const host = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		const g = new Game(storageKey, (r) => report.current?.(r), seed);
 		const unmount = g.mount(host.current!);
 		const deaf = listen(host.current!, g);
+		const hush = g.sound.on((h) => hear.current?.(h));
 		setGame(g);
 		onGame?.(g);
 		return () => {
 			deaf();
+			hush();
 			unmount();
 			setGame(null);
 			onGame?.(null);
@@ -200,6 +216,24 @@ function Wait({ game, children }: { game: Game | null; children?: ReactNode }) {
 const none = () => () => {};
 const zero = () => 0;
 
+/** How much room there is: a phone held up (`tall`), one on its side (`flat`), or something bigger. */
+type Room = "wide" | "tall" | "flat";
+function useRoom(el: RefObject<HTMLElement | null>): Room {
+	const [room, setRoom] = useState<Room>("wide");
+	useEffect(() => {
+		// There's nothing to measure when the bay can't be drawn at all.
+		const lb = el.current?.closest(".lb");
+		if (!lb) return;
+		const look = new ResizeObserver(([e]) => {
+			const { width, height } = e!.contentRect;
+			setRoom(height <= 500 ? "flat" : width <= 700 ? "tall" : "wide");
+		});
+		look.observe(lb);
+		return () => look.disconnect();
+	}, [el]);
+	return room;
+}
+
 function Hud({
 	game,
 	logo,
@@ -216,6 +250,11 @@ function Hud({
 	useSyncExternalStore(game.subscribe, game.snapshot);
 	const c = game.city;
 	const [group, setGroup] = useState<Group | null>(null);
+	const hud = useRef<HTMLDivElement>(null);
+	const room = useRoom(hud);
+	const small = room !== "wide";
+	/** On a phone, fingers turn and zoom, so the keys for it stay folded away. */
+	const [turning, setTurning] = useState(false);
 	const quiet = muted ?? game.settings.muted;
 	const hush = onMute ?? (() => game.set({ muted: !game.settings.muted }));
 	const t = c.totals;
@@ -235,10 +274,30 @@ function Hud({
 		game.sound.play("click");
 		game.use(game.tool === tool ? "look" : tool);
 	};
+	const look = (
+		<ToolKey
+			label="Look"
+			keyName="Esc"
+			icon={Hand}
+			on={game.tool === "look" && !tray}
+			onClick={() => (setGroup(null), choose("look"), game.use("look"))}
+		/>
+	);
+	const back = <ToolKey label="Undo" keyName="Z" icon={Undo2} off={!game.done.length} onClick={() => game.undo()} />;
+	const turns = (
+		<>
+			<Orb label="Turn left" icon={RotateCcw} onClick={() => game.view?.rig.rotate(-Math.PI / 4)} />
+			<Orb label="Turn right" icon={RotateCw} onClick={() => game.view?.rig.rotate(Math.PI / 4)} />
+			<Orb label="Zoom in" icon={Plus} onClick={() => game.view?.rig.zoom(0.72)} />
+			<Orb label="Zoom out" icon={Minus} onClick={() => game.view?.rig.zoom(1.38)} />
+		</>
+	);
+	const Sky = stormy(c) ? CloudLightning : (game.view?.nightness ?? 0) > 0.5 ? Moon : Sun;
 	const showSheet = game.sheet && game.sheet !== "menu" ? game.sheet : null;
 	return (
 		<>
-			<div className="lb-hud" inert={game.sheet === "menu" || c.over || undefined}>
+			{game.photo && <PhotoBar game={game} />}
+			<div ref={hud} className="lb-hud" data-room={room} hidden={game.photo} inert={game.sheet === "menu" || c.over || undefined}>
 				{!hosted && (
 					<header className="lb-top">
 						<h1 className="lb-logo">{logo ?? "Lumen Bay"}</h1>
@@ -304,6 +363,7 @@ function Hud({
 				</div>
 
 				<div className="lb-foot">
+					{!small && game.settings.map && <MiniMap game={game} />}
 					<section className="lb-speed" aria-label="City speed">
 						<Orb label="Menu" icon={Menu} onClick={() => game.open("menu")} />
 						<span className="lb-run">
@@ -328,16 +388,37 @@ function Hud({
 								</button>
 							))}
 						</span>
-						<span className="lb-day">Day {(day(c) + 1).toLocaleString()}</span>
+						<span className="lb-day">
+							<Sky aria-hidden />
+							Day {(day(c) + 1).toLocaleString()}
+						</span>
 					</section>
 
 					<section className="lb-cam" aria-label="View">
-						<Orb label="City maps" icon={Layers} on={!!game.lens || game.sheet === "lens"} onClick={() => game.open("lens")} />
-						<Orb label="Turn left" icon={RotateCcw} onClick={() => game.view?.rig.rotate(-Math.PI / 4)} />
-						<Orb label="Turn right" icon={RotateCw} onClick={() => game.view?.rig.rotate(Math.PI / 4)} />
-						<Orb label="Zoom in" icon={Plus} onClick={() => game.view?.rig.zoom(0.72)} />
-						<Orb label="Zoom out" icon={Minus} onClick={() => game.view?.rig.zoom(1.38)} />
+						{small && turning ? (
+							turns
+						) : (
+							<>
+								<Orb label="City maps" icon={Layers} on={!!game.lens || game.sheet === "lens"} onClick={() => game.open("lens")} />
+								<Orb label="Fly to the spire" icon={Compass} onClick={() => game.home()} />
+								<Orb label="Photo" icon={Camera} onClick={() => game.pose(true)} />
+								{!small && turns}
+							</>
+						)}
+						{small && (
+							<Orb
+								label={turning ? "Hide view keys" : "View keys"}
+								icon={turning ? ChevronDown : RotateCw}
+								onClick={() => setTurning(!turning)}
+							/>
+						)}
 					</section>
+					{room === "tall" && (
+						<section className="lb-hand" aria-label="In hand">
+							{look}
+							{back}
+						</section>
+					)}
 
 					<nav className="lb-dock" aria-label="Build">
 						{tray && (
@@ -351,13 +432,7 @@ function Hud({
 							</div>
 						)}
 						<div className="lb-tools">
-							<ToolKey
-								label="Look"
-								keyName="Esc"
-								icon={Hand}
-								on={game.tool === "look" && !tray}
-								onClick={() => (setGroup(null), choose("look"), game.use("look"))}
-							/>
+							{room !== "tall" && look}
 							<GroupKey label="Roads" id="roads" {...{ game, tray, setGroup, choose }} />
 							{ZONES.map((z) => (
 								<ToolKey
@@ -382,13 +457,17 @@ function Hud({
 								on={game.tool === "clear"}
 								onClick={() => (setGroup(null), choose("clear"))}
 							/>
-							<ToolKey label="Undo" keyName="Z" icon={Undo2} off={!game.done.length} onClick={() => game.undo()} />
+							{room !== "tall" && back}
 						</div>
 					</nav>
 				</div>
 
-				{showSheet && <Sheets game={game} kind={showSheet} quiet={quiet} hush={hush} />}
-				{game.picked >= 0 && <Inspector game={game} />}
+				{showSheet && <Sheets game={game} kind={showSheet} quiet={quiet} hush={hush} small={small} />}
+				{game.picked >= 0 && (
+					<Late>
+						<Inspector game={game} />
+					</Late>
+				)}
 				{game.plot >= 0 && <Plot game={game} />}
 				{game.tip && (
 					<output
@@ -399,10 +478,35 @@ function Hud({
 						{game.tip.text}
 					</output>
 				)}
+				{game.about && !game.tip && (
+					<div className="lb-tip lb-about" style={{ "--x": `${game.about.x}px`, "--y": `${game.about.y}px` } as CSSProperties}>
+						{game.about.text}
+					</div>
+				)}
+				{game.pad && !game.sheet && !c.over && (
+					<div className="lb-aim" aria-hidden>
+						<i />
+						<span>{toolName(game.tool)}</span>
+					</div>
+				)}
 			</div>
 			{game.sheet === "menu" && <MenuCard game={game} />}
 			{c.over && <Over game={game} />}
 		</>
+	);
+}
+
+/** Lets the second tap of a double tap through to the city, since the first one opens this over it. */
+function Late({ children }: { children: ReactNode }) {
+	const [early, setEarly] = useState(true);
+	useEffect(() => {
+		const t = setTimeout(() => setEarly(false), 330);
+		return () => clearTimeout(t);
+	}, []);
+	return (
+		<div className="lb-late" data-early={early || undefined}>
+			{children}
+		</div>
 	);
 }
 
@@ -411,6 +515,81 @@ function Orb({ label, icon: I, on, onClick }: { label: string; icon: LucideIcon;
 		<button type="button" className="lb-orb" aria-label={label} title={label} aria-pressed={on} onClick={onClick}>
 			<I aria-hidden />
 		</button>
+	);
+}
+
+const toolName = (t: Tool) =>
+	t === "look"
+		? "Look"
+		: t === "road"
+			? "Street"
+			: t === "skyway"
+				? "Skyway"
+				: t === "clear"
+					? "Clear"
+					: t in CIVIC
+						? CIVIC[t as CivicId].name
+						: NAME[t as ZoneId];
+
+/** The city with nothing over it, at whatever time of day looks best. */
+function PhotoBar({ game }: { game: Game }) {
+	useSyncExternalStore(game.subscribe, game.snapshot);
+	const first = useRef<HTMLButtonElement>(null);
+	useEffect(() => first.current?.focus({ preventScroll: true }), []);
+	const clock = game.view?.clock ?? 0;
+	const at = Math.round((((clock % 1) + 1) % 1) * 24 * 60 + 6 * 60) % (24 * 60);
+	return (
+		<>
+			{game.shots > 0 && <div key={game.shots} className="lb-flash" />}
+			<section className="lb-photo" aria-label="Photo">
+				<Slide
+					label="Time of day"
+					value={((clock % 1) + 1) % 1}
+					max={0.99}
+					step={0.01}
+					show={`${Math.floor(at / 60) % 12 || 12}:${`${Math.floor((at % 60) / 15) * 15}`.padStart(2, "0")} ${at < 720 ? "am" : "pm"}`}
+					onChange={(n) => {
+						if (game.view) game.view.clock = n;
+						game.tell();
+					}}
+				/>
+				<button ref={first} type="button" className="lb-shoot" aria-label="Take the photo" onClick={() => void game.snap()}>
+					<Camera aria-hidden />
+				</button>
+				<button type="button" className="lb-x" aria-label="Put the controls back" onClick={() => game.pose(false)}>
+					<X />
+				</button>
+			</section>
+		</>
+	);
+}
+
+/** The last few weeks of one number, with where it stands now marked. */
+function Trend({ label, list, show }: { label: string; list: number[]; show: (n: number) => string }) {
+	if (list.length < 4) return null;
+	const [lo, hi] = [Math.min(...list), Math.max(...list)];
+	const at = (n: number, k: number) => [(k / (list.length - 1)) * 116 + 2, 26 - ((n - lo) / (hi - lo || 1)) * 22] as const;
+	const line = list
+		.map((n, k) =>
+			at(n, k)
+				.map((v) => v.toFixed(1))
+				.join(","),
+		)
+		.join(" ");
+	const [x, y] = at(list.at(-1)!, list.length - 1);
+	return (
+		<figure className="lb-trend">
+			<figcaption>
+				{label}, last {list.length} days
+			</figcaption>
+			<svg viewBox="0 0 120 30" role="img" aria-label={`From ${show(list[0]!)} to ${show(list.at(-1)!)}`}>
+				<polygon points={`2,30 ${line} 118,30`} />
+				<polyline points={line} />
+				<circle cx={x} cy={y} r="2.4" />
+			</svg>
+			<span>{show(list[0]!)}</span>
+			<b>{show(list.at(-1)!)}</b>
+		</figure>
 	);
 }
 
@@ -708,11 +887,13 @@ function Sheets({
 	kind,
 	quiet,
 	hush,
+	small,
 }: {
 	game: Game;
 	kind: Exclude<Game["sheet"], null | "menu">;
 	quiet: boolean;
 	hush: () => void;
+	small: boolean;
 }) {
 	const c = game.city;
 	const close = () => game.open(kind);
@@ -745,6 +926,7 @@ function Sheets({
 						onChange={(n) => game.tax(z, n)}
 					/>
 				))}
+				<Trend label="Money a day" list={game.story.net} show={(n) => `${n > 0 ? "+" : ""}${short(n)}`} />
 				<ul className="lb-ledger">
 					{row("Homes", l.homes)}
 					{row("Shops", l.shops)}
@@ -776,6 +958,7 @@ function Sheets({
 	if (kind === "spire")
 		return (
 			<Panel title="The Aurora Spire" icon={Users} onClose={close}>
+				<Trend label="People" list={game.story.people} show={(n) => n.toLocaleString()} />
 				<ol className="lb-ranks">
 					{RANKS.map((r, k) => (
 						<li key={r.name} data-lit={k <= c.rank || undefined} data-next={k === c.rank + 1 || undefined}>
@@ -793,6 +976,7 @@ function Sheets({
 	if (kind === "lens")
 		return (
 			<Panel title="City maps" icon={Layers} onClose={close}>
+				{(small || !game.settings.map) && <MiniMap game={game} big />}
 				<div className="lb-grid">
 					{LENSES.map((l) => (
 						<button
@@ -825,6 +1009,17 @@ function Sheets({
 						onChange={(n) => game.set({ volumes: { ...game.settings.volumes, [k]: n } })}
 					/>
 				))}
+				{"vibrate" in navigator && matchMedia("(pointer: coarse)").matches && (
+					<button
+						type="button"
+						className="lb-key"
+						aria-pressed={game.settings.buzz}
+						onClick={() => game.set({ buzz: !game.settings.buzz })}
+					>
+						<Vibrate aria-hidden />
+						Turn buzzing {game.settings.buzz ? "off" : "on"}
+					</button>
+				)}
 			</Panel>
 		);
 	if (kind === "picture") {
@@ -935,16 +1130,55 @@ function Sheets({
 				</li>
 			</ul>
 			<h3>Mouse and keys</h3>
-			<p className="lb-lead">
-				Drag to build. Right-drag turns the view, the wheel zooms, W A S D moves, Q and E turn. 1 to 7 pick tools, X clears, Z undoes, R
-				turns a building, Space pauses.
-			</p>
+			<p className="lb-lead">Drag to build. Right-drag turns the view, the wheel or a double click comes closer.</p>
+			<Keys
+				list={[
+					["1 – 7", "Street, homes, shops, works, wind, park, hub"],
+					["X", "Clear"],
+					["Z", "Undo"],
+					["R", "Turn a building"],
+					["W A S D", "Move"],
+					["Q E", "Turn the view"],
+					["+ −", "Zoom"],
+					["F", "Fly to what’s picked, or the spire"],
+					["Space", "Pause"],
+					[", .", "Slower, faster"],
+					["L", "City maps"],
+					["M", "Little map"],
+					["C", "Photo"],
+					["?", "This page"],
+				]}
+			/>
 			<h3>Touch</h3>
 			<p className="lb-lead">
-				One finger builds, or moves the view with Look picked. Two fingers always move, pinch and twist. The keys at the side turn and zoom
-				too.
+				One finger builds, or moves the view with Look picked. Two fingers always move, pinch and twist. Double tap to come closer. Hold
+				still on a building to look into it.
 			</p>
+			<h3>Gamepad</h3>
+			<Keys
+				list={[
+					["Sticks", "Move, and turn or zoom"],
+					["L1 R1", "Pick a tool"],
+					["A / ✕", "Build in the middle of the screen"],
+					["B / ○", "Put it down"],
+					["X / □", "Undo"],
+					["Y / △", "Turn a building"],
+				]}
+			/>
 		</Panel>
+	);
+}
+
+function Keys({ list }: { list: [string, string][] }) {
+	return (
+		<dl className="lb-keys">
+			{list.map(([k, what]) => (
+				<div key={k}>
+					<dt>{k}</dt>
+					<dd>{what}</dd>
+				</div>
+			))}
+		</dl>
 	);
 }
 
@@ -963,6 +1197,7 @@ function MenuCard({ game }: { game: Game }) {
 			>
 				<Rings lit={game.city.rank} big />
 				<h2 id={id}>Paused</h2>
+				<p className="lb-lead">Day {(day(game.city) + 1).toLocaleString()}</p>
 				<button ref={first} type="button" className="lb-key" data-go onClick={() => game.open("menu")}>
 					<Play aria-hidden /> Carry on
 				</button>
@@ -1123,12 +1358,15 @@ function Inspector({ game }: { game: Game }) {
 	const z = ZONES[k - KIND.homes];
 	if (!z) return null;
 	const level = c.level[i]!;
-	const room = ZONE[z].holds[level]!;
+	// Four plots can stand as one great building, and then it answers for all of them.
+	const plots = game.all(i);
+	const room = ZONE[z].holds[level]! * plots.length;
 	return (
-		<Panel title={level ? `${NAME[z]}, level ${level}` : `Land for ${z}`} icon={ICON[z]} onClose={close}>
+		<Panel title={plots.length > 1 ? `Grand ${z}` : level ? `${NAME[z]}, level ${level}` : `Land for ${z}`} icon={ICON[z]} onClose={close}>
 			{level > 0 && (
 				<p className="lb-lead">
-					{Math.round(holds(c, i))} of {room} {z === "homes" ? "people live" : "jobs filled"} here.
+					{Math.round(plots.reduce((n, q) => n + holds(c, q), 0)).toLocaleString()} of {room.toLocaleString()}{" "}
+					{z === "homes" ? "people live" : "jobs filled"} here.
 				</p>
 			)}
 			{want}

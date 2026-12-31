@@ -13,15 +13,17 @@ export type Budget = {
 	/** How far away buildings swap to their simpler shape. */
 	near: number;
 	trees: number;
+	/** The most people on the pavements. */
+	people: number;
 };
 const TABLE: Record<Exclude<Quality, "auto">, Budget> = {
-	performance: { pixels: 1_800_000, ratio: 1.5, bloom: false, samples: 0, shadow: 1024, cars: 170, near: 13, trees: 1 },
-	high: { pixels: 5_000_000, ratio: 2, bloom: true, samples: 4, shadow: 2048, cars: 480, near: 27, trees: 3 },
-	ultra: { pixels: 8_300_000, ratio: 3, bloom: true, samples: 8, shadow: 4096, cars: 700, near: 36, trees: 3 },
+	performance: { pixels: 1_800_000, ratio: 1.5, bloom: false, samples: 0, shadow: 1024, cars: 170, near: 13, trees: 1, people: 90 },
+	high: { pixels: 5_000_000, ratio: 2, bloom: true, samples: 4, shadow: 2048, cars: 480, near: 27, trees: 3, people: 240 },
+	ultra: { pixels: 8_300_000, ratio: 3, bloom: true, samples: 8, shadow: 4096, cars: 700, near: 36, trees: 3, people: 300 },
 };
 
 /** For a computer with no graphics chip, where the processor draws every pixel. */
-const BARE: Budget = { pixels: 300_000, ratio: 1, bloom: false, samples: 0, shadow: 0, cars: 60, near: 8, trees: 1 };
+const BARE: Budget = { pixels: 300_000, ratio: 1, bloom: false, samples: 0, shadow: 0, cars: 60, near: 8, trees: 1, people: 0 };
 
 /**
  * A small touch screen starts light, and a computer with no graphics chip lighter still. Everything else starts at

@@ -1,8 +1,9 @@
 import { type Goal, goalFor, type Tool } from "./advice.ts";
+import { nearness, reach } from "./cues.ts";
 import { type City, type CityEvent, day, load, newCity, save, sectorOf, stormy } from "./sim/city.ts";
-import { CIVIC, type CivicId, KIND, SPEEDS, STEP_HZ, type ZoneId } from "./sim/data.ts";
+import { CIVIC, type CivicId, KIND, SPEEDS, STEP_HZ, ZONES, type ZoneId } from "./sim/data.ts";
 import { type Ask, borrow, type Done, type Plan, perform, plan, type Spot, sendDrones, spot, undo, whole } from "./sim/plan.ts";
-import { refresh, step } from "./sim/rules.ts";
+import { holds, refresh, step } from "./sim/rules.ts";
 import { Sound } from "./sound.ts";
 import { drop, read, readSettings, type Settings, type Shelf, SLOTS, type Slot, write, writeSettings } from "./store.ts";
 import type { Pose } from "./view/camera.ts";
@@ -15,6 +16,8 @@ export type Report = { type: "rank"; city: string; rank: number; people: number 
 export type Tip = { x: number; y: number; text: string; bad: boolean };
 
 const UNDO = 40;
+/** How many days the little graphs look back. */
+const STORY = 90;
 const isCivic = (t: Tool): t is CivicId => t in CIVIC;
 const dragged = (t: Tool) => t !== "look" && !isCivic(t);
 const say: Partial<Record<CityEvent["t"], [string, Note["kind"]]>> = {
@@ -44,6 +47,16 @@ export class Game {
 	plot = -1;
 	notes: Note[] = [];
 	tip: Tip | null = null;
+	/** What the mouse has been resting on. */
+	about: Tip | null = null;
+	/** The controls are put away for a photo. */
+	photo = false;
+	/** Goes up with every photo taken. */
+	shots = 0;
+	/** A gamepad is being used: the middle of the screen is its pointer. */
+	pad = false;
+	/** People and money a day, one of each for every day watched. */
+	story: { people: number[]; net: number[]; day: number } = { people: [], net: [], day: -1 };
 	goal: Goal;
 	/** The ring that was just lit, while it's being shown. */
 	party = 0;
@@ -65,6 +78,8 @@ export class Game {
 	private partyEnds = 0;
 	private reported = 0;
 	private wasGoal = "";
+	private aboutMoved = 0;
+	private resting: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(
 		readonly key: string,
@@ -76,6 +91,8 @@ export class Game {
 		this.goal = goalFor(this.city);
 		this.sound.setVolumes(this.settings.volumes);
 		this.sound.setMuted(this.settings.muted);
+		this.sound.buzz = this.settings.buzz;
+		this.sound.ear = (at) => (this.view ? reach(at, this.view.rig.now) : { pan: 0, loud: 1 });
 		this.nudge();
 	}
 
@@ -115,6 +132,7 @@ export class Game {
 			return () => {};
 		}
 		this.view.setQuality(this.settings.quality);
+		this.view.onSight = (what, x, z) => this.sound.play(what, { at: { x, z } });
 		const pose = this.readPose();
 		if (pose) {
 			this.view.rig.set(pose.pose);
@@ -156,6 +174,7 @@ export class Game {
 		this.syncView();
 		return () => {
 			cancelAnimationFrame(this.raf);
+			clearTimeout(this.resting);
 			for (const f of this.stop.splice(0)) f();
 			this.keep();
 			this.view?.dispose();
@@ -182,6 +201,8 @@ export class Game {
 		}
 		if (this.city.events.length) this.hear(this.city.events.splice(0));
 		v.draw(dt, !this.paused);
+		// The view moved out from under it.
+		if (this.about && this.aboutMoved !== v.rig.moved) this.rest();
 		if (this.party && now > this.partyEnds) this.party = 0;
 		if (now - this.told > 160) {
 			this.told = now;
@@ -191,7 +212,9 @@ export class Game {
 				people: this.city.totals.people,
 				storm: stormy(this.city),
 				fire: this.city.fire.some((f) => f > 0),
+				near: nearness(v.rig.now.far),
 			});
+			this.remember();
 			if (this.picked >= 0 && this.city.kind[this.picked] === KIND.empty) this.pick(-1);
 			if (this.hover) this.showPlan();
 			const best = this.city.totals.people;
@@ -210,14 +233,27 @@ export class Game {
 	private refreshGoal() {
 		this.goal = goalFor(this.city);
 		if (this.goal.id !== this.wasGoal) this.nudge();
-		this.view?.setHints(this.goal.hint ?? []);
+		this.view?.setHints(this.photo ? [] : (this.goal.hint ?? []));
 	}
 	/** The first few steps put the right tool in the player's hand. */
 	private nudge() {
+		// Nobody framing a photo wants a tool in their hand. It's looked at again after.
+		if (this.photo) return;
 		const was = this.wasGoal;
 		this.wasGoal = this.goal.id;
 		if (this.goal.first && this.goal.tool) this.use(this.goal.tool);
 		else if (was && this.tool !== "look" && ["homes", "wind", "works", "shops"].includes(was)) this.use("look");
+	}
+
+	/** Adds today to the little graphs. */
+	private remember() {
+		const [s, d] = [this.story, day(this.city)];
+		if (d === s.day) return;
+		s.day = d;
+		s.people.push(this.city.totals.people);
+		s.net.push(this.city.ledger.net);
+		if (s.people.length > STORY) s.people.shift();
+		if (s.net.length > STORY) s.net.shift();
 	}
 
 	private hear(list: CityEvent[]) {
@@ -243,6 +279,7 @@ export class Game {
 				this.note({ text: "The city is out of money. Fix it within 45 days", kind: "bad", ...(this.city.loanUsed ? {} : { do: "loan" }) });
 			else if (e.t === "over") {
 				this.sheet = null;
+				this.photo = false;
 				this.use("look");
 				// A lost city stays lost: the next visit starts from the last good save or a new bay.
 				drop(this.key);
@@ -273,6 +310,7 @@ export class Game {
 		this.tool = t;
 		this.stroke = null;
 		this.tip = null;
+		this.rest();
 		if (t !== "look") {
 			this.picked = -1;
 			this.plot = -1;
@@ -304,13 +342,14 @@ export class Game {
 			this.view?.setPicked([]);
 			if (this.tool !== "look") this.use("look");
 		}
-		this.sound.play("click");
+		this.rest();
+		this.sound.play(this.sheet ? "open" : "close");
 		this.tell();
 	}
 	private syncView() {
 		this.view?.setPlacing(this.tool !== "look");
-		this.view?.setLens(this.lens);
-		this.view?.setPicked(this.picked >= 0 ? whole(this.city, this.picked) : []);
+		this.view?.setLens(this.photo ? null : this.lens);
+		this.view?.setPicked(this.picked >= 0 ? this.all(this.picked) : []);
 	}
 
 	private ask(): Ask | null {
@@ -340,8 +379,48 @@ export class Game {
 		this.tip = { x: where.x, y: where.y, bad: !p.ok, text: p.ok ? `$${p.cost.toLocaleString()}` : p.why };
 	}
 
+	/** Forgets what the mouse was resting on, and starts waiting for it to rest again. */
+	private rest(x = -1, y = -1) {
+		clearTimeout(this.resting);
+		if (this.about) {
+			this.about = null;
+			this.tell();
+		}
+		if (x < 0) return;
+		this.resting = setTimeout(() => {
+			const i = this.view?.thingAt(x, y) ?? null;
+			const text = i === null || this.tool !== "look" || this.sheet ? "" : this.name(i);
+			if (!text) return;
+			this.about = { x, y, text, bad: false };
+			this.aboutMoved = this.view!.rig.moved;
+			this.tell();
+		}, 280);
+	}
+	/** Every square of the building a tile is part of. */
+	all(i: number) {
+		return this.city.kind[i] === KIND.civic ? whole(this.city, i) : (this.view?.together(i) ?? [i]);
+	}
+	/** A few words for what's on a tile, or nothing for open ground. */
+	name(i: number) {
+		const c = this.city;
+		const k = c.kind[i]!;
+		if (k === KIND.spire) return "The Aurora Spire";
+		if (k === KIND.road) return `${c.fixed[i] ? "Highway" : c.level[i] === 2 ? "Skyway" : "Street"}, ${c.traffic[i]}% full`;
+		if (k === KIND.civic) return CIVIC[c.built.find((b) => b.uid === c.ref[i])!.type].name;
+		const z = ZONES[k - KIND.homes];
+		if (!z) return "";
+		if (!c.level[i]) return `Land for ${z}`;
+		const n = Math.round(this.all(i).reduce((s, q) => s + holds(c, q), 0));
+		return `${z[0]!.toUpperCase()}${z.slice(1)}, ${n.toLocaleString()} ${z === "homes" ? "people" : "jobs"}`;
+	}
+
 	point(x: number, y: number, touch = false) {
 		const t = this.view?.tileAt(x, y) ?? null;
+		if (this.tool === "look") {
+			this.hover = t;
+			if (!touch) this.rest(x, y);
+			return;
+		}
 		const same = t && this.hover && t.x === this.hover.x && t.y === this.hover.y;
 		this.hover = t;
 		if (this.stroke && t) this.stroke.to = t;
@@ -349,11 +428,12 @@ export class Game {
 			this.tip = { ...this.tip, x, y };
 			return this.tell();
 		}
-		if (this.stroke && dragged(this.tool) && !same) this.sound.play("zone", { rate: 1.15, loud: 0.4 });
+		if (this.stroke && t && dragged(this.tool) && !same) this.sound.play("zone", { rate: 1.15, loud: 0.4, at: this.placeOf(t) });
 		this.showPlan({ x, y: touch ? y - 24 : y });
 		this.tell();
 	}
 	leave() {
+		this.rest();
 		if (this.stroke) return;
 		this.hover = null;
 		this.showPlan();
@@ -381,6 +461,8 @@ export class Game {
 		this.tell();
 	}
 
+	private placeOf = (t: Spot) => ({ x: t.x - 31.5, z: t.y - 31.5 });
+
 	act(ask: Ask): boolean {
 		const { plan: p, done } = perform(this.city, ask);
 		if (!done) {
@@ -391,17 +473,19 @@ export class Game {
 		}
 		this.done.push(done);
 		if (this.done.length > UNDO) this.done.shift();
+		const mid = p.good[p.good.length >> 1];
+		const at = mid === undefined ? undefined : this.placeOf(spot(mid));
 		if (ask.do === "build") {
 			this.view?.built(p.good, true);
 			this.view?.landed(p.good[0]!, CIVIC[ask.type].size);
-			this.sound.play("build");
+			this.sound.play("build", { at });
 		} else if (ask.do === "clear") {
 			this.view?.cleared(p.good);
-			this.sound.play("clear");
+			this.sound.play("clear", { at });
 		} else if (ask.do === "land") this.sound.play("powerup");
 		else {
 			if (ask.do === "road" || ask.do === "skyway") this.view?.built(p.good, false);
-			this.sound.play(ask.do === "road" || ask.do === "skyway" ? "road" : "zone");
+			this.sound.play(ask.do === "road" || ask.do === "skyway" ? "road" : "zone", { at });
 		}
 		this.refreshGoal();
 		return true;
@@ -435,6 +519,9 @@ export class Game {
 		this.pick(i);
 	}
 	pick(i: number) {
+		this.rest();
+		// On a great building, it's the plot in trouble that matters.
+		if (i >= 0) i = this.all(i).find((q) => this.city.fire[q] && !this.city.help[q]) ?? i;
 		this.picked = i;
 		this.plot = -1;
 		if (i >= 0) {
@@ -442,7 +529,7 @@ export class Game {
 			this.sound.play("click");
 			if (this.city.fire[i] && !this.city.help[i]) this.drones(i);
 		}
-		this.view?.setPicked(i >= 0 ? whole(this.city, i) : []);
+		this.view?.setPicked(i >= 0 ? this.all(i) : []);
 		this.tell();
 	}
 	buy() {
@@ -451,7 +538,7 @@ export class Game {
 	}
 	drones(i: number) {
 		if (sendDrones(this.city, i)) {
-			this.sound.play("drone");
+			this.sound.play("drone", { at: this.placeOf(spot(i)) });
 			this.notes = this.notes.filter((n) => n.at !== i);
 		} else if (this.city.fire[i] && !this.city.help[i]) {
 			this.sound.play("error");
@@ -472,7 +559,56 @@ export class Game {
 	}
 	goTo(i: number) {
 		const s = spot(i);
-		this.view?.rig.look(s.x - 31.5, s.y - 31.5, Math.min(this.view.rig.goal.far, 20));
+		this.view?.rig.fly({ ...this.placeOf(s), far: Math.min(this.view.rig.goal.far, 20) });
+	}
+	/** Out over the bay, looking back at the spire with the whole city behind it. */
+	home() {
+		const v = this.view;
+		if (!v) return;
+		const tall = v.renderer.domElement.clientHeight > v.renderer.domElement.clientWidth;
+		v.rig.fly({ x: -8, z: tall ? 3 : 5, far: tall ? 50 : 38, turn: 0.15, tilt: -0.45 });
+	}
+	/** To what's picked, or to the spire with nothing picked. */
+	find() {
+		if (this.picked >= 0) this.goTo(this.picked);
+		else this.home();
+	}
+	/** One step back out of whatever is open. */
+	back() {
+		if (this.photo) this.pose(false);
+		else if (this.sheet) this.open(this.sheet);
+		else if (this.tool !== "look") this.use("look");
+		else if (this.picked >= 0 || this.plot >= 0) this.pick(-1);
+		else if (this.lens) this.setLens(null);
+		else this.open("menu");
+	}
+
+	/** Puts everything but the city away, or brings it back. */
+	pose(on: boolean) {
+		if (this.city.over) return;
+		this.use("look");
+		this.sheet = null;
+		this.pick(-1);
+		this.photo = on;
+		this.shots = 0;
+		this.syncView();
+		this.refreshGoal();
+		this.sound.play(on ? "open" : "close");
+		this.tell();
+	}
+	/** Saves what's on the screen as a picture on this device. */
+	async snap() {
+		const v = this.view;
+		if (!v) return;
+		this.sound.play("camera");
+		this.shots++;
+		this.tell();
+		const picture = await v.picture();
+		if (!picture) return this.sound.play("error");
+		const url = URL.createObjectURL(picture);
+		const a = Object.assign(document.createElement("a"), { href: url, download: `lumen-bay-day-${day(this.city) + 1}.png` });
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(url), 10_000);
 	}
 	followGoal() {
 		const g = this.goal;
@@ -544,6 +680,8 @@ export class Game {
 		this.picked = this.plot = -1;
 		this.notes = [];
 		this.party = 0;
+		this.photo = false;
+		this.story = { people: [], net: [], day: -1 };
 		this.speed = 1;
 		this.left = 0;
 		this.reported = 0;
@@ -563,6 +701,7 @@ export class Game {
 		writeSettings(this.settings);
 		this.sound.setVolumes(this.settings.volumes);
 		if (s.muted !== undefined) this.sound.setMuted(s.muted);
+		if (s.buzz !== undefined) this.sound.buzz = s.buzz;
 		if (s.quality) this.view?.setQuality(s.quality as Quality);
 		this.tell();
 	}

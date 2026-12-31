@@ -44,6 +44,7 @@ export function expose(game: Game | null) {
 		dense: () => look(city(7, 420, true), 0.22, { x: -7, z: -4, far: 36, turn: 1.2, tilt: -0.36 }),
 		night: () => look(city(7, 420, true), 0.78, { x: -7, z: -3, far: 35, turn: 1.25, tilt: -0.36 }),
 		dusk: () => look(city(7, 420, true), 0.56, { x: -6, z: 9, far: 34, turn: 3.6, tilt: -0.42 }),
+		bay: () => look(city(7, 420, true), 0.47, { x: -8, z: 5, far: 38, turn: 0.15, tilt: -0.45 }),
 		wide: () => look(city(7, 420, true), 0.16, { x: 0, z: -4, far: 78, turn: 2.8, tilt: -0.1 }),
 		lens: () => {
 			look(city(7, 420, true), 0.2, { x: -2, z: -2, far: 48, turn: 2.6, tilt: 0.05 });

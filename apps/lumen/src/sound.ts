@@ -1,61 +1,11 @@
+import { CUES, type Cue, HEARD, type Heard, LOOPS, type Loop, type Place } from "./cues.ts";
 import type { CityEvent } from "./sim/city.ts";
+import { N } from "./sim/data.ts";
 
 const FILES = import.meta.glob<string>("./assets/audio/*.mp3", { query: "?url", import: "default", eager: true });
-const LOOPS = ["day", "night", "storm", "fire", "music"] as const;
-type Loop = (typeof LOOPS)[number];
-export type Cue =
-	| "road"
-	| "zone"
-	| "build"
-	| "grow"
-	| "clear"
-	| "error"
-	| "click"
-	| "undo"
-	| "unlock"
-	| "alarm"
-	| "drone"
-	| "saved"
-	| "thunder"
-	| "powerdown"
-	| "powerup"
-	| "over";
-export type Volumes = { all: number; effects: number; city: number; music: number };
 
-/** How loud each one sits, and the shortest gap between two of them. */
-const MIX: Record<Cue, [number, number]> = {
-	road: [0.5, 0.06],
-	zone: [0.45, 0.05],
-	build: [0.6, 0.12],
-	grow: [0.22, 0.5],
-	clear: [0.5, 0.15],
-	error: [0.5, 0.2],
-	click: [0.3, 0.03],
-	undo: [0.5, 0.05],
-	unlock: [0.85, 1],
-	alarm: [0.5, 1.5],
-	drone: [0.4, 0.8],
-	saved: [0.45, 0.4],
-	thunder: [0.7, 0.4],
-	powerdown: [0.6, 2],
-	powerup: [0.55, 2],
-	over: [0.8, 2],
-};
-/** What the city's own events sound like. */
-const HEARD: Partial<Record<CityEvent["t"], Cue>> = {
-	grow: "grow",
-	burnt: "clear",
-	fire: "alarm",
-	saved: "saved",
-	strike: "thunder",
-	stormwarn: "alarm",
-	storm: "thunder",
-	powercut: "powerdown",
-	powerback: "powerup",
-	debt: "alarm",
-	rank: "unlock",
-	over: "over",
-};
+export type { Cue } from "./cues.ts";
+export type Volumes = { all: number; effects: number; city: number; music: number };
 
 /** The game's sound: one-shots for what happens, loops for the city, and music under it all. */
 export class Sound {
@@ -71,6 +21,19 @@ export class Sound {
 	private timers = new Set<ReturnType<typeof setTimeout>>();
 	/** Cues played, newest last: what tests read, since they can't hear. */
 	readonly heard: Cue[] = [];
+	private hooks = new Set<(h: Heard) => void>();
+	/** Works out how a place in the city sounds from where the camera is. The game sets it. */
+	ear: (at: Place) => { pan: number; loud: number } = () => ({ pan: 0, loud: 1 });
+	/** Whether phones may buzz along. */
+	buzz = true;
+
+	/** Hears about every sound as it's played, muted or not: for captions, lights, tests or a host's own effects. */
+	on(hook: (h: Heard) => void) {
+		this.hooks.add(hook);
+		return () => {
+			this.hooks.delete(hook);
+		};
+	}
 
 	/** Call from a tap or a key: browsers only let sound start from one. */
 	unlock() {
@@ -146,38 +109,49 @@ export class Sound {
 		pass(ctx.currentTime + 0.05);
 	}
 
-	play(cue: Cue, o: { rate?: number; loud?: number } = {}) {
+	play(cue: Cue, o: { rate?: number; loud?: number; at?: Place } = {}) {
+		const mix: (typeof CUES)[Cue] & { buzz?: readonly number[]; placed?: boolean } = CUES[cue];
+		const { pan, loud: near } = mix.placed && o.at ? this.ear(o.at) : { pan: 0, loud: 1 };
+		const strength = (o.loud ?? 1) * near;
 		this.heard.push(cue);
 		if (this.heard.length > 60) this.heard.shift();
+		for (const f of this.hooks) f({ cue, at: o.at, loud: strength, pan });
+		// Only what the player did, or can't miss, is worth a buzz: `loud` under a half is a sound in the background.
+		if (mix.buzz && this.buzz && !this.quiet && strength > 0.5 && this.ctx && matchMedia("(pointer: coarse)").matches)
+			navigator.vibrate?.([...mix.buzz]);
 		const [ctx, out, clip] = [this.ctx, this.out, this.clips.get(cue)];
 		if (!ctx || !out || !clip || this.muted || ctx.state !== "running") return;
-		const [loud, gap] = MIX[cue];
-		if (ctx.currentTime - (this.last.get(cue) ?? -9) < gap) return;
+		if (ctx.currentTime - (this.last.get(cue) ?? -9) < mix.gap) return;
 		this.last.set(cue, ctx.currentTime);
 		const s = ctx.createBufferSource();
 		s.buffer = clip;
 		s.playbackRate.value = (o.rate ?? 1) * (0.96 + Math.random() * 0.08);
 		const g = ctx.createGain();
-		g.gain.value = loud * (o.loud ?? 1);
-		s.connect(g).connect(out.effects);
+		g.gain.value = mix.loud * strength;
+		const side = ctx.createStereoPanner();
+		side.pan.value = pan;
+		s.connect(g).connect(side).connect(out.effects);
 		s.start();
 	}
 
 	events(list: CityEvent[]) {
 		for (const e of list) {
 			const cue = HEARD[e.t];
-			if (cue) this.play(cue);
+			if (cue) this.play(cue, "i" in e ? { at: { x: (e.i % N) - N / 2 + 0.5, z: Math.floor(e.i / N) - N / 2 + 0.5 } } : {});
 		}
 	}
 
 	/** Leans the ambience toward what the city is like now. */
-	mood(o: { night: number; people: number; storm: boolean; fire: boolean }) {
+	mood(o: { night: number; people: number; storm: boolean; fire: boolean; near: number }) {
 		const ctx = this.ctx;
 		if (!ctx) return;
 		const busy = 0.45 + Math.min(0.55, o.people / 6000);
 		const want: Record<Exclude<Loop, "music">, number> = {
 			day: (1 - o.night) * busy * 0.8,
 			night: o.night * busy,
+			// Down in the streets you hear people. From high up, only the wind.
+			street: o.near * o.near * Math.min(1, o.people / 400) * (o.storm ? 0.3 : 1) * 0.75,
+			high: (1 - o.near) ** 2 * 0.5,
 			storm: o.storm ? 0.9 : 0,
 			fire: o.fire ? 0.5 : 0,
 		};

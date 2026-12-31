@@ -62,6 +62,10 @@ float hash12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33)
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
  return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
 `;
+const CLOUD = /* glsl */ `
+// Slow cloud shadows, by day.
+float cloudy(vec2 p){ float n=vnoise(p*.05+time*vec2(.02,.012))*.66+vnoise(p*.13-time*vec2(.012,.02))*.34; return 1.-.38*smoothstep(.5,.7,n)*(1.-night); }
+`;
 const LENS = /* glsl */ `
 vec3 lensRamp(float v){ return v<.5?mix(lensLow,lensMid,v*2.):mix(lensMid,lensHigh,v*2.-1.); }
 `;
@@ -102,22 +106,33 @@ vWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
 				`#include <common>
 varying float vPart; varying vec2 vWall; varying vec4 vLive; varying vec3 vWorld; varying float vHeight;
 uniform float time,night,lens,fine,storm; uniform vec3 lensLow,lensMid,lensHigh; uniform sampler2D soft;
-${HASH}${LENS}
-float pane,lit,glassy;`,
+${HASH}${CLOUD}${LENS}
+float pane,lit,glassy,bulb;`,
 			)
 			.replace(
 				"#include <color_fragment>",
 				`#include <color_fragment>
-pane=0.; lit=0.; glassy=0.;
+pane=0.; lit=0.; glassy=0.; bulb=1.;
 if(vPart>.5&&vPart<1.5){
- vec2 g=vWall*vec2(12.,13.); vec2 w=fwidth(g); vec2 f=fract(g);
+ // Every building gets its own render, brick or glass, and one of four ways of setting its windows.
+ float pale=smoothstep(.4,.75,dot(diffuseColor.rgb,vec3(.3,.55,.15))); float pick=fract(vLive.x*7.31)*7.;
+ vec3 coat=pick<1.?vec3(.98,.66,.5):pick<2.?vec3(1.,.86,.6):pick<3.?vec3(.7,.86,.74):pick<4.?vec3(.66,.8,.95):pick<5.?vec3(.96,.74,.74):vec3(1.);
+ vec3 dye=pick<2.?vec3(.7,1.15,1.1):pick<3.5?vec3(1.25,.85,1.1):pick<5.?vec3(.75,.95,1.4):vec3(1.);
+ diffuseColor.rgb*=mix(dye,coat,pale);
+ float way=fract(vLive.x*31.7); vec2 cells=way<.78?vec2(12.,13.):vec2(6.,8.);
+ vec2 lo=way<.32?vec2(.14,.2):way<.56?vec2(.015,.3):way<.78?vec2(.2,.04):vec2(.06,.12);
+ vec2 hi=way<.32?vec2(.88,.8):way<.56?vec2(.985,.82):way<.78?vec2(.8,.97):vec2(.95,.86);
+ vec2 g=vWall*cells; vec2 w=fwidth(g); vec2 f=fract(g);
  vec2 e=max(w,vec2(.02));
- vec2 on=smoothstep(vec2(.14,.2)-e*.5,vec2(.14,.2)+e*.5,f)*(1.-smoothstep(vec2(.88,.8)-e*.5,vec2(.88,.8)+e*.5,f));
+ vec2 on=smoothstep(lo-e*.5,lo+e*.5,f)*(1.-smoothstep(hi-e*.5,hi+e*.5,f));
  float blur=clamp(max(w.x,w.y)*1.3-.35,0.,1.);
- pane=mix(on.x*on.y,.44,blur);
- float h=hash12(floor(g)+floor(vLive.x*97.)); 
- float home=step(h,.22+.42*vLive.z);
- lit=pane*mix(home,(.22+.42*vLive.z)*.5,blur);
+ pane=mix(on.x*on.y,(hi.x-lo.x)*(hi.y-lo.y)*.95,blur);
+ float seed=floor(vLive.x*97.); float h=hash12(floor(g)+seed);
+ // Some places are busy after dark and some have gone to bed. Now and then a light goes on or off.
+ float busy=mix(.07,.6,pow(fract(vLive.x*5.37),1.35))*(.3+.7*vLive.z);
+ float shift=hash12(floor(g)+seed+floor(time*.045+h*9.)); float story=step(.9,hash12(vec2(floor(g.y),seed)))*step(.35,h);
+ float home=max(step(shift,busy),story*step(.25,busy));
+ lit=pane*mix(home,busy*.8,blur); bulb=mix(.45+1.25*h*h,.8,blur);
  vec3 glassTone=mix(diffuseColor.rgb*.3,vec3(.1,.24,.3),.62);
  diffuseColor.rgb=mix(diffuseColor.rgb,glassTone*(.8+.4*h*(1.-blur)),pane*.94);
  glassy=pane;
@@ -126,6 +141,7 @@ if(vPart>2.5&&vPart<3.5){ glassy=.9; vec2 g=vWall*vec2(9.); vec2 w=fwidth(g); ve
 // Settled dust low down on the walls, and a little unevenness, so nothing is flat.
 if(vPart<1.5){ float grime=vnoise(vWorld.xz*9.+vWorld.y*7.); diffuseColor.rgb*=.93+.1*grime; diffuseColor.rgb*=mix(.8,1.,smoothstep(0.,.22,vHeight)); }
 if(vPart>3.5&&vPart<4.5){ diffuseColor.rgb*=.72+.5*smoothstep(0.,.5,fract(vHeight*2.3))+.16*vnoise(vWorld.xz*14.); }
+diffuseColor.rgb*=cloudy(vWorld.xz-vWorld.y*.4);
 // An empty or cut-off place goes dull.
 // Down between towers less of the sky gets in.
 { vec2 u=(vWorld.xz+${(N / 2).toFixed(1)})/${N}.; float near=0.;
@@ -143,9 +159,10 @@ if(lens>.001){ vec4 t=texture2D(soft,(vWorld.xz+${(N / 2).toFixed(1)})/${N}.); v
 				"#include <emissivemap_fragment>",
 				`#include <emissivemap_fragment>
 float on=vLive.y; float dusk=max(night,storm*.8);
-vec3 lamp=mix(vec3(1.,.72,.42),vec3(.72,.92,1.),step(.72,fract(vLive.x*13.7)));
-totalEmissiveRadiance+=lamp*lit*on*dusk*1.15*(1.-lens*.8);
-if(vPart>1.5&&vPart<2.5) totalEmissiveRadiance+=vColor.rgb*on*(.3+dusk*2.1)*(1.-lens*.6)*min(1.,.42/dot(vColor.rgb,vec3(.25,.65,.1)));
+float tone=fract(vLive.x*13.7); vec3 lamp=tone<.5?vec3(1.,.68,.36):tone<.74?vec3(1.,.84,.6):tone<.92?vec3(.66,.88,1.):vec3(1.,.55,.72);
+if(vPart>2.5&&vPart<3.5) lamp=vec3(.05,.24,.23);
+totalEmissiveRadiance+=lamp*lit*bulb*on*dusk*1.3*(1.-lens*.8);
+if(vPart>1.5&&vPart<2.5) totalEmissiveRadiance+=vColor.rgb*on*(.3+dusk*1.5)*(1.-lens*.6)*min(1.,.42/dot(vColor.rgb,vec3(.25,.65,.1)));
 // A sweep of light climbs it as it's built or grows.
 float sweep=smoothstep(.16,0.,abs(vHeight-(1.-vLive.w)*5.2))*step(.001,vLive.w);
 totalEmissiveRadiance+=vec3(.34,.94,.75)*sweep*2.2;
@@ -185,12 +202,12 @@ export function modelMaterial(map: Texture | null) {
 		s.fragmentShader = s.fragmentShader
 			.replace(
 				"#include <common>",
-				`#include <common>\nvarying vec4 vLive; varying vec3 vWorld; varying float vHeight; uniform float night,lens,storm,time; uniform vec3 lensLow,lensMid,lensHigh; uniform sampler2D soft;${LENS}\nfloat glassy;`,
+				`#include <common>\nvarying vec4 vLive; varying vec3 vWorld; varying float vHeight; uniform float night,lens,storm,time; uniform vec3 lensLow,lensMid,lensHigh; uniform sampler2D soft;${HASH}${CLOUD}${LENS}\nfloat glassy;`,
 			)
 			.replace(
 				"#include <color_fragment>",
 				`#include <color_fragment>
-vec3 raw=diffuseColor.rgb; glassy=smoothstep(.02,.16,min(raw.g,raw.b)-raw.r)*step(raw.g*.8,raw.b);
+diffuseColor.rgb*=cloudy(vWorld.xz-vWorld.y*.4); vec3 raw=diffuseColor.rgb; glassy=smoothstep(.02,.16,min(raw.g,raw.b)-raw.r)*step(raw.g*.8,raw.b);
 diffuseColor.rgb=mix(vec3(dot(raw,vec3(.33)))*.6,raw,.3+.7*vLive.y);
 // Pale roofs in full sun would burn out, so they take a little less of it.
 { float up=max(inverseTransformDirection(normalize(vNormal),viewMatrix).y,0.); float pale=smoothstep(.45,.95,dot(diffuseColor.rgb,vec3(.3,.55,.15))); diffuseColor.rgb*=1.-.45*up*pale; }
@@ -232,7 +249,7 @@ export function roadMaterial() {
 		s.fragmentShader = s.fragmentShader
 			.replace(
 				"#include <common>",
-				`#include <common>\nvarying vec4 vRoad; varying vec2 vAt; varying float vUp; varying vec2 vMap; uniform float time,night,lens,lensRoad,storm; uniform vec3 lensLow,lensMid,lensHigh; ${HASH}${LENS}
+				`#include <common>\nvarying vec4 vRoad; varying vec2 vAt; varying float vUp; varying vec2 vMap; uniform float time,night,lens,lensRoad,storm; uniform vec3 lensLow,lensMid,lensHigh; ${HASH}${CLOUD}${LENS}
 float has(float bit){ return step(1.,mod(floor(vRoad.x/bit),2.)); }
 vec3 laneGlow; float wet;`,
 			)
@@ -270,7 +287,7 @@ laneGlow=vec3(0.);
  laneGlow+=vec3(1.,.42,.6)*inside*up*night*vRoad.w*clamp(vRoad.z,0.,1.4)*.16*(ns*exp(-pow((p.x-.15)*14.,2.))+ew*exp(-pow((p.y-.15)*14.,2.)));
  diffuseColor.rgb=mix(vec3(.5,.51,.52),c,up);
  if(lens>.001){ float v=clamp(vRoad.z/1.3,0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.2,.22,.27),lensRamp(v),inside*lensRoad),lens); laneGlow*=1.-lens*.8; }
- wet=storm*inside;
+ diffuseColor.rgb*=cloudy(vMap); wet=storm*inside;
 }`,
 			)
 			.replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness,.2,wet);")
@@ -291,7 +308,7 @@ export function landMaterial(shore: Texture) {
 		s.fragmentShader = s.fragmentShader
 			.replace(
 				"#include <common>",
-				`#include <common>\nvarying vec3 vWorld; uniform sampler2D tiles,soft,shore; uniform float time,night,lens,grid; uniform vec3 lensLow,lensMid,lensHigh; ${HASH}${LENS}\nvec3 marks;`,
+				`#include <common>\nvarying vec3 vWorld; uniform sampler2D tiles,soft,shore; uniform float time,night,lens,grid; uniform vec3 lensLow,lensMid,lensHigh; ${HASH}${CLOUD}${LENS}\nvec3 marks;`,
 			)
 			.replace(
 				"#include <color_fragment>",
@@ -301,7 +318,10 @@ marks=vec3(0.);
  vec2 q=vWorld.xz; float big=vnoise(q*.13),mid=vnoise(q*.7),small=vnoise(q*5.),grit=vnoise(q*19.);
  vec3 grass=mix(vec3(.13,.3,.13),vec3(.3,.42,.14),big*.6+mid*.4); grass*=.82+.24*small+.16*grit;
  vec3 rock=mix(vec3(.38,.36,.36),vec3(.55,.51,.47),mid)*(.8+.3*small);
- vec3 c=mix(grass,rock,smoothstep(3.,9.,vWorld.y+mid*3.)*.8);
+ // Woods lie over the hills in patches, darker in the folds.
+ float wood=smoothstep(.36,.5,vnoise(q*.07+7.)*.7+mid*.3)*smoothstep(.2,1.3,vWorld.y); float crowns=.55+.45*smoothstep(.2,.8,vnoise(q*2.6)*.6+small*.4);
+ grass=mix(grass,vec3(.05,.15,.09)*(.55+1.1*crowns),wood*.92);
+ vec3 c=mix(grass,rock,smoothstep(6.,13.,vWorld.y+mid*4.)*(1.-wood*.5)*.85);
  c=mix(c,vec3(.93,.95,.98),smoothstep(13.,17.,vWorld.y+small*2.));
  c=mix(vec3(.83,.75,.58)*(.86+.2*grit),c,smoothstep(-.34,-.1,vWorld.y-.1*mid));
  vec2 uv=(q+${(N / 2).toFixed(1)})/${N}.;
@@ -322,7 +342,7 @@ marks=vec3(0.);
   c=mix(c,c*1.5+.07,line*grid*.65*step(.5,own));
   if(lens>.001){ vec3 g=mix(lensRamp(b.g),vec3(.16,.18,.24),.12); g=mix(vec3(.15,.17,.22),g,step(.5,own)); g*=1.-line*.18; c=mix(c,g,lens); marks*=1.-lens; }
  }
- diffuseColor.rgb=c*mix(1.,mix(.5,1.,exp(-texture2D(soft,uv).a*5.1*.4)),(1.-lens)*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.));
+ diffuseColor.rgb=c*mix(cloudy(q),1.,lens)*mix(1.,mix(.5,1.,exp(-texture2D(soft,uv).a*5.1*.4)),(1.-lens)*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.));
 }`,
 			)
 			.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=marks;");

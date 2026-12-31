@@ -18,3 +18,11 @@ powerup	1.3	sfx	city power coming back on, rising electric hum with relays click
 over	3.5	sfx	gentle disappointed descending synth chord with city hum powering down, a kid-friendly game over, no voice
 day	20	loop	quiet futuristic seaside city in daytime from above, distant waves, soft hover cars gliding, light breeze, faint birds, seamless loop, no music
 night	20	loop	calm futuristic city at night from above, low soft electric hum, distant hover cars, gentle water lapping, seamless loop, no music
+train	2.6	sfx	a sleek maglev train gliding past overhead in a miniature futuristic city, smooth electric whoosh with a soft rising and falling hum, no music, no voice
+tower	2.2	sfx	a great futuristic tower locking into place, deep warm rising hum, four heavy soft clunks close together, then a glassy shimmer on top, premium toy feel, no music, no voice
+firework	1.6	sfx	one distant soft firework bursting over a bay, round pop then a gentle sparkling crackle, joyful, not harsh, no voice
+open	0.5	sfx	a soft glass panel sliding open, tiny airy upward swish with a warm tick, interface sound, very short
+close	0.5	sfx	a soft glass panel sliding shut, tiny airy downward swish with a warm tick, interface sound, very short
+camera	0.6	sfx	a friendly soft camera shutter click with a tiny glassy sparkle, interface sound, short
+street	16	loop	standing on a lively futuristic city street, soft hover cars passing close by, light footsteps and a happy murmur of people with no clear words, small shop chimes, seamless loop, no music
+high	16	loop	gentle steady wind high above a bay city, airy and soft, very faint far away city hum, seamless loop, no music
