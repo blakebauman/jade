@@ -1,0 +1,770 @@
+.drift {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	container-type: size;
+	color: white;
+	background: #14132c url("./dusk.webp") center / cover;
+	font:
+		500 clamp(14px, 1.2vw, 21px) / 1.35 "Lexend Variable",
+		sans-serif;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.drift * {
+	box-sizing: border-box;
+}
+.drift canvas,
+.pd-layout {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.pd-layout {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: max(3cqh, var(--safe-top, env(safe-area-inset-top))) max(3cqw, var(--safe-right, env(safe-area-inset-right)))
+		max(4cqh, var(--safe-bottom, env(safe-area-inset-bottom))) max(3cqw, var(--safe-left, env(safe-area-inset-left)));
+}
+.drift header,
+.pd-actions,
+.pd-tools,
+.pd-progress,
+.drift strong,
+.drift label {
+	display: flex;
+	align-items: center;
+	gap: 0.7em;
+}
+.drift header {
+	width: 100%;
+	justify-content: space-between;
+	position: relative;
+}
+.drift strong {
+	font-size: 1.35em;
+	letter-spacing: -0.055em;
+	gap: 0.4em;
+}
+.drift strong svg {
+	color: #c9b5ff;
+	width: 1.55em;
+	height: 1.55em;
+}
+.drift button,
+.drift select {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.55em;
+	background: #211d3c99;
+	backdrop-filter: blur(14px);
+	border: 1px solid #ffffff38;
+	border-radius: 99px;
+	color: inherit;
+	font: inherit;
+	font-size: 0.93em;
+	height: max(44px, 2.95em);
+	padding: 0 1.2em;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+.drift svg {
+	width: 1.28em;
+	height: 1.28em;
+}
+.drift button:has(> svg:only-child[aria-hidden]):is([aria-label]) {
+	padding: 0;
+	width: max(44px, 2.95em);
+}
+.drift button:disabled {
+	opacity: 0.55;
+}
+.drift button:focus-visible {
+	outline: 3px solid #1d9bf0;
+	outline-offset: 1px;
+}
+@media (hover: hover) {
+	.drift button:hover {
+		background: #534875bb;
+	}
+}
+.drift button:active {
+	transform: translateY(2px);
+}
+
+.pd-focus {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 0;
+	text-shadow: 0 2px 16px #17102e88;
+}
+.pd-focus small {
+	text-transform: uppercase;
+	font-size: 0.8em;
+	letter-spacing: 0.23em;
+	font-weight: 650;
+	color: #efe7ff;
+}
+.drift h2 {
+	font:
+		600 min(5.8cqh, 8cqw) / 1.18 "Lexend Variable",
+		sans-serif;
+	letter-spacing: -0.055em;
+	margin: 0.1em 0;
+}
+.pd-line {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: clamp(80px, 18cqh, 23cqw);
+	--disc: min(8cqh, 5.5cqw, 5.8em);
+	font-size: 1em;
+}
+
+.pd-line b {
+	text-align: center;
+	max-width: 85cqw;
+	font-size: 2em;
+}
+.drift p {
+	margin: 0;
+}
+.pd-focus p {
+	border-radius: 2em;
+	background: #18132dc9;
+	padding: 0.65em 1.35em;
+	text-align: center;
+	backdrop-filter: blur(12px);
+}
+.pd-deck {
+	width: min(100%, 128cqh, max(72em, 62cqw));
+	--pad: 0.9em;
+	--bar: clamp(58px, 9cqh, 5.5em);
+	background:
+		linear-gradient(150deg, #363253, #121226 74%) top / 100% var(--bar) no-repeat,
+		linear-gradient(#211e38, #121226) left / var(--pad) 100% no-repeat,
+		linear-gradient(#17152d, #121226) right / var(--pad) 100% no-repeat,
+		linear-gradient(#121226, #121226) bottom / 100% var(--pad) no-repeat;
+	border: 1px solid #ffffff49;
+	border-radius: 1.5em;
+	box-shadow:
+		inset 0 2px 0 #ffffff20,
+		0 12px 40px #06071891;
+	padding: 0 0.9em 0.9em;
+}
+.pd-tools {
+	height: clamp(58px, 9cqh, 5.5em);
+	position: relative;
+}
+.pd-tools button:last-child {
+	margin-left: auto;
+}
+.pd-tools button:first-child,
+.pd-primary {
+	background: #d4c2ff !important;
+	color: #24193d !important;
+}
+.pd-progress {
+	position: absolute;
+	left: 50%;
+	translate: -50%;
+	font-size: 0.85em;
+	color: #edeaff;
+}
+.pd-progress progress {
+	width: 12cqw;
+	height: 6px;
+	background: #ffffff26;
+	accent-color: #ceafff;
+	border: 0;
+	border-radius: 1em;
+	overflow: hidden;
+}
+.pd-progress progress::-webkit-progress-bar {
+	background: transparent;
+}
+.pd-progress progress::-webkit-progress-value {
+	background: #ceafff;
+}
+.pd-board {
+	position: relative;
+	height: min(27cqh, 32cqw);
+	border-radius: 0.72em;
+	box-shadow: 0 4px 0 #070512;
+}
+.drift .pd-board button {
+	position: absolute;
+	top: 0;
+	width: 12.5%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	color: #373049;
+	font-weight: 600;
+	gap: 0.32em;
+	padding: 0 0 1.7cqh;
+	border: 1px solid #24213b;
+	border-radius: 0.4em 0.4em 0.75em 0.75em;
+	background: linear-gradient(#33294947, transparent 22%, #fff2 87%, #a296c335);
+	box-shadow:
+		inset 0 -0.42em 0 #281c5244,
+		inset 0 -0.58em 0 #fff4;
+	backdrop-filter: none;
+	touch-action: none;
+	-webkit-touch-callout: none;
+}
+.pd-board span {
+	font-size: clamp(15px, 2.7cqh, 2.25em);
+}
+.drift .pd-board [data-black="true"] {
+	width: 7.5%;
+	height: 59.5%;
+	z-index: 1;
+	color: white;
+	border-color: #080713;
+	background: linear-gradient(100deg, #08071677, transparent 24%, #fff1 70%, #09061588);
+	box-shadow:
+		0 5px 6px #120e235e,
+		inset 0 -0.48em #100e21,
+		inset 0 -0.6em #fff3;
+}
+.drift .pd-board [data-lit="true"] {
+	box-shadow:
+		inset 0 -0.45em #8862de,
+		inset 0 0 18px #fff9,
+		0 0 16px #ae78ff77;
+	color: #211340;
+}
+.drift .pd-board [data-held="true"] {
+	translate: 0 3px;
+	color: #102036;
+}
+.pd-board kbd {
+	font:
+		500 0.8em / 1.55 "Lexend Variable",
+		sans-serif;
+	background: #41306817;
+	width: 1.65em;
+	border-radius: 0.36em;
+}
+.pd-board [data-black="true"] kbd {
+	background: #fff2;
+}
+.drift canvas:not([data-resolution]) + .pd-layout .pd-board button {
+	background-color: #fff;
+}
+.drift canvas:not([data-resolution]) + .pd-layout .pd-board [data-black="true"] {
+	background-color: #19192b;
+}
+.drift canvas:not([data-resolution]) + .pd-layout .pd-board [data-lit="true"] {
+	background-color: #c4abff;
+}
+.drift dialog {
+	margin: auto;
+	background: #211e38;
+	color: white;
+	border: 1px solid #ffffff40;
+	border-radius: 1.6em;
+	width: min(94cqw, 28em);
+	max-height: 90cqh;
+	padding: 1.5em;
+}
+.drift dialog::backdrop {
+	background: #0b082499;
+	backdrop-filter: blur(8px);
+}
+.drift h3 {
+	font-size: 1.6em;
+	letter-spacing: -0.04em;
+	margin: 0 0 0.7em;
+}
+.drift .pd-close {
+	float: right;
+}
+.drift .pd-row,
+.drift label {
+	width: 100%;
+	border-radius: 1em;
+	min-height: 48px;
+	margin: 0.5em 0;
+	justify-content: space-between;
+}
+.pd-row em {
+	margin-left: auto;
+	color: #d5c5ff;
+	font-size: 0.85em;
+	font-style: normal;
+}
+.drift dialog p {
+	font-size: 0.9em;
+	color: #ebe5ff;
+	margin: 1em 0;
+}
+.drift input {
+	width: 24px;
+	height: 24px;
+	accent-color: #b6a0ff;
+}
+@media (pointer: coarse) {
+	.pd-board kbd {
+		display: none;
+	}
+}
+@container (width < 850px) {
+	.pd-line {
+		--disc: min(8cqh, 11cqw);
+	}
+	.pd-progress progress {
+		/* The count fits on phones. Keep the labelled value for screen readers. */
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		clip-path: inset(50%);
+	}
+}
+@container (width < 620px) {
+	.drift strong {
+		display: none;
+	}
+
+	.pd-deck {
+		--pad: 0.5em;
+		padding: 0 0.5em 0.5em;
+	}
+	.pd-tools {
+		gap: 4px;
+	}
+	.pd-tools button {
+		padding: 0 0.75em;
+	}
+	.pd-progress {
+		position: static;
+		translate: none;
+		margin: auto;
+	}
+	.pd-board {
+		height: min(25cqh, 53cqw);
+	}
+	.pd-line {
+		height: 17cqh;
+	}
+	.drift h2 {
+		font-size: min(6cqh, 10cqw);
+	}
+}
+@container (height < 530px) {
+	.pd-layout {
+		padding-block: max(4px, var(--safe-top, env(safe-area-inset-top))) max(6px, var(--safe-bottom, env(safe-area-inset-bottom)));
+	}
+	.pd-focus small,
+	.pd-board kbd {
+		display: none;
+	}
+	.drift header {
+		position: absolute;
+		top: 4px;
+		width: 92%;
+		z-index: 2;
+		pointer-events: none;
+	}
+	.drift header button {
+		pointer-events: auto;
+	}
+	.drift strong {
+		display: none;
+	}
+
+	.pd-tools {
+		height: 48px;
+	}
+	.pd-line {
+		height: 19cqh;
+		--disc: min(10cqh, 5.5cqw);
+	}
+
+	.pd-focus p {
+		padding: 0.3em 1em;
+		font-size: 0.85em;
+	}
+	.pd-deck {
+		--pad: 0.5em;
+		--bar: 48px;
+		width: min(100%, 190cqh);
+		padding: 0 0.5em 0.5em;
+	}
+	.pd-board {
+		height: 30cqh;
+	}
+	.drift button {
+		height: 40px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+}
+@container (height < 530px) and (width < 850px) {
+	.pd-line {
+		--disc: 10cqh;
+	}
+}
+@container (width < 365px) {
+	.pd-tools button svg:not(:only-child),
+	.pd-tools button:first-child svg,
+	.pd-tools button:last-child svg {
+		display: none;
+	}
+}
+.pd-nav,
+.pd-cue {
+	display: flex;
+	align-items: center;
+	gap: 0.55em;
+}
+.drift strong + .pd-nav {
+	position: absolute;
+	left: 50%;
+	translate: -50%;
+}
+.drift .pd-cue button,
+.drift .pd-cue p {
+	font-size: 0.9em;
+	min-height: 42px;
+	height: auto;
+	display: flex;
+	align-items: center;
+	padding: 0.55em 1em;
+}
+.drift .pd-cue button {
+	background: #342953e8;
+}
+.drift .pd-task {
+	height: auto;
+	min-height: 3.9em;
+	text-align: left;
+	padding: 0.65em 1em;
+	line-height: 1.45;
+}
+.pd-task small {
+	display: block;
+	font-size: 0.87em;
+	font-weight: 400;
+}
+.pd-task span:last-child {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+	white-space: nowrap;
+}
+.drift h4 {
+	margin: 1em 0 0.45em;
+}
+.drift select {
+	max-width: 62%;
+	text-overflow: ellipsis;
+}
+.drift dialog {
+	overscroll-behavior: contain;
+	overflow: auto;
+}
+.drift [aria-label="Stop microphone"] {
+	background: #9262cc;
+}
+@container (width < 760px) {
+	.drift strong {
+		display: none;
+	}
+	.drift strong + .pd-nav {
+		position: static;
+		translate: none;
+	}
+	.pd-actions,
+	.pd-nav {
+		gap: 4px;
+	}
+	.pd-nav button {
+		padding: 0 0.8em;
+	}
+	.drift .pd-cue {
+		gap: 0.35em;
+		max-width: 95cqw;
+	}
+	.drift .pd-cue p,
+	.drift .pd-cue button {
+		padding: 0.45em 0.7em;
+	}
+}
+@container (width < 460px) {
+	.pd-nav svg {
+		display: none;
+	}
+	.drift dialog {
+		padding: 1.05em;
+	}
+	.drift header {
+		gap: 0.25em;
+	}
+	.pd-nav button {
+		font-size: 0.9em;
+	}
+}
+@container (height < 530px) {
+	.drift strong + .pd-nav {
+		position: static;
+		translate: none;
+	}
+	.drift .pd-cue p,
+	.drift .pd-cue button {
+		min-height: 30px;
+		font-size: 12px;
+		padding: 0.3em 0.7em;
+	}
+	.drift h2 {
+		font-size: 5.7cqh;
+	}
+	.drift header {
+		width: calc(100% - max(4cqw, var(--safe-left, env(safe-area-inset-left))) - max(4cqw, var(--safe-right, env(safe-area-inset-right))));
+	}
+	.pd-nav button {
+		padding: 0 0.65em;
+	}
+	.pd-nav svg {
+		display: none;
+	}
+}
+.drift .pd-day {
+	margin-block: 1em;
+}
+.pd-day > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.drift .pd-day strong {
+	display: block;
+	font-size: 1em;
+	letter-spacing: 0;
+}
+.pd-day progress {
+	width: 100%;
+	height: 0.52em;
+	border: 0;
+	border-radius: 99px;
+	overflow: hidden;
+	background: #463d65;
+	accent-color: #cdb8ff;
+}
+.pd-day progress::-webkit-progress-bar {
+	background: #463d65;
+}
+.pd-day progress::-webkit-progress-value {
+	background: #cdb8ff;
+}
+.drift summary {
+	cursor: pointer;
+	color: #dbcaff;
+	padding-block: 0.8em;
+}
+.drift .pd-cue p {
+	max-width: 48ch;
+}
+@container (height < 530px) {
+	.drift .pd-cue p {
+		max-width: 70cqw;
+	}
+}
+.pd-instruction {
+	position: relative;
+	overflow: hidden;
+}
+.pd-duration {
+	position: absolute;
+	inset: auto 0 0;
+	height: 4px;
+	background: #c7a5ff;
+	transform-origin: left;
+}
+.drift dialog p.pd-study-tip {
+	font-size: 0.82em;
+	margin: 0.25em 1em 1.2em;
+	color: #dcd5ff;
+}
+
+.pd-parts {
+	display: flex;
+	gap: 0.5em;
+	margin-bottom: 1em;
+}
+.drift .pd-parts button {
+	flex: 1;
+	padding: 0 0.25em;
+	font-size: 0.85em;
+	background: #443767;
+}
+.drift .pd-parts button[aria-pressed="true"] {
+	color: #201638;
+	background: #d9caff;
+}
+.pd-finger {
+	display: block;
+	font-size: 0.65em;
+	font-weight: 600;
+	color: #553f87;
+	line-height: 1.1;
+}
+@container (height < 630px) {
+	.pd-finger {
+		display: inline;
+		margin-right: 0.35em;
+	}
+}
+
+.drift .pd-row[data-saved="true"] {
+	background: #493873;
+	border-color: #c4aaff;
+}
+.pd-row[data-saved="true"] em {
+	color: #fff;
+	white-space: nowrap;
+}
+.pd-continue span {
+	flex: 1;
+}
+.pd-continue small {
+	color: #e9e0ff;
+}
+
+.pd-timing-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 0.7em;
+}
+.pd-timing-head span {
+	color: #d9ceff;
+	font-size: 0.9em;
+}
+.pd-timing-keys {
+	display: grid;
+	gap: 4px;
+}
+.pd-timing-keys button {
+	min-width: 0;
+	flex-direction: column;
+	height: 4.25em;
+	padding: 0;
+	gap: 0.27em;
+	font-size: 0.86em;
+	border-radius: 0.8em;
+	background: #383254;
+}
+.pd-timing-keys [data-mark="On time"] svg {
+	color: #77edc7;
+}
+.pd-timing-keys [data-mark="Missed"] svg {
+	color: #ffadae;
+}
+.pd-timing-keys [aria-pressed="true"] {
+	background: #57478a;
+	border-color: #d4c2ff;
+	box-shadow: inset 0 0 0 1px #d4c2ff;
+}
+.pd-timing-detail {
+	font-size: 0.93em;
+	margin: 0.8em 0;
+	text-align: center;
+	color: #e3dbff;
+}
+.pd-timing .pd-row {
+	font-size: 0.92em;
+}
+
+@container (height < 510px) and (width > 600px) {
+	.drift dialog:has(.pd-timing) {
+		width: min(94cqw, 52em);
+		padding: 1.1em;
+	}
+	.drift dialog:has(.pd-timing) h3 {
+		margin: 0 0 0.25em;
+	}
+	.drift dialog:has(.pd-timing) > p {
+		margin: 0 0 0.8em;
+	}
+	.pd-timing {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		grid-template-rows: auto auto 1fr;
+		column-gap: 1.5em;
+		align-items: center;
+	}
+	.pd-timing-head,
+	.pd-timing-keys,
+	.pd-timing-detail {
+		grid-column: 1;
+	}
+	.pd-timing .pd-loop-range {
+		grid-area: 1 / 2 / 3;
+		margin: 0;
+		align-self: start;
+	}
+	.drift .pd-timing p {
+		grid-area: 1 / 2 / 3;
+		margin: 56px 0 0;
+		align-self: end;
+	}
+	.pd-timing .pd-primary {
+		grid-area: 3 / 2;
+		margin: 0.45em 0;
+	}
+}
+
+.drift .pd-week {
+	margin: -0.6em 0 0.5em;
+	font-size: 0.88em;
+}
+.pd-week ol {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	margin: 0.3em 0;
+	padding: 0;
+	list-style: none;
+}
+.pd-week li {
+	display: grid;
+	justify-items: center;
+	gap: 0.45em;
+	font-size: clamp(10px, 3cqw, 13px);
+	font-variant-numeric: tabular-nums;
+	color: #ded6f6;
+}
+.pd-week li[aria-current],
+.drift .pd-week li svg {
+	color: #94f5d4;
+}
+.drift .pd-week li svg {
+	width: 1.2em;
+	height: 1.2em;
+}
+.pd-week li div {
+	display: flex;
+	align-items: end;
+	width: 1.15em;
+	height: 4em;
+	background: #463d65;
+	border-radius: 1em;
+	overflow: hidden;
+}
+.pd-week i {
+	width: 100%;
+	border-radius: inherit;
+	background: #cdb8ff;
+}
+.pd-week li[aria-current] i {
+	background: currentColor;
+}

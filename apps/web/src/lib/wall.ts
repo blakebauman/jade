@@ -13,6 +13,7 @@ export const GAME_IDS = [
 	"bloom",
 	"pulse",
 	"lumen",
+	"piano",
 ] as const;
 export const LEARN_IDS = ["spelling", "math", "code"] as const;
 export type GameId = (typeof GAME_IDS)[number];

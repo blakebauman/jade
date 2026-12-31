@@ -31,10 +31,10 @@ test("every game has its artwork and logo on the public homepage", async ({ page
 	await page.getByRole("link", { name: "Games" }).click();
 	const gallery = page.getByRole("region", { name: "Explore the games" });
 	const tiles = gallery.locator("button[aria-pressed]");
-	await expect(tiles).toHaveCount(12);
+	await expect(tiles).toHaveCount(13);
 	const havoc = gallery.getByRole("button", { name: "Havoc Lab", pressed: true });
 	await expect(havoc.locator(".tile-logo")).toHaveAttribute("src", "/tiles/havoc-logo.webp");
-	await expect(tiles.filter({ has: page.locator(".tile-logo, .tile-lettering") })).toHaveCount(12);
+	await expect(tiles.filter({ has: page.locator(".tile-logo, .tile-lettering") })).toHaveCount(13);
 	// The pictures load as they come near the screen, and a jump to the last could pass some by.
 	for (const tile of await tiles.all()) await tile.scrollIntoViewIfNeeded();
 	await expect
@@ -47,7 +47,7 @@ test("every game has its artwork and logo on the public homepage", async ({ page
 					}).length,
 			),
 		)
-		.toBe(12);
+		.toBe(13);
 	const pulse = gallery.getByRole("button", { name: "Pulse Foundry" });
 	await expect(pulse.locator(".tile-logo")).toHaveAttribute("src", "/tiles/pulse-logo.webp");
 	await pulse.click();

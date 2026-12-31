@@ -30,6 +30,7 @@
 		"@jade/gloss": "workspace:*",
 		"@jade/lab": "workspace:*",
 		"@jade/lumen": "workspace:*",
+		"@jade/piano": "workspace:*",
 		"@jade/squishy": "workspace:*",
 		"@jade/ui": "workspace:*",
 		"@react-three/fiber": "catalog:",

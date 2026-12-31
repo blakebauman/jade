@@ -19,6 +19,10 @@ export const RECORDS = {
 	"lumen.rings": "best",
 	"lumen.fires": "sum",
 	"lumen.time": "sum",
+	"piano.goes": "sum",
+	"piano.accuracy": "best",
+	"piano.lesson": "best",
+	"piano.time": "sum",
 	"ridge.goes": "sum",
 	"ridge.best": "best",
 	"ridge.time": "sum",
@@ -77,6 +81,7 @@ export const PLAY_GAMES = [
 	"bloom",
 	"pulse",
 	"lumen",
+	"piano",
 ] as const;
 export type PlayGame = (typeof PLAY_GAMES)[number];
 
@@ -169,6 +174,10 @@ export const TROPHIES: readonly Trophy[] = [
 	{ id: "pulse-streak", game: "pulse", label: "In the groove", hint: "Get a streak of 12 notes", key: "pulse.streak", need: 12 },
 	{ id: "pulse-five", game: "pulse", label: "Encore", hint: "Earn stars in 5 performances", key: "pulse.goes", need: 5 },
 	{ id: "pulse-three", game: "pulse", label: "Headliner", hint: "Earn 3 stars in one performance", key: "pulse.stars", need: 3 },
+	{ id: "piano-first", game: "piano", label: "First phrase", hint: "Finish a piano lesson", key: "piano.goes", need: 1 },
+	{ id: "piano-clean", game: "piano", label: "Note perfect", hint: "Play a lesson with 100% accuracy", key: "piano.accuracy", need: 100 },
+	{ id: "piano-five", game: "piano", label: "High five", hint: "Finish 5 lessons, including repeats", key: "piano.goes", need: 5 },
+	{ id: "piano-six", game: "piano", label: "Grand finale", hint: "Finish piano lesson 6 or higher", key: "piano.lesson", need: 6 },
 	{ id: "lumen-first", game: "lumen", label: "First light", hint: "Light a ring of the spire in Lumen Bay", key: "lumen.rings", need: 1 },
 	{ id: "lumen-fires", game: "lumen", label: "Fire watch", hint: "Send drones to put out 3 fires", key: "lumen.fires", need: 3 },
 	{ id: "lumen-city", game: "lumen", label: "City lights", hint: "Grow a city of 1,800 people", key: "lumen.people", need: 1800 },

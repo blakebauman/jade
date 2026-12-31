@@ -1,0 +1,35 @@
+{
+	"name": "@jade/piano",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/Piano.tsx"
+	},
+	"scripts": {
+		"dev": "vite --port 5198 --strictPort",
+		"build": "vite build",
+		"preview": "vite preview --port 4198 --strictPort",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run src",
+		"test:browser": "vite build && playwright test",
+		"test:e2e": "pnpm test:browser"
+	},
+	"dependencies": {
+		"@fontsource-variable/lexend": "catalog:",
+		"lucide-react": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"three": "catalog:"
+	},
+	"devDependencies": {
+		"@jade/tsconfig": "workspace:*",
+		"@playwright/test": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@types/three": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"vitest": "catalog:"
+	}
+}
