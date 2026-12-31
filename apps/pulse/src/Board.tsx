@@ -20,7 +20,8 @@ const strikes = [
 	"M20 34 L30 13 M39 32 L50 5 M57 32 L68 10 M74 36 L82 19",
 	"M36 38 L9 19 M41 33 L27 7 M59 33 L73 7 M64 38 L91 19",
 ];
-const slots = Array.from({ length: 12 }, (_, i) => i);
+// Ten two-thumb groups cover approach, late judgments and both 300 ms offsets.
+const slots = Array.from({ length: 20 }, (_, i) => i);
 export function Board({
 	game,
 	keys,
@@ -121,13 +122,14 @@ export function Board({
 				place(n, t, i === r.index ? r.held : 0, false);
 			}
 			while (used < pool.length && !pool[used]!.hidden) pool[used++]!.hidden = true;
-			const beat = t / chart.beat;
+			const beat = game.beatAt(t);
 			// Recompute short beat markers from the same absolute clock as the notes.
 			for (let j = 0; j < markers.length; j++) {
 				const tick = Math.floor(beat) + j + 1;
-				const distance = (tick * chart.beat - t) / timing.approach;
+				const at = game.beatTime(tick);
+				const distance = (at - t) / timing.approach;
 				const marker = markers[j]!;
-				if (distance >= 1 || tick < 0 || tick * chart.beat >= chart.duration) {
+				if (distance >= 1 || tick < 0 || at >= chart.duration) {
 					if (!marker.hidden) marker.hidden = true;
 					continue;
 				}

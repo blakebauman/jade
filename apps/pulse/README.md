@@ -11,3 +11,5 @@ Run `pnpm --filter @jade/pulse test:e2e` for production browser checks. For meas
 Use `node scripts/measure.mjs --throttle` to run the final linked-note section with a 4× Chromium CPU slowdown. The timing reports and silent motion clip are written to artifacts/. This checks main-thread load on the host GPU. It cannot measure real phone audio latency.
 
 With the production preview running, `node scripts/audit-decks.mjs` compares the sample positions scheduled by decks A and B through live tempo changes in Chromium and WebKit. It also verifies that the last bars match the final tempo and that the analyser detected sound. The reports in artifacts/loop-*.json measure mixer commands, excluding speaker and touchscreen latency.
+
+To perform a beat, open Free Play, add some steps, then save it in My beats. Open My song, add bars and choose Play on pads. Saved songs have the same control. Scores from these challenges stay separate from career and profile rewards.

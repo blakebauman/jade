@@ -1,4 +1,4 @@
-import { Download, Plus, Trash2, Undo2 } from "lucide-react";
+import { Download, Gamepad2, Plus, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { Entry } from "./BeatLibrary.tsx";
 
@@ -9,12 +9,14 @@ export type SongFiles = {
 };
 
 export function SavedSongs({
+	perform,
 	files,
 	save,
 	back,
 	download,
 }: {
 	files: SongFiles;
+	perform: (name: string, bars: Entry[]) => void;
 	save: (patch: SongFiles) => boolean;
 	back: () => void;
 	download: (bars: Entry[], filename: string) => void;
@@ -72,7 +74,7 @@ export function SavedSongs({
 				) : null}
 			</div>
 			{songs.map((item) => (
-				<div key={item.name} className="pf-entry">
+				<div key={item.name} className="pf-entry" data-song={remove !== item.name}>
 					{remove === item.name ? (
 						<>
 							<strong>Delete {item.name}?</strong>
@@ -113,6 +115,15 @@ export function SavedSongs({
 							</button>
 							<button type="button" aria-label={`Delete song ${item.name}`} onClick={() => confirm(item.name)}>
 								<Trash2 />
+							</button>
+							<button
+								className="pf-perform"
+								type="button"
+								aria-label={`Play ${item.name} on pads`}
+								onClick={() => perform(item.name, item.bars)}
+							>
+								<Gamepad2 />
+								Play on pads
 							</button>
 						</>
 					)}

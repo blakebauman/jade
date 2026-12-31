@@ -1,6 +1,7 @@
 import type { AudioKit } from "./audio.ts";
+import type { Playable } from "./challenge.ts";
 import { Clock, eventTime, Run, timing } from "./engine.ts";
-import { compile, type Track } from "./music.ts";
+import { compile } from "./music.ts";
 import { PerformanceLights } from "./performance.ts";
 import { sampleDuration } from "./samples.ts";
 
@@ -17,13 +18,24 @@ export class Session {
 	done = false;
 	constructor(
 		readonly audio: AudioKit,
-		readonly song: Track,
+		readonly song: Playable,
 		readonly lesson: boolean,
 		public offset: number,
 	) {
-		this.chart = compile(song, lesson);
+		this.chart = song.challenge?.chart ?? compile(song, lesson);
 		this.run = new Run(this.chart.notes);
 		this.seek(-Math.max(2000, this.chart.beat * 3));
+	}
+	beatAt(t: number) {
+		const beats = this.song.challenge?.beats;
+		if (!beats || t < 0) return t / this.chart.beat;
+		let i = 0;
+		while (i < beats.length - 2 && beats[i + 1]! <= t) i++;
+		return i + (t - beats[i]!) / (beats[i + 1]! - beats[i]!);
+	}
+	beatTime(index: number) {
+		const beats = this.song.challenge?.beats;
+		return beats ? (beats[index] ?? Infinity) : index * this.chart.beat;
 	}
 	get now() {
 		return this.audio.ctx.currentTime * 1000;
@@ -62,7 +74,8 @@ export class Session {
 		const now = performance.now();
 		const t = this.clock.read(eventTime(this.audio.ctx.currentTime, now, stamp)) - this.offset;
 		if (down) {
-			this.audio.play(this.song.pack * 12 + lane);
+			const part = this.song.challenge?.parts[this.run.index]?.[lane];
+			this.audio.play(part?.sound ?? this.song.pack * 12 + lane, undefined, part?.gain ?? 1);
 			this.lit[lane] = this.time;
 		}
 		this.update(t, lane, down);
@@ -80,7 +93,8 @@ export class Session {
 			const milestone = r.precision > 0 && r.precision % 8 === 0;
 			this.lights.commit(this.time, note, milestone, r.clean);
 			// One quiet response per completed group, even for a two-thumb chord.
-			if (note.length || milestone) this.audio.play(this.song.pack * 12 + (milestone ? 10 : 11), undefined, milestone ? 0.36 : 0.32);
+			if (!this.song.challenge && (note.length || milestone))
+				this.audio.play(this.song.pack * 12 + (milestone ? 10 : 11), undefined, milestone ? 0.36 : 0.32);
 		}
 		if (misses !== r.misses) {
 			if (!r.failed) this.seek(r.current!.at - timing.retry);
@@ -91,7 +105,11 @@ export class Session {
 		}
 	}
 	private schedule(e: Session["chart"]["events"][number]) {
-		this.audio.play(e.sound >= 36 ? e.sound : this.song.pack * 12 + e.sound, (this.clock.origin + e.at) / 1000, e.gain);
+		this.audio.play(
+			this.song.challenge || e.sound >= 36 ? e.sound : this.song.pack * 12 + e.sound,
+			(this.clock.origin + e.at) / 1000,
+			e.gain,
+		);
 	}
 	tick() {
 		if (this.done || this.clock.frozen !== null) return;

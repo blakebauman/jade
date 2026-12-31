@@ -38,7 +38,7 @@ export class PerformanceLights {
 		for (let i = this.cursor; i < events.length; i++) {
 			const e = events[i]!;
 			if (e.at > t) break;
-			const k = channel[e.sound] ?? 3;
+			const k = channel[e.sound < 36 ? e.sound % 12 : e.sound] ?? 3;
 			const gain = e.demo ? 1 : Math.min(0.8, e.gain * 1.35);
 			out[k] = Math.max(out[k]!, gain * Math.exp((e.at - t) / decay[k]!));
 		}
