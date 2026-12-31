@@ -8,6 +8,8 @@ export type PlaceSpot = { id: "board" | "adopt"; at: Vec; r: number };
 export type MachineState = { inside: readonly string[]; busy: boolean };
 export type SkyPlace = {
 	palette: Palette;
+	/** How close the view starts (1 fits the whole island in). */
+	near?: number;
 	/** Everything in the room that stays put. */
 	Room: (p: { machine: MachineState; open: boolean; home: Home }) => ReactNode;
 	/** Where the finds are hidden, for the places that have them. */

@@ -23,7 +23,14 @@ export type Action =
 const TOPS: Record<string, string> = {
 	counter: "the counter",
 	case: "the cake case",
-	shelf: "the wall shelf",
+	"case-low": "the shelf inside the cake case",
+	"shelf-low": "the lower shelf",
+	"shelf-high": "the upper shelf",
+	"fridge-low": "the bottom of the fridge",
+	"fridge-mid": "the middle of the fridge",
+	"fridge-high": "the top of the fridge",
+	"toys-low": "the bottom toy shelf",
+	"toys-high": "the top toy shelf",
 	"table-a": "the front table",
 	"table-b": "the booth table",
 	rim: "the fountain’s edge",
@@ -35,19 +42,29 @@ const TOPS: Record<string, string> = {
 	dresser: "the dresser",
 	table: "the table",
 	kiosk: "the kiosk",
-	"bench-top": "the little bench",
+	"books-low": "the bottom of the bookcase",
+	"stand-low": "the flower stand’s lower step",
+	"stand-high": "the flower stand’s upper step",
+	"tram-floor": "the tram’s floor",
+	"tram-roof": "the tram’s roof",
+	"rack-low": "the bottom luggage shelf",
+	"rack-high": "the top luggage shelf",
+	trolley: "the luggage trolley",
 };
 
 /** Somewhere on a top with nothing on it already (or its middle, when it's covered). */
 export function clearSpot(s: Surface, things: readonly PlacedThing[]): Vec {
-	const z = (s.z0 + s.z1) / 2;
-	const n = Math.max(1, Math.floor((s.x1 - s.x0) / 0.42));
+	const mid = { x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2 };
+	// Along whichever way it's longer: a side wall's shelf runs front to back.
+	const [w, d] = [s.x1 - s.x0, s.z1 - s.z0];
+	const n = Math.max(1, Math.floor(Math.max(w, d) / 0.42));
 	for (let i = 0; i < n; i++) {
-		const x = s.x0 + ((i + 0.5) * (s.x1 - s.x0)) / n;
+		const k = (i + 0.5) / n;
+		const { x, z } = w >= d ? { x: s.x0 + k * w, z: mid.z } : { x: mid.x, z: s.z0 + k * d };
 		if (things.every((t) => !("x" in t.at) || Math.abs(t.at.y - s.y) > 0.2 || Math.hypot(t.at.x - x, t.at.z - z) > 0.35))
 			return { x, y: s.y, z };
 	}
-	return { x: (s.x0 + s.x1) / 2, y: s.y, z };
+	return { ...mid, y: s.y };
 }
 
 /** Two chairs, or two people with the same name, get a number each. */

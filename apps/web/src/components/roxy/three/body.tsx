@@ -1,8 +1,8 @@
 import type { Look, Slot } from "@jade/core/roxy";
 import { hex } from "@jade/core/roxy";
 import { useFrame, useThree } from "@react-three/fiber";
-import { createContext, useContext, useEffect, useMemo, useRef } from "react";
-import { BufferAttribute, Color, LinearMipmapLinearFilter, SRGBColorSpace, Vector3 } from "three";
+import { createContext, type RefObject, useContext, useEffect, useMemo, useRef } from "react";
+import { BufferAttribute, Color, LinearMipmapLinearFilter, SRGBColorSpace, type Texture, Vector3 } from "three";
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { CX, EYE_DX, EYE_Y, INK, MOUTH_Y } from "../geometry.ts";
 import { useWake } from "../world/pace.tsx";
@@ -327,6 +327,43 @@ function closedEyes(ctx: CanvasRenderingContext2D) {
 	}
 }
 
+/** A big open mouth, far bolder than the studio's, so it reads from across the room; its lip shows on every skin. */
+function openMouth(ctx: CanvasRenderingContext2D, kind: Mouth, skin: string) {
+	ctx.save();
+	// Seen from above, a mouth at its own size would be lost under the nose.
+	ctx.translate(CX, MOUTH_Y);
+	ctx.scale(1.35, 1.35);
+	ctx.translate(-CX, -MOUTH_Y - 3);
+	const y = MOUTH_Y + 2;
+	const shape = new Path2D();
+	if (kind === "oh") shape.ellipse(CX, y + 5, 12, 15, 0, 0, Math.PI * 2);
+	else if (kind === "nibble") shape.ellipse(CX, y + 2, 10, 7, 0, 0, Math.PI * 2);
+	else {
+		const [w, h] = kind === "wide" ? [23, 34] : [21, 23];
+		shape.moveTo(CX - w, y - 7);
+		shape.quadraticCurveTo(CX, y - 2, CX + w, y - 7);
+		shape.bezierCurveTo(CX + w, y + h * 0.75, CX - w, y + h * 0.75, CX - w, y - 7);
+	}
+	ctx.lineJoin = "round";
+	ctx.lineWidth = 6;
+	ctx.strokeStyle = `#${new Color(skin).lerp(new Color("#ff8f98"), 0.6).getHexString()}`;
+	ctx.stroke(shape);
+	ctx.fillStyle = "#5b1830";
+	ctx.fill(shape);
+	ctx.save();
+	ctx.clip(shape);
+	ctx.fillStyle = "#ff8296";
+	ctx.beginPath();
+	ctx.ellipse(CX, y + (kind === "wide" ? 21 : kind === "smile" ? 14 : kind === "oh" ? 19 : 9), 13, 9, 0, 0, Math.PI * 2);
+	ctx.fill();
+	if (kind === "wide" || kind === "smile") {
+		ctx.fillStyle = "#ffffff";
+		ctx.fillRect(CX - 16, y - 9, 32, 8);
+	}
+	ctx.restore();
+	ctx.restore();
+}
+
 /** Blushes that are powder: how wide, how tall and how strong. The rest are drawn (hearts, stripes). */
 const SOFT_BLUSH: Record<string, [number, number, number]> = { "blush-round": [24, 17, 0.5], "blush-soft": [31, 20, 0.42] };
 
@@ -418,8 +455,18 @@ function facePatch(face: string | undefined, relief: Relief) {
 	return g;
 }
 
-/** The eyes, brows, mouth and makeup, wrapped in relief onto the front of the head. Every few seconds, a blink. */
-export function Face({ look }: { look: Look }) {
+/** What someone's face is doing for a moment, over the one they were given. */
+export type Mood = "own" | "surprised" | "yum" | "happy" | "sleep";
+type Mouth = "oh" | "wide" | "smile" | "nibble";
+const MOOD_MOUTH: Partial<Record<Mood, Mouth>> = { surprised: "oh", yum: "wide", happy: "smile" };
+const CHEWING_MS = 1500;
+type Mask = { texture: Texture; relief: Texture; open: boolean; ready: boolean };
+
+/**
+ * The eyes, brows, mouth and makeup, wrapped in relief onto the front of the head. Every few seconds, a blink; and with
+ * `act`, a face that answers what's happening. Each other face is painted the first time it's needed.
+ */
+export function Face({ look, act }: { look: Look; act?: RefObject<{ mood: Mood; bite: number }> }) {
 	const key = JSON.stringify([
 		look.slots.eyes,
 		look.slots.brows,
@@ -448,42 +495,66 @@ export function Face({ look }: { look: Look }) {
 		const only = FACE_SLOTS.filter((s) => (s !== "nose" || !MODELLED.has(look.slots.nose?.item ?? "")) && !(s === "blush" && soft));
 		const flush = colours(look, "blush").c1;
 		// Laid over the art: a shadow under each upper lid, and powder that fades out.
-		const over = (ctx: CanvasRenderingContext2D, eyes: boolean) => {
+		const over = (ctx: CanvasRenderingContext2D, eyes: boolean, agape = false) => {
 			if (soft) powder(ctx, flush, soft);
 			if (eyes && look.slots.eyes) lidShade(ctx, look.slots.eyes.item);
 			cheeks?.(ctx);
-			if (!animal && !look.slots.lips) lipTint(ctx, skin);
+			if (!animal && !agape && !look.slots.lips) lipTint(ctx, skin);
 		};
 		const fill = animal ? {} : { fill: skin };
-		const open = figureTexture(look, FACE_VIEW, { only, ...fill, after: (ctx) => over(ctx, true) });
-		const shut = blinks
-			? figureTexture(look, FACE_VIEW, {
-					only: only.filter((s) => s !== "eyes"),
-					...fill,
-					after: (ctx) => {
-						closedEyes(ctx);
-						over(ctx, false);
-					},
-				})
-			: null;
-		for (const t of [open, shut]) {
-			if (!t) continue;
+		const paint = (who: Look, shut: boolean, mouth?: Mouth) => {
+			const t = figureTexture(who, FACE_VIEW, {
+				only: only.filter((s) => !(shut && s === "eyes") && !(mouth && (s === "mouth" || s === "lips"))),
+				...fill,
+				after: (ctx) => {
+					if (shut) closedEyes(ctx);
+					over(ctx, !shut, !!mouth);
+					if (mouth) openMouth(ctx, mouth, skin);
+				},
+			});
 			t.texture.generateMipmaps = true;
 			t.texture.minFilter = LinearMipmapLinearFilter;
 			t.texture.anisotropy = 4;
-		}
+			return t;
+		};
+		const open = paint(look, false);
+		const shut = blinks ? paint(look, true) : null;
 		const sculpted = sculptFace(look, animal);
 		const relief = reliefTexture(look, animal, sculpted, invalidate);
 		const material = new RoxyMaterial({ map: open.texture, relief: true, see: animal });
 		if (animal) material.depthWrite = false;
 		material.setFace(relief, true);
 		const geometry = facePatch(animal ? undefined : look.slots.face?.item, sculpted);
-		return { open, shut, relief, material, geometry };
+		const masks = new Map<Mouth | "shut", Mask>();
+		// With their own mouth gone, its bumps go too.
+		const { mouth: _mouth, lips: _lips, ...bare } = look.slots;
+		const plain = { ...look, slots: bare };
+		let smooth: Texture | null = null;
+		/** Another face for them: a different mouth, or their own with the eyes shut. */
+		const mask = (kind: Mouth | "shut"): Mask => {
+			const had = masks.get(kind);
+			if (had) return had;
+			const shutEyes = kind === "shut";
+			const art = shutEyes ? paint(look, true) : paint(plain, false, kind);
+			if (!shutEyes) smooth ??= reliefTexture(plain, animal, sculpted, invalidate);
+			const m: Mask = { texture: art.texture, relief: shutEyes ? relief : smooth!, open: !shutEyes, ready: false };
+			void art.ready.then(() => {
+				m.ready = true;
+				invalidate();
+			});
+			masks.set(kind, m);
+			return m;
+		};
+		return { open, shut, relief, material, geometry, mask, masks };
 	}, [key, blinks]);
 	useEffect(
 		() => () => {
 			made.open.texture.dispose();
 			made.shut?.texture.dispose();
+			for (const m of made.masks.values()) {
+				m.texture.dispose();
+				if (m.relief !== made.relief) m.relief.dispose();
+			}
 			made.relief.dispose();
 			made.material.dispose();
 			made.geometry.dispose();
@@ -494,17 +565,32 @@ export function Face({ look }: { look: Look }) {
 	const wake = useWake();
 	useFrame(({ clock }) => {
 		const { shut, open, material, relief } = made;
-		if (!shut) return;
 		const t = clock.elapsedTime;
+		const show = (map: Texture, bumps: Texture, eyes: boolean) => {
+			if (material.map === map) return;
+			material.map = map;
+			material.setFace(bumps, eyes);
+		};
+		const doing = act?.current;
+		if (doing) {
+			const since = performance.now() - doing.bite;
+			const chewing = !reduced && doing.bite > 0 && since < CHEWING_MS;
+			if (chewing) wake();
+			// Chewing: open, shut, open, shut.
+			const mouth = chewing ? (Math.floor(since / 170) % 2 ? undefined : "nibble") : MOOD_MOUTH[doing.mood];
+			// A muzzle hides an animal's mouth, so its eyes do the smiling.
+			const kind = doing.mood === "sleep" || (animal && mouth && mouth !== "oh") ? "shut" : animal ? undefined : mouth;
+			if (kind) {
+				const m = made.mask(kind);
+				if (m.ready) return show(m.texture, m.relief, m.open);
+			}
+		}
+		if (!shut) return show(open.texture, relief, true);
 		// A blink is about a tenth of a second; now and then two in a row.
 		if (t > next.current + 0.12) next.current = t + (Math.random() < 0.2 ? 0.25 : 2.5 + Math.random() * 3.5);
 		const closed = t >= next.current && t < next.current + 0.12;
 		if (closed || t > next.current - 0.1) wake();
-		const want = closed ? shut.texture : open.texture;
-		if (material.map !== want) {
-			material.map = want;
-			material.setFace(relief, !closed);
-		}
+		show(closed ? shut.texture : open.texture, relief, !closed);
 	});
 	return <mesh geometry={made.geometry} material={made.material} receiveShadow userData={NO_CAST} />;
 }

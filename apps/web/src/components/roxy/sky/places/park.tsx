@@ -117,6 +117,20 @@ function garden(): Piece[] {
 			part(cyl(0.05, 0.12, 0.3, 14), BRASS, { p: [3.1 + x * 0.6, 0.24, 1.7] }, wet),
 		]),
 	);
+	// ── A flower stand in two steps, and a picnic ──
+	out.push(
+		...[
+			[0.4, 3.38],
+			[0.78, 2.94],
+		].flatMap(([y, z]) => [
+			part(box(1.96, 0.1, 0.5, 0.4), CREAM, { p: [3.9, y! - 0.05, z!] }, wet),
+			part(box(1.96, 0.13, 0.05, 0.4), CORAL, { p: [3.9, y! - 0.06, z! + 0.25] }, wet),
+			...[3.05, 4.75].map((x) => part(box(0.1, y! - 0.06, 0.42, 0.3), MINT, { p: [x, (y! - 0.06) / 2, z!] }, vinyl)),
+		]),
+		part(plate(2.3, 6.25, 4.7, 7.65, 0.2, 0.03, 0.01), CORAL, { p: [0, 0.03, 0] }, matte),
+		...Array.from({ length: 5 }, (_, i) => part(box(0.2, 0.012, 1.36, 0.1), "#fff3e2", { p: [2.62 + i * 0.44, 0.034, 6.95] }, matte)),
+		...Array.from({ length: 3 }, (_, i) => part(box(2.36, 0.012, 0.18, 0.1), "#ffd9c9", { p: [3.5, 0.037, 6.5 + i * 0.45] }, matte)),
+	);
 	// ── The swing's arch: two pearly legs and a glowing band ──
 	out.push(
 		part(
@@ -389,6 +403,7 @@ const GARDENER: V3 = [5.5, 0.4, 1.9];
 
 export const park: SkyPlace = {
 	palette,
+	near: 1.28,
 	Room,
 	friend: { at: { x: GARDENER[0], y: 1.1, z: GARDENER[2] }, r: 0.6 },
 	finds: {

@@ -18,6 +18,36 @@ describe("where a thing lands", () => {
 		expect(l.kind).toBe("surface");
 		expect(l.at.y).toBe(0.78);
 	});
+	it.each(SKY_PLACES)("reaches every top in the %s, one over another, and everything there stands on something", (p) => {
+		const { surfaces, starts } = PLACE_KIT[p];
+		for (const s of surfaces.filter((o) => !o.secret)) {
+			// A machine may reach over part of one, but never all of it.
+			const lands = [0.2, 0.5, 0.8].map((k) =>
+				landing(through({ x: s.x0 + (s.x1 - s.x0) * k, y: s.y, z: (s.z0 + s.z1) / 2 }), PLACE_KIT[p], [], thing("donut"), false),
+			);
+			expect(
+				lands.some((l) => l.kind === "surface" && l.at.y === s.y),
+				s.id,
+			).toBe(true);
+		}
+		for (const [kind, x, y, z] of starts) {
+			if (kind === "cookie" && p === "park" && y === 0.5) continue; // On the bench's seat.
+			const at = `${kind} at ${x}, ${y}, ${z}`;
+			if (y > 0)
+				expect(
+					surfaces.some((s) => s.y === y && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1),
+					at,
+				).toBe(true);
+			else expect(clearOf(PLACE_KIT[p], { x, y, z }), at).toEqual({ x, y, z });
+		}
+	});
+	it.each(SKY_PLACES)("leaves the secret room's treats in the %s where they can be seen and taken", (p) => {
+		for (const [kind, x, y, z] of PLACE_KIT[p].secret) {
+			const l = landing(through({ x, y, z }), PLACE_KIT[p], [], thing("donut"), true);
+			expect(l.kind, kind).toBe("floor");
+			expect(l.at.x, kind).toBeLessThan(0);
+		}
+	});
 	it("is eaten at the mouth, held at the hands and worn on the head", () => {
 		const head = through({ x: me.x, y: 1.8, z: me.z });
 		const hands = through({ x: me.x, y: 0.9, z: me.z });

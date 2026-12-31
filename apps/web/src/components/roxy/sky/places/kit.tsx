@@ -41,14 +41,43 @@ export const plant = (p: V3, pot: string, s = 1): Piece[] =>
 		{ p, s },
 	);
 
-/** The open shelf on the back wall: x 7.75 to 9.65, its bottom board's top at 1.75. */
-export const wallShelf = (c: string, back: string): Piece[] => [
-	part(box(2.1, 0.12, 0.62, 0.45), c, { p: [8.7, 1.69, 0.36] }, wet),
-	part(box(2.1, 0.12, 0.62, 0.45), c, { p: [8.7, 2.63, 0.36] }, wet),
-	part(box(0.12, 1.06, 0.62, 0.45), c, { p: [7.66, 2.16, 0.36] }, wet),
-	part(box(0.12, 1.06, 0.62, 0.45), c, { p: [9.74, 2.16, 0.36] }, wet),
-	part(box(2, 0.9, 0.06, 0.2), back, { p: [8.7, 2.16, 0.08] }, satin),
-];
+/** Long shelves on the back wall from `x0` to `x1`, their tops at `ys`. What stands on them is real, and can be taken. */
+export const longShelves = (x0: number, x1: number, ys: readonly number[], board: string, edge: string): Piece[] =>
+	ys.flatMap((y) => [
+		part(box(x1 - x0, 0.11, 0.6, 0.45), board, { p: [(x0 + x1) / 2, y - 0.055, 0.35] }, wet),
+		part(box(x1 - x0, 0.05, 0.05, 0.4), edge, { p: [(x0 + x1) / 2, y - 0.06, 0.66] }, wet),
+		...[x0 + 0.28, x1 - 0.28].map((x) =>
+			part(
+				bend(
+					[
+						[x, y - 0.42, 0.04],
+						[x, y - 0.36, 0.3],
+						[x, y - 0.1, 0.52],
+					],
+					0.032,
+					10,
+				),
+				BRASS,
+				{},
+				wet,
+			),
+		),
+	]);
+
+/**
+ * A low open unit against the left wall from `z0` to `z1`, with tops at 0.3 and `y`. Near the front it has to stay about
+ * this low: anything taller stands between the camera and the secret room's floor.
+ */
+export const lowUnit = (z0: number, z1: number, y: number, frame: string, board: string, edge: string): Piece[] => {
+	const [mid, len] = [(z0 + z1) / 2, z1 - z0];
+	return [
+		part(box(0.07, y + 0.3, len, 0.3), "#fff0d2", { p: [0.06, (y + 0.42) / 2, mid] }, satin),
+		...[z0, z1].map((z) => part(box(0.74, y + 0.3, 0.13, 0.4), frame, { p: [0.4, (y + 0.34) / 2, z] }, wet)),
+		part(box(0.76, 0.28, len + 0.06, 0.3), frame, { p: [0.4, 0.15, mid] }, wet),
+		part(box(0.76, 0.11, len + 0.06, 0.4), board, { p: [0.4, y - 0.055, mid] }, wet),
+		part(box(0.05, 0.12, len - 0.1, 0.4), edge, { p: [0.79, y - 0.055, mid] }, wet),
+	];
+};
 
 const WALL_TOP = 4.25;
 /** A glass globe lamp on a brass arm from the back wall. */
