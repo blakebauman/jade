@@ -56,6 +56,19 @@ const giveTickets = (childId: string, tickets: number) =>
 const today = () => new Date().toISOString().slice(0, 10);
 
 describe("roxy", () => {
+	it("changes a fresh starter with the player's setting and leaves an autosaved look alone", async () => {
+		const { id, cookie, studio, base } = await family();
+		const setGender = (gender: string) => call(`/api/children/${id}`, { method: "PATCH", cookie, json: { settings: { gender } } });
+		expect((await setGender("girl")).ok).toBe(true);
+		const look = starterLook(id, "girl");
+		expect((await studio()).current).toEqual(look);
+		expect((await setGender("boy")).ok).toBe(true);
+		expect((await studio()).current).toEqual(starterLook(id, "boy"));
+		expect((await call(`${base}/current`, { method: "PUT", cookie, json: { look } })).ok).toBe(true);
+		expect((await setGender("neutral")).ok).toBe(true);
+		expect(await studio()).toMatchObject({ fresh: false, current: look });
+	});
+
 	it("keeps the sky city as it was left, for this family only", async () => {
 		const { cookie, base, studio } = await family();
 		expect(await studio()).toMatchObject({ world: starterWorld(), worldAt: 0 });

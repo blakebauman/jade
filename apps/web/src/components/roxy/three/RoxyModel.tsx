@@ -87,12 +87,13 @@ export const PALM: [number, number, number] = [0, -ARM_LEN - 0.05, armBend(-ARM_
 type Props = {
 	look: Look;
 	pose?: Pose;
+	sparkleColor?: string;
 	walking?: MutableRefObject<number>;
 	act?: MutableRefObject<Act>;
 	onSockets?: (s: Sockets) => void;
 };
 
-function RoxyModelBase({ look, pose, walking, act, onSockets }: Props) {
+function RoxyModelBase({ look, sparkleColor = "#ff8fab", pose, walking, act, onSockets }: Props) {
 	const shape = (look.slots.body?.item.replace("body-", "") ?? "mid") as Shape3;
 	const d = DIMS3[shape];
 	const form = look.slots.form && ITEM.get(look.slots.form.item);
@@ -272,7 +273,7 @@ function RoxyModelBase({ look, pose, walking, act, onSockets }: Props) {
 	return useMemo(
 		() => (
 			<Hide value={fur ? "fur" : "skin"}>
-				<Sparkle burst={now} />
+				<Sparkle burst={now} accent={sparkleColor} />
 				<group ref={spin}>
 					<group ref={body}>
 						<Part shade={SHADE.body}>
@@ -385,7 +386,7 @@ function RoxyModelBase({ look, pose, walking, act, onSockets }: Props) {
 				</group>
 			</Hide>
 		),
-		[look.skin, worn],
+		[look.skin, worn, sparkleColor],
 	);
 }
 

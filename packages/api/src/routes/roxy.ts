@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { FIND_TICKETS } from "@jade/core";
+import { childSettingsSchema, FIND_TICKETS, type PlayerGender } from "@jade/core";
 import {
 	activeHolidays,
 	daysBetween,
@@ -75,7 +75,7 @@ function wearable(input: unknown, unlocked: Set<string>, off: Set<HolidayId>): L
 }
 
 /** Everything the studio needs. `day` is the family's local day, for which holiday collections are open. */
-async function studio(db: Db, parentId: string, childId: string, day: string) {
+async function studio(db: Db, parentId: string, childId: string, day: string, gender: PlayerGender) {
 	const [current, looks, unlocked, wallet, off, home, finds, world] = await Promise.all([
 		db.query.roxyCurrent.findFirst({ where: eq(schema.roxyCurrent.childId, childId) }),
 		db.select().from(schema.roxyLooks).where(eq(schema.roxyLooks.childId, childId)).orderBy(asc(schema.roxyLooks.createdAt)),
@@ -93,7 +93,7 @@ async function studio(db: Db, parentId: string, childId: string, day: string) {
 		world: (world && normalizeWorld(JSON.parse(world.worldJson))) || starterWorld(),
 		/** When it was saved, so a device can tell an older copy from a newer one (0: never). */
 		worldAt: world?.updatedAt.getTime() ?? 0,
-		current: current ? withoutHolidays(JSON.parse(current.lookJson) as Look, off) : starterLook(childId),
+		current: current ? withoutHolidays(JSON.parse(current.lookJson) as Look, off) : starterLook(childId, gender),
 		wornLookId: current?.wornLookId ?? null,
 		/** Nothing saved yet: a new kid, who's offered a few looks to start from. */
 		fresh: !current,
@@ -114,7 +114,8 @@ async function studio(db: Db, parentId: string, childId: string, day: string) {
 export const roxyRoutes = new Hono<AppEnv>()
 	.get("/", zValidator("query", z.object({ day: daySchema.optional() })), async (c) => {
 		const child = await ownedChild(c.var.db, c.var.userId, c.req.param("id")!);
-		return c.json(await studio(c.var.db, c.var.userId, child.id, c.req.valid("query").day ?? today()));
+		const settings = childSettingsSchema.safeParse(JSON.parse(child.settingsJson || "{}"));
+		return c.json(await studio(c.var.db, c.var.userId, child.id, c.req.valid("query").day ?? today(), settings.data?.gender ?? "neutral"));
 	})
 	/** Autosave of what's on the stage. Replies with the look as saved, which the device adopts. */
 	.put("/current", zValidator("json", z.object({ look: z.unknown(), wornLookId: z.string().nullable().optional() })), async (c) => {

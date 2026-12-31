@@ -1,4 +1,4 @@
-/* What's been found, in berry pills: on the map, and in each place that hides things. */
+/* What's been found, in the player’s colours: on the map, and in each place that hides things. */
 .town-total,
 .town-finds,
 .town-prize {
@@ -7,7 +7,7 @@
 	align-items: center;
 	justify-content: center;
 	width: fit-content;
-	background: linear-gradient(160deg, #552043f7, #271329f7);
+	background: linear-gradient(160deg, var(--studio-panel), var(--studio-deep));
 	box-shadow:
 		inset 0 1px #ffffff44,
 		0 4px 10px #2d133128;
@@ -20,7 +20,7 @@
 }
 .town-total svg,
 .town-prize svg {
-	color: #ffafd5;
+	color: var(--studio-light);
 	width: 1.1rem;
 	height: 1.1rem;
 }
@@ -44,14 +44,14 @@
 	width: 0.4rem;
 	height: 0.4rem;
 	border-radius: 50%;
-	background: #986581;
+	background: var(--studio-accent);
 }
 .find-slot[data-found] {
-	color: #421232;
-	background: linear-gradient(#ffe8f7, #ff86ba);
+	color: var(--studio-deep);
+	background: linear-gradient(var(--studio-light), var(--studio-mid));
 	box-shadow:
 		inset 0 1px white,
-		inset 0 -2px #b13b78;
+		inset 0 -2px var(--studio-edge);
 }
 .find-slot[data-found]::before {
 	display: none;

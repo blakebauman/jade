@@ -32,6 +32,7 @@ export const VOICES = [
 ] as const;
 
 export const childSettingsSchema = z.object({
+	gender: z.enum(["neutral", "girl", "boy"]).default("neutral"),
 	font: z.enum(FONTS).default("fredoka"),
 	voice: z.enum(VOICES).default("luna"),
 	/** Playback rate for browser speech and <audio>. 0.6 is noticeably slow for "say it slowly". */
@@ -53,6 +54,7 @@ export const childSettingsSchema = z.object({
 		.default({ topics: ["facts", "mental", "fractions", "problems"], tables: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }),
 });
 export type ChildSettings = z.infer<typeof childSettingsSchema>;
+export type PlayerGender = ChildSettings["gender"];
 export const DEFAULT_SETTINGS: ChildSettings = childSettingsSchema.parse({});
 
 /** A child's "tile": their initial on a maple tile with a chosen point value in the corner. */

@@ -396,3 +396,27 @@ test("travel to saved looks, edit an outfit and confirm before removing it", asy
 	await prompt.getByRole("button", { name: "Delete" }).click();
 	await expect(page.getByText("No saved looks yet")).toBeVisible();
 });
+
+test("the studio lettering follows the player from the wall into dress-up and Sky City", async ({ page }) => {
+	const { h, ids } = await setup(page, ["Alex", "Sam", "Rae"]);
+	for (const [i, gender, colour] of [
+		[0, "boy", "rgb(72, 127, 245)"],
+		[1, "girl", "rgb(240, 66, 143)"],
+		[2, "neutral", "rgb(35, 195, 172)"],
+	] as const) {
+		const id = ids[i]!;
+		if (gender !== "neutral")
+			expect((await page.request.patch(`/api/children/${id}`, { headers: h, data: { settings: { gender } } })).ok()).toBeTruthy();
+		await page.goto(`/play/${id}`);
+		const tile = homeTile(page, "Jade");
+		await expect(tile.locator(".tile-lettering stop").last()).toHaveCSS("stop-color", colour);
+		if (gender === "boy") {
+			await tile.click();
+			await expect(page.locator(".game-logo-art stop").last()).toHaveCSS("stop-color", colour);
+			await expect(page.getByRole("button", { name: "Look 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+		} else if (gender === "girl") {
+			await page.goto(`/play/${id}/games/roxy/town`);
+			await expect(page.locator(".place-lettering stop").last()).toHaveCSS("stop-color", colour);
+		}
+	}
+});

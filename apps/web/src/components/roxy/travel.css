@@ -5,7 +5,7 @@
 	padding: 0;
 	border: none;
 	border-radius: 1.7rem;
-	background: linear-gradient(145deg, #632550, #271329);
+	background: linear-gradient(145deg, var(--studio-panel), var(--studio-deep));
 	color: white;
 	box-shadow:
 		inset 0 2px #ffffff38,
@@ -45,7 +45,7 @@
 	touch-action: manipulation;
 }
 .travel-link > svg {
-	color: #ffb4da;
+	color: var(--studio-light);
 	width: 1.6rem;
 	height: 1.6rem;
 }
@@ -54,12 +54,12 @@
 	aspect-ratio: 1.22;
 	object-fit: contain;
 	border-radius: 0.75rem;
-	background: linear-gradient(#ffe4cf, #e8b8c6);
+	background: linear-gradient(var(--studio-soft), var(--studio-mid));
 }
 .travel-link[aria-current="page"] {
-	background: #ffd2e8;
-	color: #38132f;
-	box-shadow: inset 0 -3px #e17bb3;
+	background: var(--studio-light);
+	color: var(--studio-deep);
+	box-shadow: inset 0 -3px var(--studio-mid);
 }
 .travel-link[aria-current="page"] svg {
 	color: inherit;
@@ -82,7 +82,7 @@
 @media (hover: hover) {
 	.travel-link:hover,
 	.travel-cancel:hover {
-		box-shadow: inset 0 0 0 2px #ffa9d6;
+		box-shadow: inset 0 0 0 2px var(--studio-mid);
 	}
 }
 @media (max-width: 30rem) and (orientation: portrait) {

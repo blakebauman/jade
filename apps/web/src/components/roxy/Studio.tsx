@@ -55,6 +55,7 @@ import { Confirm } from "#/components/Confirm.tsx";
 import { GameLogo } from "#/components/home/GameLogo.tsx";
 import { BuyChoice, CornerWallet } from "#/components/play/BuyChoice.tsx";
 import { ApiError } from "#/lib/api.ts";
+import { useChild } from "#/lib/child.ts";
 import { useOnline } from "#/lib/hooks.ts";
 import { useGamesFree } from "#/lib/play.ts";
 import { newsOf, played } from "#/lib/records.ts";
@@ -131,6 +132,7 @@ function markNameAsked(childId: string) {
 }
 
 export function Studio({ childId, data, initialTab }: { childId: string; data: StudioData; initialTab?: string }) {
+	const gender = useChild().settings.gender ?? "neutral";
 	const qc = useQueryClient();
 	const online = useOnline();
 	const id = useId();
@@ -172,7 +174,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 		requestAnimationFrame(() => document.getElementById(`${id}-name`)?.scrollIntoView({ block: "start" }));
 	};
 
-	const shown = trying ? tryOn(draft.look, trying.slot, trying.item) : draft.look;
+	const shown = trying ? tryOn(draft.look, trying.slot, trying.item, gender) : draft.look;
 	const locked = lockedItemsIn(draft.look, unlocked);
 	const refresh = () => qc.invalidateQueries({ queryKey: roxyQuery(childId).queryKey });
 	const progressRefresh = () => qc.invalidateQueries({ queryKey: ["progress", childId] });
@@ -191,7 +193,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 			return;
 		}
 		setTrying(null);
-		draft.set(tryOn(draft.look, slot, item));
+		draft.set(tryOn(draft.look, slot, item, gender));
 		triedOn(item);
 	}
 
@@ -214,7 +216,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 			await roxyApi.unlock(childId, item.id, pay);
 			sound.bought();
 			// The look as it is now, not as it was when "Unlock" was tapped.
-			draft.set((look) => tryOn(look, slot, item));
+			draft.set((look) => tryOn(look, slot, item, gender));
 			setTrying(null);
 			triedOn(item);
 			await Promise.all([refresh(), progressRefresh()]);
@@ -237,7 +239,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 			await roxyApi.claim(childId, holiday.id);
 			sound.gift();
 			const gift = ITEMS.find((i) => i.id === holiday.gift)!;
-			draft.set((look) => tryOn(look, gift.slot, gift));
+			draft.set((look) => tryOn(look, gift.slot, gift, gender));
 			setTrying(null);
 			await refresh();
 		} catch (err) {
@@ -257,7 +259,9 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 		sound.tryOn();
 		setTrying(null);
 		setMessage(null);
-		draft.set(randomLook(seeded(Date.now() >>> 0), unlocked));
+		const next = randomLook(seeded(Date.now() >>> 0), unlocked, gender);
+		if (draft.look.name) next.name = draft.look.name;
+		draft.set(next);
 	}
 
 	const tabs: { id: TabId; label: string; slots: readonly Slot[] }[] = [
@@ -295,7 +299,7 @@ export function Studio({ childId, data, initialTab }: { childId: string; data: S
 				<>
 					<Suspense fallback={<GameLoading game="roxy" label="Setting up the stage…" />}>
 						<NoWebGL fallback={<RoxyFigure look={shown} title={describe(shown)} className="mx-auto block h-full w-auto py-20" />}>
-							<StudioStage look={shown} label={describe(shown)} />
+							<StudioStage gender={gender} look={shown} label={describe(shown)} />
 						</NoWebGL>
 					</Suspense>
 					{/* A saved look gets its photo: one white flash over the stage (none with reduced motion). */}
@@ -597,7 +601,8 @@ function StartFrom({
 	onDone: () => void;
 }) {
 	const headingId = useId();
-	const choices = useMemo(() => starterChoices(childId), [childId]);
+	const gender = useChild().settings.gender;
+	const choices = useMemo(() => starterChoices(childId, gender), [childId, gender]);
 	const same = (a: Look, b: Look) => a.skin === b.skin && JSON.stringify(a.slots) === JSON.stringify(b.slots);
 	return (
 		<section aria-labelledby={headingId} className="studio-start">
@@ -760,6 +765,7 @@ function SlotPicker({
 	onColour: (which: "c1" | "c2", key: string) => void;
 }) {
 	const worn = look.slots[slot];
+	const gender = useChild().settings.gender;
 	const wornItem = worn && items.find((i) => i.id === worn.item);
 	const headingId = useId();
 	return (
@@ -793,7 +799,7 @@ function SlotPicker({
 								// A holiday's gift is never bought, so it shows no price.
 								badge={owned ? undefined : item.gift ? "gift" : item.cost}
 							>
-								<RoxyFigure look={tryOn(look, slot, item)} viewBox={SLOT_VIEW[slot]} className="size-full" title={item.label} />
+								<RoxyFigure look={tryOn(look, slot, item, gender)} viewBox={SLOT_VIEW[slot]} className="size-full" title={item.label} />
 							</ItemButton>
 						</li>
 					);
@@ -949,6 +955,7 @@ function HolidayPanel({
 	onClaim: () => void;
 	onPick: (slot: Slot, item: Item) => void;
 }) {
+	const gender = useChild().settings.gender;
 	const items = ITEMS.filter((i) => i.holiday === holiday.id);
 	const gift = items.find((i) => i.gift)!;
 	const headingId = useId();
@@ -982,7 +989,12 @@ function HolidayPanel({
 								onClick={() => onPick(item.slot, item)}
 								badge={owned || (item.gift && !holiday.claimed) ? undefined : item.cost}
 							>
-								<RoxyFigure look={tryOn(look, item.slot, item)} viewBox={SLOT_VIEW[item.slot]} className="size-full" title={item.label} />
+								<RoxyFigure
+									look={tryOn(look, item.slot, item, gender)}
+									viewBox={SLOT_VIEW[item.slot]}
+									className="size-full"
+									title={item.label}
+								/>
 							</ItemButton>
 						</li>
 					);

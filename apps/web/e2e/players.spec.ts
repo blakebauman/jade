@@ -63,7 +63,28 @@ test("adding a parent asks for no grade", async ({ page }) => {
 	await expect(page.getByLabel("Grade")).toBeVisible();
 	await page.getByRole("button", { name: "Parent", exact: true }).click();
 	await expect(page.getByLabel("Grade")).toHaveCount(0);
+	const gender = page.getByRole("combobox", { name: "Gender (optional)" });
+	await expect(gender).toHaveValue("neutral");
+	await gender.selectOption({ label: "Male" });
 	await page.getByLabel("First name").fill("Alex");
 	await page.getByRole("button", { name: "Add player" }).click();
 	await expect(page.getByRole("region", { name: "Parents" }).getByRole("heading", { name: "Alex" })).toBeVisible();
+	await page.getByRole("button", { name: "Edit Alex" }).click();
+	await expect(gender).toHaveValue("boy");
+});
+
+test("each player can switch back to a neutral studio", async ({ page }) => {
+	const { sam, maya } = await family(page);
+	const gender = page.getByRole("combobox", { name: "Gender (optional)" });
+	await page.goto(`/parent/kids?edit=${sam}`);
+	await gender.selectOption({ label: "Girl" });
+	await expect(gender).toHaveValue("girl");
+	await page.goto(`/parent/kids?edit=${maya}`);
+	await expect(gender).toHaveValue("neutral");
+	await page.goto(`/parent/kids?edit=${sam}`);
+	await expect(gender).toHaveValue("girl");
+	await gender.selectOption("neutral");
+	await expect(gender).toHaveValue("neutral");
+	await page.reload();
+	await expect(gender).toHaveValue("neutral");
 });

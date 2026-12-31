@@ -150,7 +150,7 @@ main:has(.sky-dock) .scene-status {
 	height: 1.2rem;
 }
 .sky-tabs button[aria-expanded="true"] {
-	background: #5a2147;
+	background: var(--studio-panel);
 	color: #fff;
 	box-shadow: inset 0 1px #ffffff40;
 }
@@ -160,7 +160,7 @@ main:has(.sky-dock) .scene-status {
 	max-width: min(25rem, 85vw);
 	padding: 0.65rem 1.1rem;
 	border-radius: 1.2rem;
-	background: linear-gradient(160deg, #6a2653f7, #331637f7);
+	background: linear-gradient(160deg, var(--studio-panel), var(--studio-deep));
 	box-shadow:
 		inset 0 1px #ffffff44,
 		0 6px 14px #2d133140;
@@ -196,7 +196,7 @@ main:has(.sky-dock) .scene-status {
 	padding: 0.4rem 0.85rem;
 	border-radius: 0.9rem;
 	font: 600 0.95rem / 1.15 var(--font-display);
-	background: #5a2147;
+	background: var(--studio-panel);
 	color: #fff;
 }
 

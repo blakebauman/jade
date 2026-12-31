@@ -1,5 +1,7 @@
+import type { PlayerGender } from "@jade/core";
 import {
 	characterName,
+	defaultColor,
 	dressed,
 	type HolidayId,
 	type Home,
@@ -79,14 +81,14 @@ async function serverCopy(qc: QueryClient, childId: string): Promise<Studio | nu
 }
 
 /** Put an item on, keeping the colours already chosen in that slot when they fit (so hair stays the same colour across styles). */
-export function tryOn(look: Look, slot: Slot, item: Item): Look {
+export function tryOn(look: Look, slot: Slot, item: Item, gender?: PlayerGender): Look {
 	const prev = look.slots[slot];
 	const prevItem = prev && ITEM.get(prev.item);
 	const worn: Worn = { item: item.id };
 	item.colors?.forEach((palette, i) => {
 		const key = i === 0 ? "c1" : "c2";
 		const kept = prevItem?.colors?.[i] === palette ? prev?.[key] : undefined;
-		const value = kept ?? item.defaults?.[i];
+		const value = kept ?? defaultColor(item.defaults?.[i], gender);
 		if (value) worn[key] = value;
 	});
 	return wear(look, slot, worn);

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pick, type Rng, seeded } from "../math/rng.ts";
+import type { PlayerGender } from "../schemas.ts";
 import { ALWAYS_WORN, EXCLUSIVE, ITEM, ITEMS, type Item, NEEDS, REQUIRED_SLOTS, SLOTS, type Slot } from "./catalog.ts";
 import { PALETTES, SKIN, type SkinId } from "./palettes.ts";
 
@@ -162,32 +163,60 @@ export function seedFrom(text: string): number {
 	return h >>> 0;
 }
 
-const keys = (palette: keyof typeof PALETTES) => Object.keys(PALETTES[palette]);
+/** Suggested colours only. Explicit choices and saved looks always keep their keys. */
+const COOL: Record<string, string> = { f12: "f9", f13: "f14", h12: "h14", h16: "h8", m1: "m4", m2: "m5", p12: "p13" };
 
-function dressUp(slot: Slot, rng: Rng, owned: (i: Item) => boolean): Worn | undefined {
-	const choices = ITEMS.filter((i) => i.slot === slot && !i.holiday && owned(i));
-	if (choices.length === 0) return undefined;
-	const item = pick(rng, choices);
-	const worn: Worn = { item: item.id };
-	item.colors?.forEach((palette, i) => {
-		worn[i === 0 ? "c1" : "c2"] = pick(rng, keys(palette));
-	});
-	return worn;
+export function defaultColor(key: string | undefined, gender: PlayerGender = "neutral") {
+	return key && gender === "boy" ? (COOL[key] ?? key) : key;
 }
 
-/** A random look from what the child owns. Used for each child's first look and for "Surprise me". */
-export function randomLook(rng: Rng, unlocked: ReadonlySet<string> = new Set()): Look {
-	const owned = (i: Item) => isOwned(i, unlocked);
+const SHORT_HAIR = new Set(["hair-buzz", "hair-pixie", "hair-coily", "hair-mohawk"]);
+const LEGS = new Set(["bottom-jeans", "bottom-cargo", "bottom-shorts"]);
+const SPORT = new Set(["top-tee", "top-stripes", "top-tank", "top-long", "top-polo", "top-star", "top-hoodie", "top-sweater"]);
+type Outfit = "any" | "sport" | "separates" | "dress";
+
+/** Pick directly from the matching items so we always get four distinct hairstyles without retrying. */
+function makeLook(rng: Rng, unlocked: ReadonlySet<string>, gender: PlayerGender, outfit: Outfit, previous: Look[] = []): Look {
 	const slots: Look["slots"] = {};
+	const sport = outfit === "sport";
+	const plain = sport || outfit === "separates";
+	const matches = (item: Item) => {
+		if (item.slot === "hair" && previous.some((l) => l.slots.hair?.item === item.id)) return false;
+		if (!sport) return true;
+		switch (item.slot) {
+			case "hair":
+				// Shoulder-length curls are an alternative after the close-cut starter.
+				return SHORT_HAIR.has(item.id) || (previous.length > 0 && item.id === "hair-curly");
+			case "bottom":
+				return LEGS.has(item.id);
+			case "top":
+				return SPORT.has(item.id);
+			case "shoes":
+				return ["shoes-sneakers", "shoes-hightops", "shoes-boots", "shoes-sandals"].includes(item.id);
+			case "hat":
+				return item.id === "hat-cap" || item.id === "hat-beanie";
+			case "background":
+				return ["stage-felt", "stage-beach", "stage-night"].includes(item.id);
+			default:
+				return true;
+		}
+	};
 	const put = (slot: Slot) => {
-		const w = dressUp(slot, rng, owned);
-		if (w) slots[slot] = w;
+		const choices = ITEMS.filter((i) => i.slot === slot && !i.holiday && isOwned(i, unlocked) && matches(i));
+		if (!choices.length) return;
+		const item = pick(rng, choices);
+		const worn: Worn = { item: item.id };
+		item.colors?.forEach((palette, i) => {
+			const key = pick(rng, Object.keys(PALETTES[palette]));
+			worn[i === 0 ? "c1" : "c2"] = defaultColor(key, gender);
+		});
+		slots[slot] = worn;
 	};
 	for (const slot of REQUIRED_SLOTS) put(slot);
 	// Brows match the hair.
 	put("hair");
 	if (slots.hair?.c1 && slots.brows) slots.brows.c1 = slots.hair.c1;
-	if (rng() < 0.35) put("dress");
+	if (outfit === "dress" || (outfit === "any" && rng() < 0.35)) put("dress");
 	else {
 		put("top");
 		put("bottom");
@@ -204,41 +233,39 @@ export function randomLook(rng: Rng, unlocked: ReadonlySet<string> = new Set()):
 		["blush", 0.4],
 		["pet", 0.4],
 	] as const) {
+		if (plain && (slot === "earrings" || slot === "necklace" || slot === "blush")) continue;
 		if (rng() < chance) put(slot);
 	}
 	if (slots.pet && rng() < 0.5) put("petwear");
+	const main = slots.outer ?? slots.dress ?? slots.top;
+	if (gender === "girl" && main) main.c1 = pick(rng, ["f12", "f13"]);
 	return { v: 1, skin: pick(rng, Object.keys(SKIN) as SkinId[]), slots };
 }
 
-/** Each child's first look, the same every time for that child and different from everyone else's. */
-export const starterLook = (childId: string): Look => randomLook(seeded(seedFrom(childId)));
+/** Surprise me draws from owned items. The town's other characters use the whole palette. */
+export function randomLook(rng: Rng, unlocked: ReadonlySet<string> = new Set(), gender: PlayerGender = "neutral"): Look {
+	return makeLook(rng, unlocked, gender, gender === "boy" ? "sport" : "any");
+}
 
-const SPARKLE: Slot[] = ["earrings", "necklace", "blush"];
-const SHORT_HAIR = new Set(["hair-buzz", "hair-pixie", "hair-cornrows", "hair-curly", "hair-coily"]);
-const LEGS = new Set(["bottom-jeans", "bottom-cargo", "bottom-shorts"]);
-/**
- * A few looks a new kid can start from instead: their own starter, then (seeded, the same each time) one with short hair
- * and trousers or shorts, one in other separates, each with no jewellery or blush, and one in a dress, all with
- * different hair. However a kid sees themselves, one is close.
- */
-export function starterChoices(childId: string): Look[] {
-	const first = starterLook(childId);
-	const rng = seeded(seedFrom(`${childId}|choices`));
-	const picked = [first];
-	const plain = (l: Look) => !l.slots.dress && SPARKLE.every((s) => !l.slots[s]);
-	const fits = [
-		(l: Look) => plain(l) && SHORT_HAIR.has(l.slots.hair?.item ?? "") && LEGS.has(l.slots.bottom?.item ?? ""),
-		plain,
-		(l: Look) => !!l.slots.dress,
-	];
-	for (const fit of fits)
-		for (let tries = 0; tries < 1000; tries++) {
-			const look = randomLook(rng);
-			const hairs = picked.map((l) => l.slots.hair?.item);
-			if (fit(look) && !hairs.includes(look.slots.hair?.item)) {
-				picked.push(look);
-				break;
-			}
+/** A repeatable free look until the player makes their own. */
+export function starterLook(childId: string, gender: PlayerGender = "neutral"): Look {
+	const look = randomLook(seeded(seedFrom(childId)), new Set(), gender);
+	// A change of outfit can consume a different number of random draws. Keep the starting skin independent.
+	look.skin = pick(seeded(seedFrom(`${childId}|skin`)), Object.keys(SKIN) as SkinId[]);
+	if (gender === "neutral") {
+		for (const worn of Object.values(look.slots)) {
+			if (worn.c1) worn.c1 = COOL[worn.c1] ?? worn.c1;
+			if (worn.c2) worn.c2 = COOL[worn.c2] ?? worn.c2;
 		}
+	}
+	return look;
+}
+
+/** Four free suggestions. The wardrobe stays open to every player. */
+export function starterChoices(childId: string, gender: PlayerGender = "neutral"): Look[] {
+	const rng = seeded(seedFrom(`${childId}|choices`));
+	const picked = [starterLook(childId, gender)];
+	const outfits: Outfit[] = gender === "boy" ? ["sport", "sport", "sport"] : ["sport", "separates", "dress"];
+	for (const outfit of outfits) picked.push(makeLook(rng, new Set(), gender, outfit, picked));
 	return picked;
 }
