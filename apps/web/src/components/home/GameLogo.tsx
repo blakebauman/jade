@@ -1,3 +1,4 @@
+import "#/components/roxy/palette.css";
 import { useId } from "react";
 import type { TileId } from "#/lib/wall.ts";
 import { letteringLines, textWidth } from "./lettering.ts";
@@ -27,7 +28,7 @@ export function PlaceLettering({ text }: { text: string }) {
 	return <Lettering text={text} className="place-lettering" line />;
 }
 
-/** Glossy pink lettering in the family of the pictured logos, for a name that can change. */
+/** Glossy lettering in the family of the pictured logos, for a name that can change. */
 function Lettering({
 	text,
 	className,
@@ -67,17 +68,17 @@ function Lettering({
 		>
 			<defs>
 				<linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-					<stop offset="0.1" stopColor="#ffd9ec" />
-					<stop offset="0.5" stopColor="#ff6fb1" />
-					<stop offset="1" stopColor="#f0428f" />
+					<stop offset="0.1" stopColor="var(--studio-light)" />
+					<stop offset="0.5" stopColor="var(--studio-bright)" />
+					<stop offset="1" stopColor="var(--studio-accent)" />
 				</linearGradient>
 			</defs>
 			<g transform="rotate(-3 200 340)" strokeLinejoin="round">
-				<g fill="#4d0a32" stroke="#4d0a32" strokeWidth="24">
+				<g fill="var(--studio-ink)" stroke="var(--studio-ink)" strokeWidth="24">
 					<g transform="translate(0 6)">{words}</g>
 					{words}
 				</g>
-				<g fill="#b91d66" transform="translate(0 4)">
+				<g fill="var(--studio-edge)" transform="translate(0 4)">
 					{words}
 				</g>
 				<g fill={`url(#${id})`}>{words}</g>

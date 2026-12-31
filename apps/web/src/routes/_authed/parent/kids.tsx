@@ -5,6 +5,7 @@ import {
 	GOAL_LABEL,
 	minutesLeft,
 	PLAY_GOALS,
+	type PlayerGender,
 	type PlayerRole,
 	type PlaySettings,
 	TIME_BLOCK,
@@ -136,6 +137,43 @@ function RolePicker({ value, onChange, disabled }: { value: PlayerRole; onChange
 	);
 }
 
+function GenderSelect({
+	parent,
+	value,
+	onChange,
+	disabled,
+}: {
+	parent: boolean;
+	value: PlayerGender;
+	onChange: (gender: PlayerGender) => void;
+	disabled?: boolean;
+}) {
+	const id = useId();
+	const hint = useId();
+	return (
+		<div className="space-y-1.5">
+			<label htmlFor={id} className="block text-sm font-medium">
+				Gender (optional)
+			</label>
+			<select
+				id={id}
+				aria-describedby={hint}
+				className="field max-w-sm"
+				value={value}
+				disabled={disabled}
+				onChange={(e) => onChange(e.target.value as PlayerGender)}
+			>
+				<option value="neutral">Prefer not to say (neutral)</option>
+				<option value="girl">{parent ? "Female" : "Girl"}</option>
+				<option value="boy">{parent ? "Male" : "Boy"}</option>
+			</select>
+			<p id={hint} className="max-w-prose text-sm text-page-muted">
+				This sets the colors and starter looks in the dress-up studio and Sky City. Saved looks stay the same.
+			</p>
+		</div>
+	);
+}
+
 function GradeSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (g: number | null) => void }) {
 	return (
 		<select id={id} className="field" value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}>
@@ -181,10 +219,10 @@ function useChildUpdate(child: Child) {
 			qc.setQueryData<Child[]>(childrenQuery.queryKey, (kids) => kids?.map((k) => (k.id === next.id ? next : k)));
 			qc.invalidateQueries({ queryKey: ["children"] });
 			// A parent's games are free, so switching changes what's open and what things cost.
-			if (patch.role) {
-				qc.invalidateQueries({ queryKey: playQuery(child.id).queryKey });
-				qc.invalidateQueries({ queryKey: roxyQuery(child.id).queryKey });
-			}
+			if (patch.role) qc.invalidateQueries({ queryKey: playQuery(child.id).queryKey });
+			// The studio initialises its draft from the first result, even when it is stale.
+			if (patch.settings?.gender) qc.removeQueries({ queryKey: roxyQuery(child.id).queryKey });
+			else if (patch.role) qc.invalidateQueries({ queryKey: roxyQuery(child.id).queryKey });
 			setSavedAt(Date.now());
 		},
 	});
@@ -294,6 +332,12 @@ function KidEditor({ child, onRemove }: { child: Child; onRemove: () => void }) 
 						value={parent ? "parent" : "kid"}
 						disabled={about.update.isPending}
 						onChange={(role) => about.update.mutate({ role })}
+					/>
+					<GenderSelect
+						parent={parent}
+						value={s.gender ?? "neutral"}
+						disabled={about.update.isPending}
+						onChange={(gender) => about.update.mutate({ settings: { gender } })}
 					/>
 					<AvatarPicker value={child.avatar} name={child.name} onChange={(avatar) => about.update.mutate({ avatar })} />
 				</Group>
@@ -791,14 +835,20 @@ function AddPlayer({ onDone, onAdded }: { onDone?: () => void; onAdded: (player:
 	const ids = { name: useId(), grade: useId() };
 	const [name, setName] = useState("");
 	const [role, setRole] = useState<PlayerRole>("kid");
+	const [gender, setGender] = useState<PlayerGender>("neutral");
 	const [grade, setGrade] = useState<number | null>(null);
 	const [avatar, setAvatar] = useState<string>("1");
 	const create = useMutation({
-		mutationFn: () => api<Child>("/api/children", { method: "POST", json: { name, role, avatar, grade: role === "kid" ? grade : null } }),
+		mutationFn: () =>
+			api<Child>("/api/children", {
+				method: "POST",
+				json: { name, role, avatar, grade: role === "kid" ? grade : null, settings: { gender } },
+			}),
 		onSuccess: (child) => {
 			qc.invalidateQueries({ queryKey: ["children"] });
 			onAdded(child);
 			setName("");
+			setGender("neutral");
 			setGrade(null);
 			onDone?.();
 		},
@@ -828,6 +878,7 @@ function AddPlayer({ onDone, onAdded }: { onDone?: () => void; onAdded: (player:
 					</label>
 				)}
 			</div>
+			<GenderSelect parent={role === "parent"} value={gender} onChange={setGender} />
 			<AvatarPicker value={avatar} onChange={setAvatar} name={name} />
 			<p className="text-sm text-page-muted">Voice, letter style and math topics can be changed once they’re added.</p>
 			<div className="flex flex-wrap gap-2">

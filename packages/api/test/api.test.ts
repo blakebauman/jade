@@ -25,7 +25,7 @@ describe("children + lists", () => {
 		const created = await call("/api/children", { method: "POST", cookie: a, json: { name: "Jade", avatar: "7", grade: 4 } });
 		expect(created.status).toBe(201);
 		const child = (await created.json()) as { id: string; settings: { showLength: boolean; font: string } };
-		expect(child.settings).toMatchObject({ showLength: false, font: "fredoka" });
+		expect(child.settings).toMatchObject({ showLength: false, font: "fredoka", gender: "neutral" });
 
 		expect(((await (await call("/api/children", { cookie: a })).json()) as unknown[]).length).toBe(1);
 		expect(((await (await call("/api/children", { cookie: b })).json()) as unknown[]).length).toBe(0);
@@ -49,7 +49,11 @@ describe("children + lists", () => {
 			(await call(`/api/children/${id}`, { method: "PATCH", cookie, json: { settings: { turtleName: "x".repeat(17) } } })).status,
 		).toBe(400);
 		// One setting changed leaves every other one as it was, not back at its default.
-		expect(await patch({ settings: { voice: "orion" } })).toMatchObject({ settings: { voice: "orion", rate: 1.1, turtleName: "Pebble" } });
+		expect(await patch({ settings: { gender: "girl" } })).toMatchObject({ settings: { gender: "girl", rate: 1.1, turtleName: "Pebble" } });
+		expect(await patch({ settings: { voice: "orion" } })).toMatchObject({
+			settings: { voice: "orion", gender: "girl", rate: 1.1, turtleName: "Pebble" },
+		});
+		expect((await call(`/api/children/${id}`, { method: "PATCH", cookie, json: { settings: { gender: "invalid" } } })).status).toBe(400);
 	});
 
 	it("keeps lists for chosen kids, and moves them to past lists and back", async () => {

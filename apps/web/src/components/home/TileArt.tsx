@@ -13,6 +13,7 @@ export function TileArt({ id, look, sizes = "20vw" }: { id: TileId; look?: Look;
 	return (
 		<>
 			<img
+				data-studio-art={id === "roxy" || undefined}
 				src={smallArt(id)}
 				srcSet={id === "ridge" ? undefined : `${smallArt(id)} 512w, /tiles/${id}.webp ${artWidth(id)}w`}
 				sizes={sizes}

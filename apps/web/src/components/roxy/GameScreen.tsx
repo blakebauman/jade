@@ -90,7 +90,11 @@ export function GameScreen({
 		if (reveal) setOpen(true);
 	}, [reveal]);
 	return (
-		<main data-panel={sheet ? "open" : undefined} className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink">
+		<main
+			data-panel-key={panelKey}
+			data-panel={sheet ? "open" : undefined}
+			className="scene-backdrop fixed inset-0 h-dvh w-full overflow-hidden text-page-ink"
+		>
 			<div className="contents" inert={!!menu}>
 				{/* The scene fills what the panel leaves: beside it on wide screens, above it on narrow ones. */}
 				<div

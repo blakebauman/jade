@@ -11,7 +11,6 @@ import { useWake } from "../world/pace.tsx";
 
 const N = 14;
 const LIFE = 0.7;
-const COLOURS = ["#ffd166", "#ff8fab", "#8fd3ff", "#ffffff"];
 
 let sprite: CanvasTexture | undefined;
 /** A soft four-pointed twinkle, drawn once. */
@@ -37,7 +36,7 @@ function twinkle() {
 	return sprite;
 }
 
-export function Sparkle({ burst }: { burst: MutableRefObject<{ tryOn: number }> }) {
+export function Sparkle({ burst, accent }: { accent: string; burst: MutableRefObject<{ tryOn: number }> }) {
 	const reduced = useMemo(() => prefersReducedMotion(), []);
 	const points = useRef<Points>(null);
 	const wake = useWake();
@@ -49,12 +48,13 @@ export function Sparkle({ burst }: { burst: MutableRefObject<{ tryOn: number }> 
 		});
 		const geometry = new BufferGeometry();
 		geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(N * 3), 3));
+		const colours = ["#ffd166", accent, "#8fd3ff", "#ffffff"];
 		const colour = new Float32Array(N * 3);
 		const c = new Color();
-		for (let i = 0; i < N; i++) c.set(COLOURS[i % COLOURS.length]!).toArray(colour, i * 3);
+		for (let i = 0; i < N; i++) c.set(colours[i % colours.length]!).toArray(colour, i * 3);
 		geometry.setAttribute("color", new Float32BufferAttribute(colour, 3));
 		return { geometry, dirs };
-	}, []);
+	}, [accent]);
 	const material = useMemo(
 		() =>
 			new PointsMaterial({

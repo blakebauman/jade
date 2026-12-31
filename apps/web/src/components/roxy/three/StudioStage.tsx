@@ -1,3 +1,4 @@
+import type { PlayerGender } from "@jade/core";
 import type { Look } from "@jade/core/roxy";
 import { FINISH } from "@jade/gloss";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -15,7 +16,7 @@ import { PetModel, RoxyModel } from "./RoxyModel.tsx";
  * The studio in 3D: Roxy on a round stage in front of her chosen backdrop, with her pet beside her. Drag (or swipe)
  * sideways to turn her around; she eases back to face you when left alone.
  */
-export function StudioStage({ look, label }: { look: Look; label: string }) {
+export function StudioStage({ look, label, gender }: { gender: PlayerGender; look: Look; label: string }) {
 	// One finger turns her; a second finger on the screen is ignored rather than making her jump.
 	const turn = useRef({ angle: 0, dragging: false, lastX: 0, idleAt: 0, pointer: -1 });
 	const onCreated = useContextLoss();
@@ -68,11 +69,11 @@ export function StudioStage({ look, label }: { look: Look; label: string }) {
 				{/* A cool light from behind and above, catching her outline so she stands off the backdrop. */}
 				<directionalLight position={[-2.5, 4, -5]} intensity={0.9} color="#e6f0ff" />
 				<Backdrop look={look} />
-				<Plinth />
+				<Plinth gender={gender} />
 				{!software && <Polish />}
 				<Contact r={0.62} />
 				<Turntable turn={turn}>
-					<RoxyModel look={look} />
+					<RoxyModel look={look} sparkleColor={PLINTH[gender][0]} />
 				</Turntable>
 				{look.slots.pet && (
 					<group position={[1.25, 0, 0.5]} rotation={[0, -0.5, 0]}>
@@ -113,25 +114,32 @@ function Aim() {
 	return null;
 }
 
-/** The stage: a glossy raspberry disc with a fat rounded lip on a wider base, as on Roxy's tile. */
-function Plinth() {
+/** The stage: a glossy disc with a fat rounded lip on a wider base, as on Roxy's tile. */
+const PLINTH = {
+	girl: ["#f283b4", "#ee5a9c", "#d63384", "#c22a74"],
+	boy: ["#729cf4", "#4679e7", "#2352b8", "#173e93"],
+	neutral: ["#69ddbf", "#31bda5", "#128779", "#07695e"],
+} as const;
+
+function Plinth({ gender }: { gender: PlayerGender }) {
+	const [top, rim, base, foot] = PLINTH[gender];
 	return (
 		<group>
 			<mesh position={[0, -0.05, 0]}>
 				<cylinderGeometry args={[1.9, 1.9, 0.1, 64]} />
-				<ToyMat color="#f283b4" gloss={FINISH.vinyl} />
+				<ToyMat color={top} gloss={FINISH.vinyl} />
 			</mesh>
 			<mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
 				<torusGeometry args={[1.9, 0.065, 16, 72]} />
-				<ToyMat color="#ee5a9c" gloss={FINISH.wet} />
+				<ToyMat color={rim} gloss={FINISH.wet} />
 			</mesh>
 			<mesh position={[0, -0.22, 0]}>
 				<cylinderGeometry args={[2.0, 2.08, 0.22, 64]} />
-				<ToyMat color="#d63384" gloss={FINISH.wet} />
+				<ToyMat color={base} gloss={FINISH.wet} />
 			</mesh>
 			<mesh position={[0, -0.33, 0]} rotation={[Math.PI / 2, 0, 0]}>
 				<torusGeometry args={[2.07, 0.05, 12, 72]} />
-				<ToyMat color="#c22a74" gloss={FINISH.wet} />
+				<ToyMat color={foot} gloss={FINISH.wet} />
 			</mesh>
 		</group>
 	);

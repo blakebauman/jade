@@ -3,7 +3,7 @@
 	position: relative;
 	min-height: 100dvh;
 	overflow-x: clip;
-	color: #3d1738;
+	color: var(--studio-deep);
 }
 .sky-map-page > .sky-air {
 	position: fixed;
@@ -13,7 +13,10 @@
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: linear-gradient(#ffe9dcd9, #ffe3d5a6 45%, #f6d6dfb8);
+	background: linear-gradient(
+		color-mix(in srgb, var(--studio-soft) 80%, transparent),
+		color-mix(in srgb, var(--studio-light) 70%, transparent)
+	);
 }
 .sky-map-in {
 	position: relative;

@@ -6,6 +6,7 @@ import {
 	canonicalLook,
 	canTakeOff,
 	characterName,
+	defaultColor,
 	dressed,
 	easter,
 	fingerprint,
@@ -170,6 +171,38 @@ describe("pets", () => {
 });
 
 describe("starter choices", () => {
+	it("uses player colours for free starters and surprises without restricting saved colours", () => {
+		const rng = seeded(42);
+		const noPink = (look: Look) => {
+			const keys = Object.values(look.slots).flatMap((w) => [w.c1, w.c2]);
+			expect(keys.filter((k) => k && ["f12", "f13", "h12", "h16", "m1", "m2", "p12"].includes(k))).toEqual([]);
+		};
+		for (let i = 0; i < 30; i++) {
+			const id = `player-${i}`;
+			noPink(starterLook(id));
+			for (const gender of ["boy", "girl"] as const) {
+				const choices = starterChoices(id, gender);
+				expect(choices[0]).toEqual(starterLook(id, gender));
+				expect(choices[0]?.skin).toEqual(starterLook(id).skin);
+				expect(new Set(choices.map((l) => l.slots.hair?.item)).size).toBe(4);
+				for (const look of [...choices, randomLook(rng, new Set(), gender)]) {
+					expect(normalizeLook(look)).toEqual(look);
+					expect(lockedItemsIn(look, new Set())).toEqual([]);
+					const { outer, top, dress, bottom } = look.slots;
+					if (gender === "girl") expect(["f12", "f13"]).toContain((outer ?? dress ?? top)?.c1);
+					else {
+						noPink(look);
+						expect(["bottom-jeans", "bottom-cargo", "bottom-shorts"]).toContain(bottom?.item);
+					}
+				}
+			}
+		}
+		expect(defaultColor("f12", "boy")).toBe("f9");
+		expect(defaultColor("f12", "girl")).toBe("f12");
+		const chosen = wear(starterLook("player", "boy"), "top", { item: "top-tee", c1: "f12" });
+		expect(normalizeLook(chosen)?.slots.top?.c1).toBe("f12");
+	});
+
 	it("offer a new kid their own starter and three others: two in separates with nothing sparkly (one with short hair and trousers or shorts), one in a dress", () => {
 		for (const childId of Array.from({ length: 60 }, (_, i) => `kid-${i}`)) {
 			const choices = starterChoices(childId);

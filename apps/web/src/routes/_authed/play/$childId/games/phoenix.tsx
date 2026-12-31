@@ -122,7 +122,10 @@ function PhoenixScreen() {
 	const free = useGamesFree(child.id);
 	const coarse = useCoarsePointer();
 	const { data: roxy } = useQuery(roxyQuery(child.id));
-	const look = useMemo(() => (roxy ? shownLook(child.id, roxy) : starterLook(child.id)), [roxy, child.id]);
+	const look = useMemo(
+		() => (roxy ? shownLook(child.id, roxy) : starterLook(child.id, child.settings.gender)),
+		[roxy, child.id, child.settings.gender],
+	);
 	const [level, setLevel] = useState(readLevel);
 	const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
 	const live = useRef<Live>({ game: newGame(seed, level), time: sound.songTime, moments: [], frozen: false });

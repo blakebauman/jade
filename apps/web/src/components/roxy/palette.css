@@ -1,0 +1,48 @@
+/* The public preview keeps its original berry finish. Only Roxy's surfaces consume these tokens. */
+:root {
+	--studio-light: #ffd9ec;
+	--studio-bright: #ff6fb1;
+	--studio-accent: #f0428f;
+	--studio-edge: #b91d66;
+	--studio-ink: #4d0a32;
+	--studio-panel: #672756;
+	--studio-deep: #2b132f;
+	--studio-art: none;
+}
+[data-studio="blue"] {
+	--studio-light: #dcecff;
+	--studio-bright: #79aeff;
+	--studio-accent: #487ff5;
+	--studio-edge: #214eb8;
+	--studio-ink: #0b2355;
+	--studio-panel: #244680;
+	--studio-deep: #101d3c;
+	--studio-art: hue-rotate(-90deg);
+}
+[data-studio="mint"] {
+	--studio-light: #d3fff1;
+	--studio-bright: #62e4c7;
+	--studio-accent: #23c3ac;
+	--studio-edge: #056c63;
+	--studio-ink: #073d39;
+	--studio-panel: #195952;
+	--studio-deep: #0b2a30;
+	--studio-art: hue-rotate(-155deg);
+}
+[data-studio] {
+	--studio-soft: color-mix(in srgb, var(--studio-light), white 60%);
+	--studio-mid: color-mix(in srgb, var(--studio-light), var(--studio-bright) 64%);
+	--studio-shadow: color-mix(in srgb, var(--studio-edge) 40%, transparent);
+}
+img[data-studio-art],
+.curtain[data-game="roxy"] .curtain-back {
+	filter: var(--studio-art);
+}
+
+/* The ticket and status dot follow the studio only while in this game. */
+[data-panel-key="studio"],
+[data-panel-key="home"],
+[data-panel-key="sky"],
+.sky-map-page {
+	--color-roxy: var(--studio-edge);
+}

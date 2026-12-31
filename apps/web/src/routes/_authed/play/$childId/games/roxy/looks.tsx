@@ -139,7 +139,7 @@ function MyLooks() {
 						{data.looks.length === 0 ? (
 							<section className="look-empty">
 								<div className="look-samples" aria-hidden>
-									{starterChoices(child.id)
+									{starterChoices(child.id, child.settings.gender)
 										.slice(1)
 										.map((example, i) => (
 											<RoxyFigure key={i} look={example} />
