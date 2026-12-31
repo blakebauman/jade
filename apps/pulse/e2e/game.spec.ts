@@ -874,3 +874,41 @@ declare global {
 }
 
 import type { PulseQA } from "../src/vite-env.d.ts";
+
+test("play a studio draft and a saved song without changing career or studio saves", async ({ page }) => {
+	const button = (name: string) => page.getByRole("button", { name, exact: true });
+	const tap = (name: string) => button(name).click();
+	await page.goto("/?qa");
+	await tap("Free Play");
+	await tap("Step sequencer");
+	await tap("Pad 1 step 1");
+	await tap("Pad 2 step 1");
+	await tap("My beats");
+	await page.getByLabel("Beat name").fill("Pair");
+	await tap("Save beat");
+	await tap("My song");
+	await expect(button("Play on pads")).toBeDisabled();
+	await tap("Add bar");
+	await tap("Play on pads");
+	await expect(page.locator(".pf-note:not([hidden])")).toHaveCount(2);
+	await tap("Pause");
+	await tap("Back to My song");
+	await tap("Songs");
+	await page.getByLabel("Song name").fill("First Light");
+	await tap("Save song");
+	const state = () => page.evaluate(() => JSON.stringify(localStorage));
+	const before = await state();
+	await tap("Play First Light on pads");
+	await page.waitForFunction(() => Reflect.get(window, "pulseSession")?.time >= -25);
+	await page.evaluate(() => {
+		for (const key of ["d", "f"]) window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+	});
+	await expect(page.getByText("100 / 100 · 100%")).toBeVisible();
+	await expect(button("Next track")).toHaveCount(0);
+	await expect(page.getByText(/Studio challenge/)).toBeVisible();
+	await tap("Play again from the start");
+	await tap("Pause");
+	await tap("Back to Saved songs");
+	await expect(button("Open song First Light")).toBeVisible();
+	expect(await state()).toBe(before);
+});

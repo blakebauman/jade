@@ -803,3 +803,18 @@
 		display: none;
 	}
 }
+.pf-files .pf-entry[data-song="true"] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 46px 46px;
+	margin: 18px 0 24px;
+}
+.pf-files .pf-perform {
+	grid-column: 1 / -1;
+}
+.pf-library .pf-perform {
+	color: var(--a);
+	font-weight: 700;
+}
+.pf-scroll[data-menu="Results"] h2 {
+	overflow-wrap: anywhere;
+}

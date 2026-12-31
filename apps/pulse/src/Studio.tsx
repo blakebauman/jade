@@ -19,6 +19,7 @@ import {
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { type AudioKit, names } from "./audio.ts";
 import { BeatLibrary } from "./BeatLibrary.tsx";
+import type { Challenge, Perform } from "./challenge.ts";
 import { downloadWav } from "./download.ts";
 import { eventTime } from "./engine.ts";
 import { packs } from "./music.ts";
@@ -183,6 +184,8 @@ export function Editor({
 	);
 }
 export function Studio({
+	perform,
+	returnTo,
 	back,
 	audio,
 	custom,
@@ -193,6 +196,8 @@ export function Studio({
 	custom?: Custom;
 	unlocked: number;
 	storageKey: string;
+	perform: Perform;
+	returnTo?: Challenge["source"];
 	back: () => void;
 }) {
 	const [{ decks }, refresh] = useState<{ decks: Deck[] }>(() => ({
@@ -338,6 +343,8 @@ export function Studio({
 	return (
 		<>
 			<BeatLibrary
+				perform={perform}
+				returnTo={returnTo}
 				audio={audio}
 				sounds={sounds}
 				back={back}

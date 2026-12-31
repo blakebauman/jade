@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { AudioKit } from "./audio.ts";
 import { Board } from "./Board.tsx";
 import { Calibration, offsets } from "./Calibration.tsx";
+import type { Playable } from "./challenge.ts";
 import { firstStarPercent, type MissReason, missReasons, type Run } from "./engine.ts";
 import { compile, drills, lessons, packs, songs, type Track } from "./music.ts";
 import { PackReward } from "./PackReward.tsx";
@@ -133,13 +134,14 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 	const go = (s: Screen) => {
 		audio.current?.stop();
 		if (s === "Career") {
+			if (game.current?.song.challenge) game.current = null;
 			setPracticeOrigin(null);
 			if (screen === "Results" && newTrack >= 0) select(newTrack);
 		} else reveal(-1);
 		bind(-1);
 		show(s);
 	};
-	const start = async (song: Track, lesson = false) => {
+	const start = async (song: Playable, lesson = false) => {
 		const a = kit();
 		await a.unlock();
 		if (!host.current) return;
@@ -151,6 +153,7 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 	const g = game.current;
 	const current = songs[selected]!;
 	const run = g?.run;
+	const own = g?.song.challenge;
 	const won = (s: Track) => save.stars[s.name] ?? 0;
 	const earned = songs.reduce((total, song) => total + won(song), 0);
 	const unlocked = 1 + Number(!!won(songs[1]!)) + Number(!!won(songs[3]!));
@@ -162,7 +165,7 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 	};
 	const finish = () => {
 		if (!g || !run) return;
-		if (!run.failed && !practiceOrigin) {
+		if (!g.song.challenge && !run.failed && !practiceOrigin) {
 			if (!g.lesson && run.stars && !won(g.song)) {
 				const next = songs.indexOf(g.song) + 1;
 				if (songs[next]) {
@@ -222,7 +225,7 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 			const streak = playing && g ? g.run.clean : 4;
 			stage.current?.draw(
 				t,
-				t / (playing && g ? g.chart.beat : 700),
+				playing && g ? g.beatAt(t) : t / 700,
 				playing && g ? g.song.pack : current.pack,
 				streak,
 				a?.level() ?? 0,
@@ -520,6 +523,8 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 									)}
 									{screen === "Free Play" && (
 										<Studio
+											perform={start}
+											returnTo={own?.source}
 											back={() => go("Career")}
 											storageKey={storageKey + ".decks"}
 											audio={kit()}
@@ -628,6 +633,11 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 											</button>
 										</>
 									)}
+									{own && screen === "Paused" && (
+										<button type="button" onClick={() => go("Free Play")}>
+											Back to {own.source}
+										</button>
+									)}
 									{screen === "Results" && g && run && (
 										<>
 											<h2>{run.failed ? "Track stopped" : g.song.name}</h2>
@@ -652,9 +662,17 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 													Tour complete · {earned} / {songs.length * 3} stars
 												</b>
 											)}
+											{own && (
+												<>
+													<p>Studio challenge · Stars count for this run only.</p>
+													<button type="button" className="pf-action" onClick={() => go("Free Play")}>
+														Back to {own.source}
+													</button>
+												</>
+											)}
 											<Feedback run={run} practice={!!practiceOrigin} />
 
-											{run.stars > 0 && !g.lesson && songs.indexOf(g.song) < songs.length - 1 && (
+											{!own && run.stars > 0 && !g.lesson && songs.indexOf(g.song) < songs.length - 1 && (
 												<button
 													type="button"
 													className="pf-action"
@@ -680,13 +698,13 @@ export function Pulse({ storageKey, logoSrc, onExit, onFinish, muted = false }: 
 												</button>
 											)}
 											<button
-												className={!practiceOrigin && (!run.stars || g.lesson || g.song === songs.at(-1)) ? "pf-action" : undefined}
+												className={!own && !practiceOrigin && (!run.stars || g.lesson || g.song === songs.at(-1)) ? "pf-action" : undefined}
 												type="button"
 												onClick={() => start(g.song, g.lesson)}
 											>
 												Play again from the start
 											</button>
-											{run.misses > 0 && !practiceOrigin && (
+											{!own && run.misses > 0 && !practiceOrigin && (
 												<button
 													type="button"
 													onClick={() => {

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Download, Play, Plus, Square, Undo2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Gamepad2, Play, Plus, Square, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AudioKit } from "./audio.ts";
 import type { Entry } from "./BeatLibrary.tsx";
@@ -7,6 +7,7 @@ import { type Deck, patternMask } from "./sequencer.ts";
 import { encodeWav } from "./wav.ts";
 
 export function SongBuilder({
+	perform,
 	audio,
 	sounds,
 	beats,
@@ -18,6 +19,7 @@ export function SongBuilder({
 	beats: Entry[];
 	song: Entry[];
 	save: (next: Entry[]) => boolean;
+	perform: () => void;
 }) {
 	const choices = beats.filter((entry) => patternMask(entry.decks, entry.swing));
 	const history = useRef<Entry[][]>([]);
@@ -163,6 +165,18 @@ export function SongBuilder({
 					Song WAV
 				</button>
 			</div>
+			<button
+				type="button"
+				disabled={!song.length}
+				className="pf-perform"
+				onClick={() => {
+					stop();
+					perform();
+				}}
+			>
+				<Gamepad2 />
+				Play on pads
+			</button>
 			{error && <p role="alert">{error}</p>}
 			<ol ref={list} aria-label="Song bars">
 				{song.map((entry, i) => (

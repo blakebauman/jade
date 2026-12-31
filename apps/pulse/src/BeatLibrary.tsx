@@ -1,6 +1,7 @@
 import { ArrowLeft, Library, ListMusic, Play, Square, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AudioKit } from "./audio.ts";
+import { type Challenge, makeChallenge, type Perform } from "./challenge.ts";
 import { downloadWav } from "./download.ts";
 import { SavedSongs, type SongFiles } from "./SavedSongs.tsx";
 import { SongBuilder } from "./SongBuilder.tsx";
@@ -22,6 +23,8 @@ function snapshot(beat: Beat, banks: number[][]) {
 }
 
 export function BeatLibrary({
+	perform,
+	returnTo,
 	audio,
 	sounds,
 	storageKey,
@@ -34,6 +37,8 @@ export function BeatLibrary({
 	audio: AudioKit;
 	sounds: (deck: Deck) => number[];
 	storageKey: string;
+	perform: Perform;
+	returnTo?: Challenge["source"];
 	beat: Beat;
 	banks: number[][];
 	load: (beat: Beat) => void;
@@ -56,6 +61,20 @@ export function BeatLibrary({
 		dialog.current?.scrollTo(0, 0);
 	}
 	const [visible, setVisible] = useState(false);
+	useEffect(() => {
+		if (!returnTo) return;
+		setView(returnTo);
+		setVisible(true);
+		dialog.current?.showModal();
+	}, [returnTo]);
+	function challenge(name: string, bars: Entry[], source: Challenge["source"]) {
+		const track = makeChallenge(name, bars, sounds, source);
+		if (!track) {
+			setError("Add an unmuted hit to play this song.");
+			return;
+		}
+		perform(track);
+	}
 	const strip = useRef<HTMLSpanElement>(null);
 	const lit = useRef<Element | null>(null);
 	const stopPreview = useCallback(() => {
@@ -203,6 +222,7 @@ export function BeatLibrary({
 					<>
 						{error && <p role="alert">{error}</p>}
 						<SavedSongs
+							perform={(name, bars) => challenge(name, bars, "Saved songs")}
 							files={shelf}
 							save={(patch) => persist({ ...shelf, ...patch })}
 							back={() => navigate("My song")}
@@ -223,6 +243,7 @@ export function BeatLibrary({
 					<>
 						{error && <p role="alert">{error}</p>}
 						<SongBuilder
+							perform={() => challenge("My song", shelf.song ?? [], "My song")}
 							audio={audio}
 							sounds={sounds}
 							beats={shelf.beats}

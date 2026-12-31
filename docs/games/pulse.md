@@ -64,3 +64,9 @@ Open Free Play → My beats → My song. Choose a saved beat and tap **Add bar**
 From My song, tap **Songs**. Enter a name and tap **Save song** to keep a copy. Edits affect the draft. Use a different name to save a variation. Tap a song title to open it or use its download button to export a named WAV without changing the draft. Each row shows the bar count, duration and order of beats.
 
 **New song** starts an empty draft. Starting fresh or opening a different arrangement keeps the last nonempty draft in **Restore draft**. This single recovery slot survives reloads. Deleting a saved copy requires confirmation and leaves the draft alone. Clearing browser storage removes the local library.
+
+### Play your own songs
+
+Choose **Play on pads** in My song or below a named song in Songs. After a count-in, play the highlighted parts on the four pads. Each strike plays the original sound with its accent. The rest of the arrangement plays along. Pause to restart or return to the studio. Results include the score, streak, stars and timing histogram. Studio challenges leave the draft, library, career progress, tickets and career records unchanged. The portal still counts time played.
+
+The chart uses the sequencer’s exact event times, including swing, unsnapped recordings, muted decks and changes of tempo. Sound numbers repeat across four lanes. The first audible hit starts a group. A simultaneous hit on a different lane can form a pair. The next group starts at least 280 ms later. Extra hits stay in the accompaniment. The tempo map drives the stage and beat markers on the audio clock.
