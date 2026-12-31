@@ -44,10 +44,12 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { at, type City, type CityEvent, inside, noise, SPIRE, sectorOf, shoreline, stormy } from "../sim/city.ts";
 import { CIVIC, type CivicId, KIND, N, SIZE, ZONES } from "../sim/data.ts";
 import type { Ask, Plan } from "../sim/plan.ts";
+import { BLOCKS, block, joined, packing } from "./blocks.ts";
 import { building, civic, ferry, LOOKS, tree } from "./buildings.ts";
 import { Rig } from "./camera.ts";
 import { Effects } from "./effects.ts";
 import { Kit, ring, round } from "./kit.ts";
+import { Life } from "./life.ts";
 import { isModel, loadModel, MODEL_IDS, type ModelId } from "./models.ts";
 import { cityMaterial, landMaterial, modelMaterial, roadMaterial, skyMaterial, softTiles, waterMaterial, world } from "./paint.ts";
 import { type Budget, budgetFor, Pace, type Quality, renderRatio, softwareGl } from "./quality.ts";
@@ -152,6 +154,22 @@ class Flock {
 type Anim = { start: number; long: number; kind: "build" | "grow" };
 
 /** Draws a city. It reads the simulation and never writes to it. */
+/** The same tone curve three.js puts on the picture (ACES), for one colour. */
+function filmic(c: Color, exposure: number) {
+	const k = exposure / 0.6;
+	const fit = (v: number) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081);
+	const [r, g, b] = [c.r * k, c.g * k, c.b * k];
+	const x = fit(0.59719 * r + 0.35458 * g + 0.04823 * b);
+	const y = fit(0.076 * r + 0.90834 * g + 0.01566 * b);
+	const z = fit(0.0284 * r + 0.13383 * g + 0.83777 * b);
+	const cut = (n: number) => Math.min(1, Math.max(0, n));
+	return c.setRGB(
+		cut(1.60475 * x - 0.53108 * y - 0.07367 * z),
+		cut(-0.10208 * x + 1.10813 * y - 0.00605 * z),
+		cut(-0.00327 * x - 0.07276 * y + 1.07602 * z),
+	);
+}
+
 export class CityView {
 	readonly renderer: WebGLRenderer;
 	readonly scene = new Scene();
@@ -169,6 +187,13 @@ export class CityView {
 	private paint = cityMaterial();
 	private ghostPaint = cityMaterial("ghost");
 	private traffic: Traffic;
+	private life: Life;
+	/** Which squares belong together, and which of those stand as one great building now. */
+	private pack: Int32Array;
+	private joins = new Int32Array(SIZE).fill(-1);
+	private fresh = true;
+	/** Told when something is worth hearing that the city itself doesn't know about. */
+	onSight: (what: "tower" | "train" | "firework", x: number, z: number) => void = () => {};
 	private flocks = new Map<string, Flock>();
 	private roads: Flock;
 	private decks: [Flock, Flock];
@@ -218,6 +243,7 @@ export class CityView {
 		calm: boolean,
 	) {
 		this.city = city;
+		this.pack = packing(city.seed);
 		this.budget = budgetFor("auto", this.small, this.software);
 		const canvas = document.createElement("canvas");
 		const gl = canvas.getContext("webgl2", {
@@ -278,7 +304,9 @@ export class CityView {
 		this.marks = new Flock(this.scene, new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), markMaterial(), 128, "live", false);
 		this.marks.mesh.renderOrder = 4;
 		this.traffic = new Traffic(this.paint);
-		this.scene.add(...this.traffic.meshes, this.traffic.sky, this.traffic.drones);
+		this.life = new Life(this.paint);
+		this.life.onTrain = (x, z) => this.onSight("train", x, z);
+		this.scene.add(...this.traffic.meshes, this.traffic.sky, this.traffic.drones, ...this.life.meshes);
 
 		for (const [y, r] of RINGS) {
 			const m = new Mesh(
@@ -347,6 +375,9 @@ export class CityView {
 
 	setCity(c: City) {
 		this.city = c;
+		this.pack = packing(c.seed);
+		this.joins.fill(-1);
+		this.fresh = true;
 		this.anims.clear();
 		this.seen = { version: -1, moved: -1, lens: "", step: -1, rank: -1 };
 	}
@@ -357,6 +388,7 @@ export class CityView {
 		this.pace.scale = 1;
 		world.fine.value = q === "performance" || (q === "auto" && this.software) ? 0.6 : 1;
 		this.traffic.most = this.budget.cars;
+		this.life.most = this.budget.people;
 		this.sun.shadow.map?.dispose();
 		this.sun.shadow.map = null;
 		this.sun.castShadow = this.budget.shadow > 0;
@@ -393,6 +425,11 @@ export class CityView {
 	}
 
 	/** The size the city is really drawn at. */
+	/** What's on the screen now, as a picture. It has to be asked for in the same breath as it's drawn. */
+	picture() {
+		this.draw(0, false);
+		return new Promise<Blob | null>((done) => this.renderer.domElement.toBlob(done, "image/png"));
+	}
 	drawn() {
 		const v = this.renderer.getDrawingBufferSize(new Vector2());
 		return { width: v.x, height: v.y };
@@ -493,6 +530,7 @@ export class CityView {
 	/** Towers gather into a skyline: whole neighbourhoods rise and fall, and no two next door match. */
 	private stretch(i: number) {
 		const c = this.city;
+		if (this.joins[i]! >= 0) return 0.86 + ((c.variant[this.joins[i]!]! * 7) % 13) / 40;
 		const own = ((c.variant[i]! * 7) % 13) / 13;
 		if (c.level[i]! < 4) return 0.9 + own * 0.18;
 		const hill = noise(c.seed + 9, (i % N) / 6.5, Math.floor(i / N) / 6.5);
@@ -503,6 +541,7 @@ export class CityView {
 		const k = c.kind[i]!;
 		if (k === KIND.spire) return 9.5;
 		if (k === KIND.civic) return this.heights.get(c.built.find((b) => b.uid === c.ref[i])?.type ?? "") ?? 0.6;
+		if (this.joins[i]! >= 0) return (this.heights.get(this.blockKey(this.joins[i]!)) ?? 5) * this.stretch(i);
 		if (k >= KIND.homes && c.level[i]) return (this.heights.get(`${ZONES[k - KIND.homes]}${c.level[i]}`) ?? 0.4) * this.stretch(i);
 		return 0;
 	}
@@ -522,6 +561,44 @@ export class CityView {
 			this.flocks.set(key, f);
 		}
 		return f;
+	}
+	private blockKey(i: number) {
+		return `block${this.city.kind[i]! - KIND.homes}:${this.city.variant[i]! % BLOCKS}`;
+	}
+	private blockFlock(i: number, far: boolean) {
+		const name = this.blockKey(i);
+		const key = `${name}:${far ? 1 : 0}`;
+		let f = this.flocks.get(key);
+		if (!f) {
+			const g = block(ZONES[this.city.kind[i]! - KIND.homes]!, this.city.variant[i]! % BLOCKS, far);
+			g.computeBoundingBox();
+			this.heights.set(name, g.boundingBox!.max.y);
+			f = new Flock(this.scene, g, this.paint, 16, "live", !(far && this.small));
+			this.flocks.set(key, f);
+		}
+		return f;
+	}
+	/** The four squares of the great building a tile is part of, or just the tile. */
+	together(i: number) {
+		const b = this.joins[i] ?? -1;
+		return b < 0 ? [i] : [b, b + 1, b + N, b + N + 1];
+	}
+	/** Works out which plots have become one, and celebrates the new ones. */
+	private join() {
+		const was = this.joins;
+		// A city just opened could have been standing this way already, so it gets the benefit of the doubt.
+		this.joins = joined(this.city, this.pack, this.fresh ? this.pack : was);
+		for (let i = 0; i < SIZE; i++) {
+			if (this.joins[i] !== i || was[i] === i) continue;
+			this.blockFlock(i, true);
+			if (this.fresh) continue;
+			this.anims.set(i, { start: world.time.value, long: 2, kind: "grow" });
+			const p = middle(i);
+			this.effects.land(p.x + 0.5, p.z + 0.5, 2);
+			this.effects.grew(p.x + 0.5, this.tall(i), p.z + 0.5);
+			this.onSight("tower", p.x + 0.5, p.z + 0.5);
+		}
+		this.fresh = false;
 	}
 	private civicFlock(type: CivicId, far: boolean) {
 		const key = `${type}:${far ? 1 : 0}`;
@@ -607,6 +684,24 @@ export class CityView {
 			}
 			if (k > KIND.works) continue;
 			const level = c.level[i]!;
+			const whole = this.joins[i]!;
+			if (whole >= 0) {
+				if (whole !== i || !this.visible(x + 0.5, 3.5, z + 0.5, 5.6)) continue;
+				const [up, flash] = this.lift(i, now);
+				const plots = this.together(i);
+				o.position.set(x + 0.5, 0, z + 0.5);
+				o.rotation.y = ((c.variant[i]! % 4) * Math.PI) / 2;
+				o.scale.set(1, Math.max(0.02, up) * this.stretch(i), 1);
+				o.updateMatrix();
+				this.blockFlock(i, d > near * 1.25 + 14).add(
+					o.matrix,
+					((c.variant[i]! * 0.618 + i * 0.137) % 1) + 0.001,
+					Math.max(...plots.map((q) => c.power[q]!)),
+					plots.reduce((n, q) => n + c.fill[q]!, 0) / 1020,
+					flash,
+				);
+				continue;
+			}
 			if (!this.visible(x, 2, z, 4.2)) continue;
 			const look = c.variant[i]! % (this.small ? LOOKS.light : LOOKS.full);
 			const [s, flash] = this.lift(i, now);
@@ -660,10 +755,7 @@ export class CityView {
 		const a = this.anims.get(i);
 		if (!a) return [1, 0];
 		const t = (now - a.start) / a.long;
-		if (t >= 1) {
-			this.anims.delete(i);
-			return [1, 0];
-		}
+		if (t >= 1) return [1, 0];
 		if (this.effects.calm) return [1, 1 - t];
 		// Up past its height, then it settles.
 		const from = a.kind === "build" ? 0 : 0.62;
@@ -754,18 +846,21 @@ export class CityView {
 		};
 		mix(0x6fb4de, 0x6b7cc0, 0x0a1230, world.sky.value);
 		mix(0xe6eee8, 0xffb384, 0x22345e, world.horizon.value);
-		mix(0xfff0d8, 0xffae70, 0x86a6ff, this.sun.color);
+		mix(0xffe6bd, 0xffa262, 0x86a6ff, this.sun.color);
 		const strength = smooth(0.0, 0.3, Math.abs(high));
-		this.sun.intensity = ((day ? 4.1 : 1) * (0.35 + strength * 0.65) + gold * 0.5 * (day ? 1 : 0)) * (1 - storm * 0.72) + cut * 5;
+		this.sun.intensity = ((day ? 5 : 0.9) * (0.35 + strength * 0.65) + gold * 0.5 * (day ? 1 : 0)) * (1 - storm * 0.72) + cut * 5;
 		this.fill.color.copy(world.sky.value).lerp(tmp.set(0xffffff), 0.35);
 		this.fill.groundColor.set(0x8a8272).lerp(tmp.set(0x1a2036), night);
-		this.fill.intensity = 0.5 - night * 0.05 + cut * 2;
+		this.fill.intensity = 0.42 - night * 0.05 + cut * 2;
 		const fog = this.scene.fog as Fog;
-		fog.color.copy(world.horizon.value).lerp(world.sky.value, 0.22);
+		fog.color.copy(world.horizon.value).lerp(world.sky.value, 0.05);
+		// Drawn straight to the screen, haze goes on after the tone curve, so it needs the curve worked in to match the sky.
+		if (!this.composer) filmic(fog.color, 0.88 + night * 0.24);
 		fog.near = 26 + this.rig.now.far * 1.25 - storm * 14;
 		fog.far = 190 + this.rig.now.far * 1.2 - storm * 60;
-		this.renderer.toneMappingExposure = 0.92 + night * 0.28;
-		this.renderer.toneMapping = this.composer ? NoToneMapping : ACESFilmicToneMapping;
+		this.renderer.toneMappingExposure = 0.88 + night * 0.24;
+		// Drawing into the composer's own picture skips this, and its last pass applies it, so it's the same either way.
+		this.renderer.toneMapping = ACESFilmicToneMapping;
 		if (this.bloom) this.bloom.strength = 0.18 + night * 0.2 + storm * 0.1;
 
 		const target = this.rig.now;
@@ -837,10 +932,23 @@ export class CityView {
 			} else if (e.t === "rank") {
 				this.effects.crown(SPIRE_AT.x, SPIRE_AT.z, 8.5 * SPIRE_TALL);
 				this.flash = 1;
+				this.fireworks(e.rank);
 				this.rig.jolt(0.3);
 			}
 		}
 	}
+	/** One burst for every ring, and a few more, over the bay round the spire. */
+	private fireworks(rank: number) {
+		if (this.effects.calm) return;
+		for (let k = 0; k < 4 + rank * 2; k++) {
+			const a = k * 2.4;
+			const [x, y, z] = [SPIRE_AT.x + Math.cos(a) * (3 + (k % 3) * 2), 8 + (k % 4) * 1.6, SPIRE_AT.z + 1.5 + Math.sin(a) * 3];
+			const wait = 0.7 + k * 0.42;
+			this.effects.burst(x, y, z, wait, k);
+			this.shows.push({ at: world.time.value + wait, x, z });
+		}
+	}
+	private shows: { at: number; x: number; z: number }[] = [];
 	/** Something the player put up lands. */
 	landed(i: number, size: number) {
 		const [x, z] = [(i % N) - HALF + size / 2, Math.floor(i / N) - HALF + size / 2];
@@ -877,12 +985,21 @@ export class CityView {
 			const p = middle(i);
 			const s = Math.min(1, c.fire[i]! / 130);
 			const top = this.tall(i);
-			list.push({ ...p, y: top * 0.62, s: 0.25 + s }, { x: p.x + 0.16, z: p.z + 0.2, y: 0.05, s: s * 0.8 });
+			// On a great building the flames lick out of its side, not from the middle of it.
+			const b = this.joins[i]!;
+			if (b >= 0) {
+				const m = middle(b);
+				p.x += (p.x - m.x - 0.5) * 0.7;
+				p.z += (p.z - m.z - 0.5) * 0.7;
+			}
+			// Off the roof, where it can be seen from anywhere, and bigger from high up so none is missed.
+			const seen = 1 + this.rig.now.far / 34;
+			list.push({ ...p, y: top * (b >= 0 ? 0.55 : 0.9), s: (0.3 + s) * seen }, { x: p.x + 0.16, z: p.z + 0.2, y: 0.05, s: s * 0.8 });
 			if (Math.random() < 0.2) this.effects.smoke(p.x, top + 0.3, p.z, 1, 0.5);
 			if (c.help[i]) {
 				const near = Math.min(1, c.help[i]! / 9);
 				help.push({ ...p, y: top, near });
-				if (near === 1 && Math.random() < 0.7)
+				if (near === 1 && Math.random() < 0.2)
 					this.effects.mist(p.x + (Math.random() - 0.5) * 0.7, top + 0.7, p.z + (Math.random() - 0.5) * 0.7);
 			}
 		}
@@ -911,8 +1028,11 @@ export class CityView {
 		const s = this.seen;
 		const tick = c.step >> 3;
 		const changed = s.version !== c.version;
+		if (changed || s.step !== tick) this.join();
 		if (changed || s.moved !== this.rig.moved || s.step !== tick || this.anims.size > 0) {
 			this.arrange(now);
+			// Done with, seen or not: one left behind would have the whole city laid out again every frame.
+			for (const [i, a] of this.anims) if (now >= a.start + a.long) this.anims.delete(i);
 			// Shadows move when something does. Otherwise a few times a second is plenty for the sun.
 			if (changed || s.moved !== this.rig.moved) this.renderer.shadowMap.needsUpdate = !this.small || this.frame % 3 === 0 || changed;
 		}
@@ -923,6 +1043,11 @@ export class CityView {
 		(this.marks.mesh.material as ShaderMaterial).uniforms.time!.value = now;
 		(this.reach.material as ShaderMaterial).uniforms.time!.value = now;
 		if (moving || !this.frame) this.traffic.update(c, step, now, this.rig.now);
+		this.life.update(c, moving ? step : 0, this.rig.now);
+		while (this.shows[0] && this.shows[0].at <= now) {
+			const f = this.shows.shift()!;
+			this.onSight("firework", f.x, f.z);
+		}
 		this.burning(now);
 		if (moving && !this.effects.calm) this.smoky(now);
 
@@ -961,6 +1086,7 @@ export class CityView {
 		this.gone = true;
 		for (const f of [...this.flocks.values(), this.roads, ...this.decks, ...this.trees, this.marks, this.boats, this.yonder]) f.dispose();
 		this.traffic.dispose();
+		this.life.dispose();
 		this.effects.dispose();
 		this.composer?.dispose();
 		this.bloom?.dispose();

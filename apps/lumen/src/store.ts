@@ -23,9 +23,23 @@ export const drop = (key: string) => {
 	} catch {}
 };
 
-export type Settings = { volumes: Volumes; muted: boolean; quality: Quality };
+export type Settings = {
+	volumes: Volumes;
+	muted: boolean;
+	quality: Quality;
+	/** Phones buzz along with what's built. */
+	buzz: boolean;
+	/** The little map stays out on screens with room for it. */
+	map: boolean;
+};
 const KEY = "lumen.settings.v1";
-const START: Settings = { volumes: { all: 0.8, effects: 0.9, city: 0.7, music: 0.5 }, muted: false, quality: "auto" };
+const START: Settings = {
+	volumes: { all: 0.8, effects: 0.9, city: 0.7, music: 0.5 },
+	muted: false,
+	quality: "auto",
+	buzz: true,
+	map: true,
+};
 /** Sound and picture settings belong to the device, not the city. */
 export function readSettings(): Settings {
 	try {

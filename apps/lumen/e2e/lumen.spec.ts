@@ -19,7 +19,11 @@ type Hooks = {
 		tool: string;
 		city: { money: number; kind: Uint8Array; level: Uint8Array; tax: { homes: number } };
 		view: { rig: { goal: Record<string, number>; now: Record<string, number> } };
-		sound: { heard: string[] };
+		sound: { heard: string[]; on(f: (h: { cue: string; at?: { x: number }; pan: number; loud: number }) => void): () => void };
+		photo: boolean;
+		picked: number;
+		stroke: unknown;
+		note: unknown;
 		done: unknown[];
 		lens: string | null;
 		speed: number;
@@ -112,8 +116,8 @@ test("a new player has a working district inside a minute, just by following the
 	expect(heard).toEqual(expect.arrayContaining(["zone", "build"]));
 	const d = await diag(page);
 	expect(d.sound.running).toBe("running");
-	expect(d.sound.loaded).toBeGreaterThan(18);
-	expect(d.sound.loops).toBe(5);
+	expect(d.sound.loaded).toBe(29);
+	expect(d.sound.loops).toBe(7);
 });
 
 test("roads, clearing and undo all work, and undo gives the money back", async ({ page, isMobile }) => {
@@ -190,6 +194,8 @@ test("the view moves every way it can", async ({ page, isMobile }) => {
 		expect(Math.hypot(d.x - c.x, d.z - c.z)).toBeGreaterThan(0.5);
 	}
 	const c = await goal();
+	// On a phone the keys for it are folded away, since fingers do the same.
+	if (isMobile) await button(page, "View keys").click();
 	await button(page, "Turn left").click();
 	await button(page, "Zoom out").click();
 	const e = await goal();
@@ -294,7 +300,8 @@ async function clean(page: Page, touch: boolean) {
 			if (top && !b.contains(top) && !(panel?.contains(top) && !panel.contains(b)))
 				bad.push(`covered: ${name(b)} by ${top.className || top.tagName}`);
 			if (touch && Math.min(r.width, r.height) < 31) bad.push(`small: ${name(b)} ${Math.round(r.width)}x${Math.round(r.height)}`);
-			if (b.scrollWidth > b.clientWidth + 2) bad.push(`clipped: ${name(b)}`);
+			// The little map is a window onto something bigger.
+			if (!b.matches(".lb-map") && b.scrollWidth > b.clientWidth + 2) bad.push(`clipped: ${name(b)}`);
 		}
 		for (const b of document.querySelectorAll(".lb-status button")) {
 			const box = b.getBoundingClientRect();
@@ -314,6 +321,8 @@ async function clean(page: Page, touch: boolean) {
 			".lb-tools",
 			".lb-tray",
 			".lb-cam",
+			".lb-hand",
+			".lb-foot > .lb-map",
 		]
 			.map((s) => [s, document.querySelector(s)?.getBoundingClientRect()] as const)
 			.filter((x): x is [string, DOMRect] => !!x[1] && x[1].width > 0 && x[1].height > 0);
@@ -344,6 +353,22 @@ test("nothing overlaps, clips or falls off the screen, whatever's open", async (
 		expect(await clean(page, isMobile), String(open)).toEqual([]);
 		await button(page, "Close").click();
 	}
+	if (isMobile) {
+		const size = page.viewportSize()!;
+		if (size.height > size.width) {
+			await page.setViewportSize({ width: 320, height: 568 });
+			await page.evaluate(() => window.lumen.state("dense"));
+			await page.waitForTimeout(400);
+			expect(await clean(page, true), "the smallest phone").toEqual([]);
+			await page.setViewportSize(size);
+		}
+		await button(page, "View keys").click();
+		expect(await clean(page, isMobile), "view keys").toEqual([]);
+		await button(page, "Hide view keys").click();
+	}
+	await button(page, "Photo").click();
+	expect(await clean(page, isMobile), "photo").toEqual([]);
+	await button(page, "Put the controls back").click();
 	await button(page, "Menu").click();
 	expect(await clean(page, isMobile), "menu").toEqual([]);
 	for (const item of ["Saved cities", "How to play", "Sound", "Picture"]) {
@@ -352,6 +377,252 @@ test("nothing overlaps, clips or falls off the screen, whatever's open", async (
 		await button(page, "Close").click();
 		await button(page, "Menu").click();
 	}
+});
+
+type Pose = { x: number; z: number; far: number; turn: number };
+const goal = (page: Page) => page.evaluate(() => ({ ...window.lumen.game.view.rig.goal }) as unknown as Pose);
+
+test("the mouse and keys reach everything else: closer, the spire, the little map, a photo and the key list", async ({
+	page,
+	isMobile,
+}) => {
+	test.skip(isMobile, "a computer's controls");
+	await open(page, "early");
+	await button(page, "Look").click();
+	const { width, height } = page.viewportSize()!;
+	const a = await goal(page);
+	await page.mouse.dblclick(width / 2, height * 0.8);
+	const b = await goal(page);
+	expect(b.far).toBeCloseTo(a.far * 0.55, 1);
+	await page.keyboard.press("f");
+	const c = await goal(page);
+	expect(c).toMatchObject({ x: -8, z: 5 });
+	// Straight up on the little map is always straight ahead.
+	const map = (await page.locator(".lb-map").boundingBox())!;
+	await page.waitForTimeout(2500);
+	await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+	expect(Math.hypot((await goal(page)).x, (await goal(page)).z)).toBeLessThan(0.5);
+	await page.waitForTimeout(2000);
+	await page.mouse.click(map.x + map.width / 2, map.y + map.height * 0.25);
+	const d = await goal(page);
+	expect(d.x * -Math.sin(d.turn) + d.z * -Math.cos(d.turn)).toBeGreaterThan(10);
+	await page.keyboard.press("m");
+	await expect(page.locator(".lb-map")).toHaveCount(0);
+	await page.keyboard.press("m");
+	await expect(page.locator(".lb-map")).toBeVisible();
+	await page.keyboard.press("?");
+	await expect(page.locator(".lb-panel h2")).toHaveText("How to play");
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("c");
+	await expect(page.locator(".lb-status")).toBeHidden();
+	await page.getByRole("slider", { name: "Time of day" }).fill("0.75");
+	const file = page.waitForEvent("download");
+	await button(page, "Take the photo").click();
+	expect((await file).suggestedFilename()).toMatch(/^lumen-bay-day-\d+\.png$/);
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".lb-status")).toBeVisible();
+});
+
+test("resting the mouse on something says what it is", async ({ page, isMobile }) => {
+	test.skip(isMobile, "fingers don't hover");
+	await open(page, "early");
+	await button(page, "Pause").click();
+	await button(page, "Look").click();
+	const road = await at(page, 32, 25);
+	await page.mouse.move(road.x - 6, road.y);
+	await page.mouse.move(road.x, road.y);
+	await expect(page.locator(".lb-about")).toContainText(/Street|Homes|Shops|Works|Land|turbine/);
+	await page.mouse.move(road.x + 200, 4);
+	await expect(page.locator(".lb-about")).toHaveCount(0);
+});
+
+test("fingers flick, double tap and hold", async ({ page, isMobile }) => {
+	test.skip(!isMobile, "a phone's controls");
+	await open(page, "early");
+	await button(page, "Pause").click();
+	await button(page, "Look").click();
+	const h = await hand(page, true);
+	const { width, height } = page.viewportSize()!;
+	const mid = { x: width / 2, y: height * 0.55 };
+	await h.drag(mid, { x: mid.x + 60, y: mid.y });
+	const a = await goal(page);
+	await page.waitForTimeout(500);
+	const b = await goal(page);
+	expect(Math.hypot(a.x - b.x, a.z - b.z), "it glides on after a flick").toBeGreaterThan(0.4);
+	await page.waitForTimeout(1500);
+	const c = await goal(page);
+	await h.tap(mid);
+	await h.tap(mid);
+	expect((await goal(page)).far).toBeCloseTo(c.far * 0.55, 1);
+	await page.evaluate(() => window.lumen.state("early"));
+	await button(page, "Pause").click();
+	await button(page, /^Homes/).click();
+	const home = await page.evaluate(() => {
+		const c = window.lumen.game.city;
+		return [...c.kind.keys()].filter((i) => c.kind[i] === 2 && c.level[i]).map((i) => window.lumen.at(i % 64, Math.floor(i / 64)));
+	});
+	const spot = home.find((p) => p.x > width * 0.2 && p.x < width * 0.75 && p.y > height * 0.4 && p.y < height * 0.62)!;
+	const done = await page.evaluate(() => window.lumen.game.done.length);
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...spot, id: 1 }] });
+	await expect(page.locator(".lb-panel h2")).toContainText(/Homes|Street|Shops|Works/);
+	await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+	expect(await page.evaluate(() => window.lumen.game.done.length), "nothing was built").toBe(done);
+});
+
+test("a gamepad can play", async ({ page, isMobile }) => {
+	test.skip(isMobile, "one kind of screen is enough");
+	await page.addInitScript(() => {
+		const pad = {
+			connected: true,
+			mapping: "standard",
+			axes: [0, 0, 0, 0],
+			buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+		};
+		(window as unknown as { pad: typeof pad }).pad = pad;
+		navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null];
+	});
+	await open(page);
+	type W = { pad: { axes: number[]; buttons: { pressed: boolean }[] } };
+	const press = async (n: number, ms = 60) => {
+		await page.evaluate((n) => ((window as unknown as W).pad.buttons[n]!.pressed = true), n);
+		await page.waitForTimeout(ms);
+		await page.evaluate((n) => ((window as unknown as W).pad.buttons[n]!.pressed = false), n);
+		await page.waitForTimeout(60);
+	};
+	const stick = async (axes: number[], ms: number) => {
+		await page.evaluate((a) => ((window as unknown as W).pad.axes = a), axes);
+		await page.waitForTimeout(ms);
+		await page.evaluate(() => ((window as unknown as W).pad.axes = [0, 0, 0, 0]));
+	};
+	const a = await goal(page);
+	await stick([0, 0, 1, -1], 400);
+	const b = await goal(page);
+	expect(b.turn).toBeGreaterThan(a.turn + 0.3);
+	expect(b.far).toBeLessThan(a.far);
+	await expect(page.locator(".lb-aim")).toBeVisible();
+	// The first step has homes in hand, over the ground in the middle of the screen.
+	await expect(page.locator(".lb-aim")).toContainText("Homes");
+	await page.evaluate(() => {
+		const v = window.lumen.game.view.rig as unknown as { set(p: object): void; goal: object };
+		v.set({ ...v.goal, x: 29 - 31.5, z: 24 - 31.5 });
+	});
+	await page.waitForTimeout(200);
+	await press(0);
+	expect(await page.evaluate(() => window.lumen.game.done.length)).toBe(1);
+	await press(2);
+	expect(await page.evaluate(() => window.lumen.game.done.length)).toBe(0);
+	await press(1);
+	expect(await page.evaluate(() => window.lumen.game.tool)).toBe("look");
+	await press(5);
+	expect(await page.evaluate(() => window.lumen.game.tool)).toBe("road");
+	await press(9);
+	await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
+	await press(0);
+	await expect(page.getByRole("dialog", { name: "Paused" })).toHaveCount(0);
+});
+
+test("everything heard says what it was and which side it came from", async ({ page, isMobile }) => {
+	await open(page);
+	await button(page, "Pause").click();
+	await page.evaluate(() => {
+		const w = window as unknown as { log: unknown[] };
+		w.log = [];
+		window.lumen.game.sound.on((h) => w.log.push(h));
+	});
+	const h = await hand(page, isMobile);
+	await button(page, "Roads").click();
+	await h.drag(await at(page, 31, 27), await at(page, 27, 27));
+	const log = await page.evaluate(
+		() => (window as unknown as { log: { cue: string; at?: { x: number }; pan: number; loud: number }[] }).log,
+	);
+	const road = log.find((l) => l.cue === "road")!;
+	// Somewhere in the four new squares, 27 to 30.
+	expect(road.at!.x).toBeGreaterThanOrEqual(-4.5);
+	expect(road.at!.x).toBeLessThanOrEqual(-1.5);
+	expect(Math.abs(road.pan)).toBeLessThanOrEqual(0.85);
+	expect(road.loud).toBeGreaterThan(0.1);
+});
+
+test("a photo stays a photo: no map colours, no tools, and any key gets out", async ({ page, isMobile }) => {
+	test.skip(isMobile, "keys");
+	await open(page, "early");
+	type V = { game: { view: { lens: string | null }; use(t: string): void } };
+	const lens = () => page.evaluate(() => (window.lumen as unknown as V).game.view.lens);
+	await page.evaluate(() => (window.lumen as unknown as { lens(l: string): void }).lens("power"));
+	await page.keyboard.press("c");
+	expect(await lens()).toBeNull();
+	await page.keyboard.press("?");
+	await page.keyboard.press("2");
+	await page.waitForTimeout(400);
+	expect(await page.evaluate(() => [window.lumen.game.tool, window.lumen.game.photo])).toEqual(["look", true]);
+	await page.getByRole("slider", { name: "Time of day" }).focus();
+	await page.keyboard.press("Escape");
+	expect(await page.evaluate(() => window.lumen.game.photo)).toBe(false);
+	expect(await lens()).toBe("power");
+	await page.keyboard.press("c");
+	await expect(page.locator(".lb-flash")).toHaveCount(0);
+	// The city going under while the controls are away still shows what happened.
+	await page.evaluate(() => {
+		const c = window.lumen.game.city as unknown as { events: object[]; over: boolean };
+		c.over = true;
+		c.events.push({ t: "over" });
+	});
+	await expect(page.getByRole("alertdialog")).toBeVisible();
+	await expect(page.locator(".lb-photo")).toHaveCount(0);
+});
+
+test("a still city isn't laid out again and again, and a fire anywhere in a great building is found", async ({ page, isMobile }) => {
+	test.skip(isMobile, "the same on every screen");
+	await open(page, "dense");
+	type G = {
+		view: { anims: Map<number, unknown>; joins: Int32Array };
+		city: { fire: Uint8Array; help: Uint8Array; money: number };
+		pick(i: number): void;
+		picked: number;
+	};
+	await button(page, "Pause").click();
+	await page.waitForTimeout(3000);
+	const out = await page.evaluate(() => {
+		const g = window.lumen.game as unknown as G;
+		const left = g.view.anims.size;
+		const i = g.view.joins.findIndex((b, k) => b === k);
+		g.city.fire[i + 1] = 60;
+		g.city.help[i + 1] = 0;
+		g.pick(i);
+		return { left, i, picked: g.picked, sent: g.city.help[i + 1] };
+	});
+	expect(out.left).toBe(0);
+	expect(out.i).toBeGreaterThanOrEqual(0);
+	expect(out.picked).toBe(out.i + 1);
+	expect(out.sent).toBeGreaterThan(0);
+});
+
+test("a street can be carried on from another after a pause", async ({ page, isMobile }) => {
+	test.skip(!isMobile, "holding is for fingers");
+	await open(page);
+	await button(page, "Pause").click();
+	await button(page, "Roads").click();
+	const [a, b] = [await at(page, 31, 27), await at(page, 28, 27)];
+	const cdp = await page.context().newCDPSession(page);
+	const send = (type: "touchStart" | "touchMove" | "touchEnd", p?: { x: number; y: number }) =>
+		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ ...p, id: 1 }] : [] });
+	await send("touchStart", a);
+	await page.waitForTimeout(700);
+	await send("touchMove", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+	await send("touchMove", b);
+	await send("touchEnd");
+	expect(await page.evaluate(() => window.lumen.game.done.length)).toBe(1);
+});
+
+test("a browser that can't draw it says so", async ({ page, isMobile }) => {
+	test.skip(isMobile, "the same on every screen");
+	await page.addInitScript(() => {
+		HTMLCanvasElement.prototype.getContext = () => null;
+	});
+	await page.goto("/");
+	await expect(page.getByRole("heading", { name: "This browser can’t show the bay" })).toBeVisible();
+	errors = errors.filter((e) => !/WebGL/i.test(e));
 });
 
 test("Safari opens it and draws it @safari", async ({ page }) => {

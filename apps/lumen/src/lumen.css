@@ -84,10 +84,25 @@
 	inset: 0;
 	pointer-events: none;
 }
-.lb-hud :is(button, input, .lb-panel, .lb-note, .lb-legend, .lb-tools, .lb-tray, .lb-speed) {
+.lb-hud :is(button, input, .lb-panel, .lb-note, .lb-legend, .lb-tools, .lb-tray, .lb-speed, .lb-hand) {
 	pointer-events: auto;
 }
-.lb :is(.lb-status, .lb-goal, .lb-legend, .lb-note, .lb-party, .lb-tools, .lb-tray, .lb-speed, .lb-orb, .lb-panel, .lb-tip) {
+.lb
+	:is(
+		.lb-status,
+		.lb-goal,
+		.lb-legend,
+		.lb-note,
+		.lb-party,
+		.lb-tools,
+		.lb-tray,
+		.lb-speed,
+		.lb-hand,
+		.lb-orb,
+		.lb-panel,
+		.lb-tip,
+		.lb-photo
+	) {
 	background: var(--glass);
 	box-shadow:
 		inset 0 0 0 1px var(--line),
@@ -421,6 +436,185 @@
 	}
 }
 
+/* The bay in a round window, over the clock. It turns with the view. */
+.lb .lb-map {
+	position: relative;
+	grid-column: 1;
+	grid-row: 1;
+	justify-self: start;
+	width: 9.5rem;
+	height: 9.5rem;
+	border-radius: 50%;
+	overflow: hidden;
+	background: #143f60;
+	box-shadow:
+		0 0 0 0.22rem rgb(13 22 38 / 0.88),
+		0 0 0 0.28rem var(--line),
+		0 0.6rem 1.5rem rgb(4 10 22 / 0.4);
+	cursor: crosshair;
+	touch-action: none;
+}
+.lb-map > div {
+	position: absolute;
+}
+.lb-map :is(canvas, svg) {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	image-rendering: pixelated;
+	overflow: visible;
+}
+.lb-map polygon {
+	fill: rgb(255 255 255 / 0.14);
+	stroke: #fff;
+	stroke-width: 1.1;
+	stroke-linejoin: round;
+}
+.lb .lb-map[data-big] {
+	justify-self: center;
+	width: 13rem;
+	height: 13rem;
+}
+
+/* A photo: everything steps aside but a time of day and a shutter. */
+.lb-hud[hidden] {
+	display: none;
+}
+.lb-photo {
+	position: absolute;
+	inset: auto 0 var(--sb);
+	margin: 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 0.8rem;
+	width: min(26rem, 100cqw - var(--sl) - var(--sr));
+	padding: 0.45rem 0.6rem 0.45rem 1.3rem;
+	border-radius: 2.2rem;
+	animation: lb-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lb-photo .lb-slide {
+	flex: 1;
+	min-width: 0;
+}
+.lb .lb-shoot {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 3.4rem;
+	height: 3.4rem;
+	border-radius: 50%;
+	background: var(--mint);
+	color: #06231b;
+	box-shadow:
+		inset 0 0 0 0.16rem #0d1626,
+		0 0 0 0.14rem var(--mint);
+}
+.lb-shoot:active {
+	scale: 0.94;
+}
+.lb-flash {
+	position: absolute;
+	inset: 0;
+	background: #fff;
+	pointer-events: none;
+	animation: lb-flash 420ms ease-out both;
+}
+@keyframes lb-flash {
+	from {
+		opacity: 0.75;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+.lb-trend {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 0.15rem 0.6rem;
+	margin: 0;
+	font-size: 0.78rem;
+	color: var(--soft);
+	font-variant-numeric: tabular-nums;
+}
+.lb-trend :is(figcaption, svg) {
+	grid-column: 1 / 3;
+}
+.lb-trend svg {
+	width: 100%;
+	height: auto;
+}
+.lb-trend polygon {
+	fill: rgb(87 239 191 / 0.14);
+}
+.lb-trend polyline {
+	fill: none;
+	stroke: var(--mint);
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.lb-trend circle {
+	fill: #fff;
+}
+.lb-trend b {
+	color: var(--ink);
+}
+
+.lb-keys {
+	display: grid;
+	gap: 0.3rem;
+	margin: 0;
+	font-size: 0.86rem;
+}
+.lb-keys div {
+	display: grid;
+	grid-template-columns: 5.2rem 1fr;
+	align-items: baseline;
+	gap: 0.7rem;
+}
+.lb-keys dt {
+	justify-self: start;
+	padding: 0.1rem 0.5rem;
+	border-radius: 0.45rem;
+	background: rgb(255 255 255 / 0.12);
+	font-size: 0.78rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.lb-keys dd {
+	margin: 0;
+	color: var(--soft);
+}
+
+/* Where a gamepad is pointing. */
+.lb-aim {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	translate: -50% -50%;
+}
+.lb-aim i {
+	display: block;
+	width: 1.5rem;
+	height: 1.5rem;
+	border: 0.17rem solid #fff;
+	border-radius: 50%;
+	box-shadow: 0 0 0 0.12rem rgb(13 22 38 / 0.7);
+}
+.lb-aim span {
+	position: absolute;
+	top: 2rem;
+	left: 50%;
+	translate: -50%;
+	padding: 0.15rem 0.6rem;
+	border-radius: 1rem;
+	background: var(--glass);
+	font-size: 0.8rem;
+	white-space: nowrap;
+}
+
 /* Along the bottom: time, tools, view. */
 .lb-foot {
 	position: absolute;
@@ -430,7 +624,12 @@
 	align-items: end;
 	gap: 0.6rem;
 }
+.lb-foot > .lb-map {
+	margin: 0 0 3.8rem 0.3rem;
+}
 .lb-speed {
+	grid-column: 1;
+	grid-row: 1;
 	justify-self: start;
 	display: flex;
 	align-items: center;
@@ -470,12 +669,19 @@
 	background: radial-gradient(circle, var(--mint) 1.12rem, transparent 1.16rem);
 }
 .lb-day {
-	min-width: 4.4rem;
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-width: 5.6rem;
 	padding: 0 1rem 0 0.4rem;
 	font-size: 0.85rem;
 	color: var(--soft);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
+}
+.lb-day svg {
+	width: 1rem;
+	height: 1rem;
 }
 .lb-cam {
 	grid-column: 3;
@@ -657,6 +863,11 @@
 	white-space: nowrap;
 	color: var(--mint);
 }
+.lb .lb-about {
+	color: var(--ink);
+	font-weight: 500;
+	font-size: 0.86rem;
+}
 .lb .lb-tip[data-bad] {
 	color: var(--pink);
 }
@@ -675,6 +886,12 @@
 	max-height: calc(100cqh - var(--st) - var(--sb) - 9.5rem);
 	border-radius: 1.4rem;
 	animation: lb-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lb-late {
+	display: contents;
+}
+.lb-late[data-early] * {
+	pointer-events: none !important;
 }
 .lb-panel header {
 	display: flex;
@@ -1077,13 +1294,67 @@
 	.lb-dock {
 		align-items: stretch;
 	}
+	/* One row to build with. Time, and what's in hand, sit over it. */
+	.lb-foot {
+		grid-template-columns: auto 1fr auto;
+		gap: 0.4rem;
+	}
+	.lb-speed,
+	.lb-hand {
+		grid-row: 2;
+	}
+	.lb-hand {
+		grid-column: 3;
+		display: flex;
+		border-radius: 1.45rem;
+	}
+	.lb-cam {
+		grid-column: 3;
+		grid-row: 1;
+	}
+	.lb-dock {
+		grid-column: 1 / 4;
+		grid-row: 3;
+	}
 	.lb-tools {
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(8, 1fr);
+		padding: 0.2rem;
 	}
 	.lb .lb-tool {
 		width: auto;
-		height: 3.25rem;
+		min-width: 0;
+		height: 3.2rem;
+		font-size: clamp(0.56rem, 2.7cqw, 0.68rem);
+		letter-spacing: -0.01em;
+	}
+	.lb-tool svg {
+		width: 1.3rem;
+		height: 1.3rem;
+	}
+	.lb-want {
+		height: 1.1rem;
+		width: 0.24rem;
+		top: 0.4rem;
+		right: 0.2rem;
+	}
+	.lb-tool[data-warn]::after {
+		right: 0.3rem;
+	}
+	.lb .lb-hand .lb-tool {
+		width: 2.9rem;
+		height: 2.9rem;
+		border-radius: 50%;
+	}
+	.lb-hand .lb-tool span {
+		position: absolute;
+		opacity: 0;
+	}
+	.lb .lb-run button {
+		min-width: 2.3rem;
+	}
+	.lb-day {
+		display: none;
 	}
 	.lb-tray {
 		flex-wrap: wrap;
@@ -1096,16 +1367,40 @@
 	.lb-cam {
 		gap: 0.35rem;
 	}
-	.lb-day {
-		padding-right: 0.8rem;
-		min-width: 0;
-	}
 	.lb-panel {
 		right: 0.5rem;
 		left: 0.5rem;
 		bottom: calc(var(--sb) - 0.25rem);
 		width: auto;
 		max-height: 62cqh;
+	}
+}
+/* The smallest phones: power shows as a battery, without its numbers. */
+@container (max-width: 365px) and (min-height: 501px) {
+	.lb-status button {
+		padding-inline: 0.35rem;
+		gap: 0.25rem;
+	}
+	.lb-status b {
+		font-size: 0.92rem;
+	}
+	.lb-status .lb-money small {
+		font-size: 0.64rem;
+	}
+	.lb-status svg:not(.lb-rings) {
+		width: 1.05rem;
+	}
+	.lb-watt i {
+		width: 1.4rem;
+	}
+	.lb-legend span {
+		display: none;
+	}
+	.lb-watt small {
+		display: none;
+	}
+	.lb-watt i {
+		display: block;
 	}
 }
 /* A phone on its side. */

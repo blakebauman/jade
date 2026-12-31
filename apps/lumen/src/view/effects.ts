@@ -14,7 +14,7 @@ import {
 } from "three";
 import { world } from "./paint.ts";
 
-const MANY = 900;
+const MANY = 1400;
 const FIRES = 48;
 export const PUFF = { dust: 0, spark: 1, smoke: 2, ring: 3, mist: 4, pillar: 5 } as const;
 
@@ -51,7 +51,7 @@ class Puffs {
 			blending: NormalBlending,
 			uniforms: { time: world.time, night: world.night },
 			vertexShader: `
-attribute vec4 at,go; attribute vec3 born,tint; varying vec2 vUv; varying float vT,vKind; varying vec3 vTint; uniform float time;
+attribute vec4 at,go; attribute vec3 born,tint; varying vec2 vUv; varying float vT,vKind,vNear; varying vec3 vTint; uniform float time;
 void main(){
  vUv=uv; vKind=born.z; vTint=tint; float age=time-born.x; vT=age/born.y;
  if(vT<0.||vT>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
@@ -62,9 +62,11 @@ void main(){
  if(vKind>2.5&&vKind<3.5){ v=viewMatrix*vec4(p+vec3(position.x,0.,-position.y)*size,1.); }
  else if(vKind>4.5){ vec3 r=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])); v=viewMatrix*vec4(p+r*position.x*size*(1.-vT*.7)+vec3(0.,(position.y+.5)*go.w,0.),1.); }
  else { v=viewMatrix*vec4(p,1.); v.xy+=position.xy*size; }
+ // Anything right in front of the lens would fill the screen, so it thins out as it gets there.
+ vNear=smoothstep(1.5,6.,-v.z);
  gl_Position=projectionMatrix*v; }`,
 			fragmentShader: `
-varying vec2 vUv; varying float vT,vKind; varying vec3 vTint; uniform float night,time;
+varying vec2 vUv; varying float vT,vKind,vNear; varying vec3 vTint; uniform float night,time;
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){
  vec2 p=vUv-.5; float d=length(p)*2.; float a=0.; vec3 c=vTint;
@@ -72,7 +74,7 @@ void main(){
  else if(vKind<1.5){ a=(exp(-d*d*9.)+exp(-abs(p.x)*40.-abs(p.y)*7.)+exp(-abs(p.y)*40.-abs(p.x)*7.))*(1.-vT); c*=2.; }
  else if(vKind<3.5){ float w=.05+.12*(1.-vT); a=smoothstep(w,0.,abs(d-.86+w*.4))*(1.-vT)*.9; c*=1.7; }
  else { float rise=smoothstep(vUv.y-.12,vUv.y+.02,vT*5.); float streak=.7+.3*n(vec2(p.x*16.,vUv.y*26.-time*3.)); a=(exp(-p.x*p.x*90.)*.55+exp(-p.x*p.x*900.)*.6)*streak*smoothstep(0.,.05,vUv.y)*pow(1.-vUv.y,1.4)*rise*pow(1.-vT,1.3); c=mix(c,vec3(1.),exp(-p.x*p.x*900.)*.6)*1.7; }
- if(a<.004) discard; gl_FragColor=vec4(c,min(a,1.));
+ a=min(a,1.)*vNear; if(a<.004) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`,
@@ -148,7 +150,7 @@ class Flames {
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ vec2 p=vec2(vUv.x-.5,vUv.y); float t=time*1.9+vId; float f=n(vec2(p.x*5.+vId,p.y*3.2-t))*.6+n(vec2(p.x*11.,p.y*7.-t*1.8))*.4;
  float body=1.-smoothstep(.0,.46,abs(p.x)*(1.+p.y*1.5)+p.y*.36-(f-.42)*.55); float tip=smoothstep(1.,.55,p.y); float a=body*tip*smoothstep(0.,.06,p.y);
- vec3 c=mix(vec3(.95,.12,.16),vec3(1.,.5,.1),smoothstep(.2,.62,a)); c=mix(c,vec3(1.,.93,.62),smoothstep(.62,1.,a)); gl_FragColor=vec4(c*2.3,a);
+ vec3 c=mix(vec3(.85,.05,.05),vec3(1.,.3,.02),smoothstep(.15,.6,a)); c=mix(c,vec3(1.,.68,.16),smoothstep(.7,1.,a)); gl_FragColor=vec4(c*1.35,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`,
@@ -360,6 +362,34 @@ export class Effects {
 				life: 1.3 + Math.random() * 1.2,
 				wait: Math.random() * 0.5,
 				tint: i % 3 ? [0.45, 1, 0.8] : [0.75, 0.6, 1],
+			});
+		}
+	}
+	/** One firework: a ball of sparks that hangs, then falls. */
+	burst(x: number, y: number, z: number, wait: number, k: number) {
+		const paint = (
+			[
+				[0.4, 1, 0.8],
+				[0.78, 0.6, 1],
+				[1, 0.55, 0.8],
+				[1, 0.88, 0.5],
+			] as const
+		)[k % 4]!;
+		const n = 38;
+		for (let i = 0; i < n; i++) {
+			// Spread evenly over a ball.
+			const up = 1 - ((i + 0.5) / n) * 2;
+			const r = Math.sqrt(1 - up * up);
+			const a = i * 2.39996;
+			const s = 2.3 + (i % 3) * 0.25;
+			this.puffs.add(PUFF.spark, x, y, z, {
+				vx: Math.cos(a) * r * s,
+				vy: up * s + 1.1,
+				vz: Math.sin(a) * r * s,
+				size: 0.42,
+				life: 1.25 + (i % 5) * 0.1,
+				wait,
+				tint: i % 6 ? [...paint] : [1, 1, 0.92],
 			});
 		}
 	}

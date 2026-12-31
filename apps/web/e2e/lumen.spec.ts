@@ -32,7 +32,7 @@ test("Lumen Bay opens from the wall, keeps its city and respects play limits", a
 	const clashes = await page.evaluate(() => {
 		const box = (s: string) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
 		const host = box("header .orb, h1 img");
-		const game = box(".lb-status, .lb-goal, .lb-cam button, .lb-speed, .lb-tools");
+		const game = box(".lb-status, .lb-goal, .lb-cam button, .lb-speed, .lb-hand, .lb-map, .lb-tools");
 		return host.flatMap((a) =>
 			game.filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1),
 		).length;

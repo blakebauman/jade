@@ -142,6 +142,8 @@ export class Traffic {
 
 		// The high lanes: long loops out over the bay and back, busier as the city grows.
 		const up = Math.min(this.most > 300 ? SKY : 70, people < 1 ? 0 : people < 60 ? 3 : 10 + Math.round(Math.sqrt(people) * 1.1));
+		// The lanes climb with the skyline.
+		const rise = Math.min(2.6, people / 16_000);
 		for (let i = 0; i < up; i++) {
 			const lane = i % 4;
 			const back = i % 2 ? 1 : -1;
@@ -156,9 +158,9 @@ export class Traffic {
 			const [ex, ez] = [Math.cos(a) * rx, Math.sin(a) * rz];
 			const [tx, tz] = [-Math.sin(a) * rx * back, Math.cos(a) * rz * back];
 			const [cs, sn] = [Math.cos(tip), Math.sin(tip)];
-			this.o.position.set(ex * cs - ez * sn - 1, y + Math.sin(a * 3) * 0.25 + (i % 3) * 0.14, ex * sn + ez * cs + 3);
+			this.o.position.set(ex * cs - ez * sn - 1, y + rise + Math.sin(a * 3) * 0.25 + (i % 3) * 0.14, ex * sn + ez * cs + 3);
 			this.o.rotation.set(0, Math.atan2(tx * cs - tz * sn, tx * sn + tz * cs), 0);
-			this.o.scale.setScalar(1.5);
+			this.o.scale.setScalar(1.15);
 			this.o.updateMatrix();
 			this.sky.setMatrixAt(i, this.o.matrix);
 		}
