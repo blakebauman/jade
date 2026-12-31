@@ -114,6 +114,12 @@ function Home() {
 			stat: bestLine("pulse", records),
 			go: () => navigate({ to: GAMES.pulse.to, params }),
 		},
+		piano: {
+			name: GAMES.piano.name,
+			line: "Listen to a tune and play it back on the piano!",
+			stat: bestLine("piano", records),
+			go: () => navigate({ to: GAMES.piano.to, params }),
+		},
 		lumen: {
 			name: GAMES.lumen.name,
 			line: "Grow a city by the sea and light the tower, ring by ring!",

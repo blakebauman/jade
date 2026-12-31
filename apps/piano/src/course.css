@@ -1,0 +1,208 @@
+.drift dialog:has(.pd-course) {
+	width: min(94cqw, 34em);
+	scroll-padding-top: 1em;
+}
+.pd-course {
+	--mint: #afeedb;
+	--lilac: #d9c6ff;
+	--node: 2.1em;
+}
+.pd-horizon {
+	clear: both;
+	padding: 1em;
+	border-radius: 1.3em;
+	background:
+		linear-gradient(#1d18355e, #1a163374 45%, #171332de),
+		url("./dusk.webp") center / cover;
+	box-shadow: inset 0 0 0 1px #ffffff29;
+}
+.pd-course-summary,
+.pd-course nav,
+.drift .pd-course h4 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.4em;
+}
+.pd-course-summary b,
+.pd-course-summary span {
+	display: block;
+}
+.pd-course-summary span {
+	font-size: 0.8em;
+	color: #ebe1ff;
+	margin-top: 0.16em;
+}
+.pd-course-summary button {
+	padding-inline: 0.9em;
+	background: #292147d9;
+}
+.pd-course nav {
+	margin-top: 1em;
+	position: relative;
+}
+.pd-course nav::before {
+	content: "";
+	position: absolute;
+	top: 1.35em;
+	inset-inline: 12%;
+	height: 2px;
+	background: #fff9;
+}
+.drift .pd-course nav button {
+	width: 25%;
+	height: auto;
+	flex-direction: column;
+	gap: 0.32em;
+	border: 0;
+	background: transparent;
+	backdrop-filter: none;
+	padding: 0;
+	border-radius: 0.75em;
+	position: relative;
+	font-size: 0.8em;
+	text-shadow: 0 2px 6px #15132a;
+}
+.pd-milestone,
+.pd-node {
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	border: 1px solid #e8dbff99;
+	background: #362e54;
+}
+.pd-milestone {
+	width: 3.35em;
+	height: 3.35em;
+	box-shadow:
+		0 0.3em 0.65em #16113057,
+		inset 0 0.18em 0.3em #ffffff20;
+}
+.pd-course nav svg {
+	width: 1.6em;
+	height: 1.6em;
+}
+.pd-course nav [aria-current] .pd-milestone {
+	outline: 2px solid white;
+	outline-offset: 2px;
+}
+.pd-course [data-mastered="true"] :is(.pd-node, .pd-milestone) {
+	background: var(--mint);
+	color: #192e36;
+}
+.drift .pd-course h4 {
+	font-size: 1.12em;
+	margin: 1.3em 0 0.55em;
+	letter-spacing: -0.025em;
+}
+.pd-course h4 svg {
+	color: var(--lilac);
+}
+.pd-course h4 span {
+	margin-left: auto;
+	font-size: 0.8em;
+	color: var(--mint);
+}
+.pd-course ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.pd-course li {
+	position: relative;
+	padding-bottom: 0.62em;
+}
+.pd-course li:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	top: 1.65em;
+	bottom: -1.65em;
+	left: calc(var(--node) / 2 - 1px);
+	width: 2px;
+	background: #74658e;
+}
+.pd-course li[data-mastered="true"]::before {
+	background: var(--mint);
+}
+.drift .pd-stop {
+	display: flex;
+	width: 100%;
+	position: relative;
+	border: 1px solid transparent;
+	padding: 0.45em 0.45em 0.45em 0;
+	background: transparent;
+	backdrop-filter: none;
+	height: auto;
+	min-height: 48px;
+	gap: 0.58em;
+	border-radius: 1.6em 0.85em 0.85em 1.6em;
+	font-size: 1em;
+	text-align: left;
+}
+.pd-node {
+	width: var(--node);
+	height: var(--node);
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+.pd-stop-title {
+	font-weight: 600;
+	min-width: 0;
+}
+.pd-stop-title small {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+	font-weight: 500;
+	font-size: 0.78em;
+	color: var(--lilac);
+	margin-top: 0.15em;
+}
+.pd-stop-score {
+	margin-left: auto;
+	white-space: nowrap;
+	font-size: 0.8em;
+	text-align: right;
+	color: #ded3fe;
+}
+.pd-course .pd-stop-score span {
+	display: block;
+}
+.pd-course .pd-stop-score span:first-child:not(:last-child) {
+	color: var(--mint);
+}
+.pd-course .pd-stop > svg {
+	flex: none;
+	color: var(--lilac);
+}
+.pd-course [data-next="true"] .pd-stop {
+	border-color: #b6a2ec99;
+	background: linear-gradient(90deg, #7461ad3d, #433862);
+}
+.pd-course [data-next="true"] .pd-node {
+	color: #23173a;
+	background: var(--lilac);
+}
+.drift dialog .pd-course p.pd-study-tip {
+	margin: 0.2em 0.5em 0.3em 3.35em;
+	line-height: 1.5;
+}
+@media (hover: hover) {
+	.drift .pd-course button:hover {
+		background: #574674;
+	}
+}
+@container (width < 425px) {
+	.drift dialog:has(.pd-course) {
+		padding: 1em;
+	}
+	.pd-course .pd-stop > svg {
+		display: none;
+	}
+	.pd-horizon {
+		padding: 0.8em;
+	}
+	.pd-course-summary button {
+		padding-inline: 0.68em;
+	}
+}

@@ -9,6 +9,7 @@ When the timer runs out, the game’s artwork and a single Back to Play link rep
 | Paperbloom | `bloom` | [bloom.md](bloom.md) |
 | Ridgeline | `ridge` | [ridge.md](ridge.md) |
 | Pulse Foundry | `pulse` | [pulse.md](pulse.md) |
+| Piano Drift | `piano` | [piano.md](piano.md) |
 | Lumen Bay | `lumen` | [lumen.md](lumen.md) |
 | Havoc Lab | `havoc` | [havoc.md](havoc.md) |
 | Squishy Studio | `squishy` | [squishy.md](squishy.md) |
@@ -22,7 +23,7 @@ When the timer runs out, the game’s artwork and a single Back to Play link rep
 
 Use `components/play/GameIntro.tsx` for an opening prompt with a Start key. Jelly Blocks and Phoenix DJ Party share its `GamePace` selector. The shared styles and the game-specific meters live in `components/play/game-hud.css`. Keep the scene mounted behind the prompt and let each game own its start, retry and pause logic.
 
-- **Games are built with three.js** (`three` + `@react-three/fiber`; Havoc Lab, Squishy Studio, Paperbloom and Lumen Bay use `three` alone), loaded only on game screens (`lazy()`) and the Code round's board, never on Spelling, Math, the Code picker or parent screens.
+- **Games are built with three.js** (`three` + `@react-three/fiber`; Havoc Lab, Squishy Studio, Paperbloom, Piano Drift and Lumen Bay use `three` alone), loaded only on game screens (`lazy()`) and the Code round's board, never on Spelling, Math, the Code picker or parent screens.
 - Game screens use `GameScreen.tsx`. The scene is the screen and the chrome floats small in its corners on `.glass` (DESIGN.md "Game screens"):
   - Top-left: a back `.orb` and the masthead: the game's logo (`logo={<GameLogo id="gobble" />}`, or `<GameLogo text="…" />` for live lettering in Roxy's world). `title` and `eyebrow` are strings a reader hears. `splash` makes the logo big until a go starts.
   - Top-right: `orbs`, then Full screen (Fullscreen API where it exists; iPhone Safari has none) and Show/Hide panel.

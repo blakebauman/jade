@@ -1,0 +1,83 @@
+.pd-score {
+	display: flex;
+	align-items: stretch;
+	width: min(92cqw, 66em);
+	justify-content: center;
+	gap: 0.45em;
+}
+.pd-score .pd-staff {
+	flex: 1;
+	min-width: 0;
+	width: auto;
+}
+.pd-hands {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: 0.2em;
+	margin-block: 0.9cqh;
+	border-radius: min(1.5em, 3cqh);
+	background: linear-gradient(160deg, #292449ed, #16132eee);
+	box-shadow:
+		inset 0 1px #ffffff40,
+		0 8px 28px #100a2b3d;
+}
+.drift .pd-hands svg {
+	width: min(18cqh, 21cqw);
+	height: min(18cqh, 21cqw);
+	overflow: visible;
+}
+.pd-hands text {
+	fill: #f7f2ff;
+	text-anchor: middle;
+	font-weight: 650;
+	font-size: 15px;
+	text-shadow: none;
+}
+.pd-tip circle {
+	fill: transparent;
+}
+.pd-tip[data-on="true"] circle {
+	fill: #ddcaff;
+	stroke: #f4efff;
+	stroke-width: 1.5;
+}
+.pd-tip[data-on="true"] text {
+	fill: #21143e;
+}
+.pd-tip[data-played="true"] circle {
+	fill: #90edda;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.pd-tip {
+		transition: transform 0.16s ease-out;
+	}
+	.pd-tip[data-on="true"] {
+		transform: translateY(3px) scale(1.11);
+	}
+	.pd-tip circle {
+		transition: fill 0.12s;
+	}
+}
+@container (width < 620px) and (height >= 530px) {
+	.pd-hands[data-pair="true"] {
+		flex-direction: column;
+	}
+	.pd-hands[data-pair="true"] svg {
+		width: min(9.4cqh, 21cqw);
+		height: min(9.4cqh, 21cqw);
+	}
+}
+@container (height < 530px) {
+	.pd-hands {
+		margin-block: 0.4cqh;
+		padding: 0 0.25em;
+	}
+	.drift .pd-hands svg {
+		width: 15cqh;
+		height: 15cqh;
+	}
+}
+.pd-board [data-black="true"] .pd-finger {
+	color: inherit;
+}

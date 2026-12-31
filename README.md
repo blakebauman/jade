@@ -27,6 +27,7 @@ Missed words come back in spaced review until they stick. Every round ends with 
 **Play** is pure play, nothing about spelling, math or code:
 - **[Paperbloom](docs/games/bloom.md)** turns coloring pages into pop-up pictures. Save them to a gallery on this device.
 - **[Pulse Foundry](docs/games/pulse.md)** lets kids light a stage by keeping time, learn beats and record their own drum loops.
+- **[Piano Drift](docs/games/piano.md)** lets kids play sixteen lessons and nine songs at their own pace or improvise in Free play.
 - **[Lumen Bay](docs/games/lumen.md)** lets kids grow a city by the sea, keep it running and light up its great tower.
 - **[Ridgeline](docs/games/ridge.md)** brings downhill bike racing to generated mountain trails. Ride through gates and land spins for points.
 - **Havoc Lab:** a physics sandbox. Build machines, fling a robot and set off chain reactions.
@@ -46,7 +47,7 @@ Games pay their own **tickets**, so stars stay a record of practice. A parent de
 - **App:** a React 19 SPA with TanStack Router and Query, Tailwind v4, and PWA (offline) support.
 - **Server:** a Hono API on one Cloudflare Worker.
 - **Cloudflare:** D1 (Drizzle), R2 (audio cache), Workers AI (speech, photo OCR, kid-friendly example sentences and Paperbloom Creator), and a Durable Object per family for Campfire Woods.
-- **Games:** three.js, loaded only on game screens and the Code board. Most use React Three Fiber; Havoc Lab (with Rapier 2D physics) and Squishy Studio are plain three.js in their own workspaces, [apps/lab](apps/lab/README.md) and [apps/squishy](apps/squishy/README.md). [Paperbloom](apps/bloom/README.md) uses plain three.js for GPU painting and layered paper. Jelly Blocks runs on WebGPU, falling back to WebGL 2.
+- **Games:** three.js, loaded only on game screens and the Code board. Most use React Three Fiber; Havoc Lab (with Rapier 2D physics) and Squishy Studio are plain three.js in their own workspaces, [apps/lab](apps/lab/README.md) and [apps/squishy](apps/squishy/README.md). [Paperbloom](apps/bloom/README.md) uses plain three.js for GPU painting and layered paper. [Piano Drift](apps/piano/README.md) uses three.js for the instrument and Web Audio for each note. Jelly Blocks runs on WebGPU, falling back to WebGL 2.
 - **Auth:** Better Auth. Parents sign in; kids choose their tile.
 - **Repo:** a pnpm + Turborepo monorepo modelled on memoturn.
 
@@ -67,6 +68,7 @@ To run without a Cloudflare login, use `JADE_LOCAL_ONLY=1 pnpm dev`. Workers AI 
 - `pnpm test:e2e` runs the full flow on laptop, iPad and phone.
 - `pnpm --filter @jade/lab test:e2e` and `pnpm --filter @jade/squishy test:e2e` test those two games on their own. CI doesn't run them.
 - `pnpm --filter @jade/bloom test:e2e` tests Paperbloom on its own preview.
+- `pnpm --filter @jade/piano test:e2e` tests Piano Drift on its own preview.
 - See [AGENTS.md](AGENTS.md) for architecture and deploy steps, [docs/games](docs/games/README.md) for how each game works, [PRODUCT.md](PRODUCT.md) for the product, and [DESIGN.md](DESIGN.md) for the visual system.
 
 ## Word data credits
