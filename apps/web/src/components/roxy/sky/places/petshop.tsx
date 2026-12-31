@@ -8,9 +8,9 @@ import { useWake } from "../../world/pace.tsx";
 import { modelOf } from "../models.ts";
 import { Built, Toy } from "../paint.tsx";
 import { type Arch, type Palette, plate, shell } from "../room.ts";
-import { ball, box, cone, cut, cyl, gearShape, group, type Piece, part, ring, round, turned, type V3 } from "../sculpt.ts";
+import { ball, box, cone, cyl, group, type Piece, part, ring, round, turned, type V3 } from "../sculpt.ts";
 import { Floor } from "./Floor.tsx";
-import { BRASS, BUTTER, CORAL, CREAM, Holo, LILAC, lamp, MINT, PEARL, plant, print, rug, secretShelves, stool, wallShelf } from "./kit.tsx";
+import { BRASS, BUTTER, CORAL, CREAM, Holo, LILAC, lamp, longShelves, MINT, PEARL, print, rug, secretShelves, stool } from "./kit.tsx";
 import type { MachineState, SkyPlace } from "./types.ts";
 
 /** The pet shop: animals to meet, a chair to be groomed in, and a machine that builds robot ones. */
@@ -58,19 +58,15 @@ function room(): Piece[] {
 			part(cyl(0.15, 0.15, 0.06), BRASS, { p: [1.55 + i * 0.34, 1.37, 1.4] }, wet),
 			part(ball(0.05, 10), BRASS, { p: [1.55 + i * 0.34, 1.43, 1.4] }, wet),
 		);
-	// ── The workbench, with pegs of cogs over it ──
+	// ── The workbench, with shelves of supplies over it ──
 	out.push(
 		part(plate(5.95, 1.15, 9.35, 2.15, 0.3, 0.12, 0.035), CREAM, { p: [0, 0.9, 0] }, wet),
 		part(plate(6.05, 1.25, 9.25, 2.05, 0.26, 0.16, 0.03), LILAC, { p: [0, 0.79, 0] }, vinyl),
 		...[6.25, 9.05].flatMap((x) => [1.45, 1.87].map((z) => part(cyl(0.06, 0.05, 0.66, 12), BRASS, { p: [x, 0.33, z] }, wet))),
 		part(box(1.1, 0.5, 0.7, 0.2), MINT, { p: [7.65, 0.27, 1.62] }, vinyl),
 		part(box(0.9, 0.04, 0.03, 0.4), BRASS, { p: [7.65, 0.38, 1.99] }, wet),
-		part(box(1.05, 0.6, 0.05, 0.2), MINT, { p: [6.75, 2.25, 0.06] }, satin),
-		part(cut(gearShape(9, 0.21, 0.16), 0.05), BRASS, { p: [6.48, 2.28, 0.1] }, wet),
-		part(cut(gearShape(8, 0.15, 0.11), 0.05), CORAL, { p: [6.8, 2.38, 0.1] }, wet),
-		part(cut(gearShape(7, 0.13, 0.09), 0.05), LILAC, { p: [7.02, 2.17, 0.1] }, wet),
 	);
-	out.push(...wallShelf(PEACH, CREAM), ...plant([8.15, 2.695, 0.36], LILAC), ...plant([9.2, 2.695, 0.36], MINT));
+	out.push(...longShelves(6.2, 9.75, [1.85, 2.75], PEACH, LILAC));
 	// ── The pen: a low glass ring on a cushioned base, with a little house ──
 	const [px, pz] = PEN;
 	out.push(
@@ -279,6 +275,7 @@ const fishbowl = (): Piece[] => [
 
 export const petshop: SkyPlace = {
 	palette,
+	near: 1.28,
 	Room,
 	spots: [{ id: "adopt", at: { x: PEN[0], y: 0.8, z: PEN[1] }, r: 0.95 }],
 	finds: {

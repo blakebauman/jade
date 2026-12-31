@@ -19,6 +19,7 @@ import {
 	Head,
 	Hide,
 	Limb,
+	type Mood,
 	type Shape3,
 	Torso,
 	Y,
@@ -68,7 +69,14 @@ const SHADE: { body: Shade[]; arm: (s: number) => Shade[]; leg: (s: number) => S
 };
 
 /** What someone in the sky city is doing, read every frame: things in each hand (their right first), sitting, being carried. */
-export type Act = { hold: [boolean, boolean]; sit: boolean; carried: boolean /** When they last took a bite (ms). */; bite: number };
+export type Act = {
+	hold: [boolean, boolean];
+	sit: boolean;
+	carried: boolean;
+	/** When they last took a bite (ms). */
+	bite: number;
+	mood: Mood;
+};
 /** Where things are held and worn: each hand (their right first) and the head. */
 export type Sockets = { hands: [Group, Group]; head: Group };
 /** How far forward an arm reaches when it's holding something. */
@@ -146,6 +154,7 @@ function RoxyModelBase({ look, pose, walking, act, onSockets }: Props) {
 		if (r!.current && l!.current && head.current) told.current?.({ hands: [r!.current, l!.current], head: head.current });
 	}, []);
 	const seated = useRef(0);
+	const looking = useRef(0);
 
 	useFrame((state, dt) => {
 		const t = state.clock.elapsedTime;
@@ -200,6 +209,11 @@ function RoxyModelBase({ look, pose, walking, act, onSockets }: Props) {
 			l.current.rotation.x = (i ? 1 : -1) * (swing * 0.55 + kick) - seated.current * 1.42;
 			l.current.rotation.z = seated.current * (i ? 1 : -1) * 0.12;
 		});
+		// Whatever they're reacting to, they look up at it (and so at whoever's playing).
+		const up = doing && doing.mood !== "own" && doing.mood !== "sleep" ? 0.3 : 0;
+		if (Math.abs(up - looking.current) > 0.002) busy = true;
+		looking.current = reduced ? up : looking.current + (up - looking.current) * k;
+		if (head.current) head.current.rotation.x -= looking.current;
 		// A bite: two quick nods.
 		const chew = doing && !reduced ? (performance.now() - doing.bite) / 700 : 1;
 		if (chew < 1 && head.current) {
@@ -334,7 +348,7 @@ function RoxyModelBase({ look, pose, walking, act, onSockets }: Props) {
 						))}
 
 						<group ref={head} position={[0, HEAD_Y, 0]} scale={HEAD_SIZE}>
-							<Face look={look} />
+							<Face look={look} {...(act && { act })} />
 							<Part shade={HEAD_SHADE} press={hatPress(hat)}>
 								{animal ? (
 									<AnimalHead animal={animal} fur={fur!} patch={patch} />

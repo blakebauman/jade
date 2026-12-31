@@ -5,12 +5,11 @@ import { Color, DoubleSide, type Group, type Mesh, ShaderMaterial } from "three"
 import { prefersReducedMotion } from "#/lib/hooks.ts";
 import { Model } from "../../world/Model.tsx";
 import { useWake } from "../../world/pace.tsx";
-import { modelOf } from "../models.ts";
-import { Built, materials } from "../paint.tsx";
+import { Built } from "../paint.tsx";
 import { type Arch, type Palette, plate, shell } from "../room.ts";
-import { ball, bend, box, cyl, dome, group, type Piece, part, ring, turned, type V3 } from "../sculpt.ts";
+import { ball, bend, box, cone, cyl, dome, group, type Piece, part, ring, turned, type V3 } from "../sculpt.ts";
 import { Floor } from "./Floor.tsx";
-import { Bot, BRASS, CORAL, CREAM, Holo, LILAC, lamp, MINT, plant, secretShelves, wallShelf } from "./kit.tsx";
+import { Bot, BRASS, BUTTER, CORAL, CREAM, Holo, LILAC, lamp, longShelves, lowUnit, MINT, plant, secretShelves } from "./kit.tsx";
 import type { MachineState, SkyPlace } from "./types.ts";
 
 /** The Cloud Café: a smoothie machine, a pastry case, a curved booth, and a pantry behind the wall. */
@@ -28,11 +27,10 @@ const palette: Palette = {
 };
 
 const BACK: Arch[] = [
-	{ at: 1.7, w: 1.5, y0: 1.5, y1: 3.65 },
-	{ at: 3.7, w: 1.5, y0: 1.5, y1: 3.65 },
-	{ at: 5.7, w: 1.5, y0: 1.5, y1: 3.65 },
+	{ at: 1.35, w: 1.5, y0: 1.5, y1: 3.55 },
+	{ at: 6.6, w: 1.7, y0: 1.65, y1: 3.55 },
 ];
-const LEFT: Arch[] = [{ at: 1.55, w: 1.4, y0: 1.5, y1: 3.65 }];
+const LEFT: Arch[] = [];
 
 const table = (x: number, z: number): Piece[] =>
 	group(
@@ -106,8 +104,7 @@ function room(): Piece[] {
 		part(box(1.82, 0.1, 1.04, 0.4), CORAL, { p: [6.6, 0.08, 1.7] }, wet),
 		part(box(1.82, 0.09, 1.04, 0.4), CORAL, { p: [6.6, 0.64, 1.7] }, wet),
 		part(box(1.66, 0.02, 0.86, 0.3), CREAM, { p: [6.6, 0.7, 1.7] }, wet),
-		part(box(1.6, 0.02, 0.5, 0.3), "#eafaff", { p: [6.6, 1.03, 1.55] }, wet, "glass"),
-		part(box(1.7, 0.7, 0.9, 0.1), "#eafaff", { p: [6.6, 1.02, 1.7] }, wet, "glass"),
+		part(box(1.7, 0.66, 0.05, 0.2), "#fff0e4", { p: [6.6, 1.02, 1.27] }, satin),
 		part(box(1.82, 0.08, 1.02, 0.4), CORAL, { p: [6.6, 1.38, 1.7] }, wet),
 	);
 	for (const [x, z] of [
@@ -117,7 +114,9 @@ function room(): Piece[] {
 		[7.47, 2.18],
 	] as const)
 		out.push(part(cyl(0.035, 0.035, 0.72, 10), CORAL, { p: [x, 1.02, z] }, wet));
-	out.push(...wallShelf(MINT, CREAM), ...plant([8.1, 2.695, 0.36], CORAL), ...plant([9.25, 2.695, 0.36], LILAC));
+	out.push(...longShelves(2.82, 5.48, [2.05, 2.95], "#f3bf86", CORAL), ...fridge(), ...bunting());
+	// Toys to borrow while they wait.
+	out.push(...lowUnit(6.13, 7.93, 1.1, LILAC, "#d9ccf7", BUTTER));
 	// ── Tables, a mat under each, and lamps ──
 	out.push(
 		part(cyl(1.75, 1.75, 0.02, 44), "#ffd9c7", { p: [3.2, 0.006, 5.4] }, matte),
@@ -126,39 +125,83 @@ function room(): Piece[] {
 		part(cyl(1.78, 1.78, 0.022, 44), "#e2f6ee", { p: [7.4, 0.008, 5.2] }, matte),
 		...table(3.2, 5.4),
 		...table(7.4, 5.7),
-		...lamp(7.1, 1.1, 0.6, 0.24),
-		...lamp(2.7, 0.9, 0.42, 0.2),
-		...lamp(4.7, 0.9, 0.7, 0.22),
+		...lamp(5.75, 1.25, 0.5, 0.22),
+		...lamp(7.6, 1.25, 0.66, 0.22),
 	);
-	// ── A round clock and two framed prints by the door ──
+	// ── A round clock over the toys ──
 	out.push(
-		part(ring(0.42, 0.06), BRASS, { p: [0.06, 2.85, 6.6], r: [0, Math.PI / 2, 0] }, wet),
-		part(cyl(0.4, 0.4, 0.05, 30), CREAM, { p: [0.05, 2.85, 6.6], r: [0, 0, Math.PI / 2] }, satin),
-		part(box(0.03, 0.27, 0.04, 0.4), "#5a4668", { p: [0.095, 2.96, 6.6] }, wet),
-		part(box(0.03, 0.04, 0.2, 0.4), CORAL, { p: [0.095, 2.85, 6.52] }, wet),
-		part(ball(0.04, 10), BRASS, { p: [0.1, 2.85, 6.6] }, wet),
-		...[6.05, 7.15].flatMap((z, i) => [
-			part(box(0.06, 0.74, 0.62, 0.2), i ? CORAL : MINT, { p: [0.04, 1.86, z] }, wet),
-			part(box(0.03, 0.58, 0.46, 0.15), CREAM, { p: [0.07, 1.86, z] }, satin),
-			part(ball(0.13, 14), i ? "#ffd76a" : "#ff9ec1", { p: [0.085, 1.9, z], s: [0.2, 1, 1] }, satin),
-			part(cyl(0.12, 0.08, 0.14, 14), i ? "#9db8ff" : "#8fdcc4", { p: [0.085, 1.74, z], s: [0.2, 1, 1] }, satin),
-		]),
+		part(ring(0.36, 0.055), BRASS, { p: [0.06, 2.75, 7], r: [0, Math.PI / 2, 0] }, wet),
+		part(cyl(0.34, 0.34, 0.05, 30), CREAM, { p: [0.05, 2.75, 7], r: [0, 0, Math.PI / 2] }, satin),
+		part(box(0.03, 0.23, 0.04, 0.4), "#5a4668", { p: [0.095, 2.85, 7] }, wet),
+		part(box(0.03, 0.04, 0.17, 0.4), CORAL, { p: [0.095, 2.75, 6.93] }, wet),
+		part(ball(0.04, 10), BRASS, { p: [0.1, 2.75, 7] }, wet),
 	);
 	// ── The pantry: shelves of glowing jars ──
 	out.push(...secretShelves("#d9a869", ["#ff9ec1", "#8ff1ff", "#ffe08a", "#a9e07a", "#c9b8ff"]));
 	return out;
 }
 
-/** Cakes that are part of the case, not to be picked up: smaller copies of the real ones. */
-const DISPLAY = [
-	["cupcake", 5.98, 0.72, 1.95],
-	["donut", 6.4, 0.72, 1.95],
-	["cupcake", 6.8, 0.72, 1.95],
-	["donut", 7.2, 0.72, 1.95],
-	["cookie", 6.1, 1.05, 1.6],
-	["cupcake", 6.6, 1.05, 1.6],
-	["cookie", 7.1, 1.05, 1.6],
-] as const;
+/** A big fridge with its door left open. */
+function fridge(): Piece[] {
+	const c = "#9fcdf0";
+	return [
+		part(box(2.06, 2.75, 0.08, 0.3), "#eaf7ff", { p: [8.78, 1.42, 0.08] }, satin),
+		...[7.79, 9.77].map((x) => part(box(0.14, 2.86, 0.86, 0.4), c, { p: [x, 1.45, 0.46] }, wet)),
+		part(box(2.12, 0.2, 0.88, 0.4), c, { p: [8.78, 2.85, 0.46] }, wet),
+		part(box(2.12, 0.3, 0.88, 0.35), c, { p: [8.78, 0.18, 0.46] }, wet),
+		part(box(1.7, 0.05, 0.06, 0.4), "#fff8dc", { p: [8.78, 2.71, 0.72] }, wet, "glow"),
+		...[1.15, 1.95].flatMap((y) => [
+			part(box(1.84, 0.06, 0.68, 0.3), "#d3ecfb", { p: [8.78, y - 0.03, 0.45] }, wet),
+			part(box(1.84, 0.08, 0.05, 0.4), "#ffffff", { p: [8.78, y - 0.02, 0.8] }, wet),
+		]),
+		// The door, swung right back, with bottles in its racks.
+		...group(
+			[
+				part(box(0.14, 2.6, 1.02, 0.4), c, { p: [0, 1.5, 0.52] }, wet),
+				part(box(0.05, 2.36, 0.86, 0.3), "#eaf7ff", { p: [0.075, 1.5, 0.52] }, satin),
+				...[0.62, 1.42, 2.12].flatMap((y, j) => [
+					part(box(0.17, 0.12, 0.8, 0.35), "#ffffff", { p: [0.15, y, 0.52] }, wet),
+					...[0.26, 0.52, 0.78].map((z, i) =>
+						part(
+							cyl(0.05, 0.062, 0.27, 12),
+							["#ffb3c7", BUTTER, "#a9e07a", LILAC, "#ffffff"][(i + j * 2) % 5]!,
+							{ p: [0.15, y + 0.15, z] },
+							wet,
+						),
+					),
+				]),
+			],
+			{ p: [7.66, 0, 0.86], r: [0, -0.3, 0] },
+		),
+		...plant([8.2, 2.95, 0.45], CORAL, 1.25),
+		...plant([9.3, 2.95, 0.45], LILAC, 1.25),
+	];
+}
+
+const FLAGS = [CORAL, BUTTER, MINT, LILAC] as const;
+/** Little flags on a string, along the back wall. */
+function bunting(): Piece[] {
+	const at = (i: number): V3 => [0.35 + i * 0.52, 3.86 - Math.sin(((i % 6) / 6) * Math.PI) * 0.17, 0.14];
+	return [
+		...[0, 6, 12].map((from) =>
+			part(
+				bend(
+					[0, 1.5, 3, 4.5, 6].map((k) => at2(from, k)),
+					0.012,
+					20,
+				),
+				"#fffaf0",
+				{},
+				matte,
+			),
+		),
+		...Array.from({ length: 18 }, (_, i) => {
+			const [x, y, z] = at(i);
+			return part(cone(0.17, 0.32, 3), FLAGS[i % 4]!, { p: [x, y - 0.17, z], r: [Math.PI, 0, 0], s: [1, 1, 0.16] }, satin);
+		}),
+	];
+}
+const at2 = (from: number, k: number): V3 => [0.35 + (from + k) * 0.52, 3.86 - Math.sin((k / 6) * Math.PI) * 0.17, 0.13];
 
 function booth(): Piece[] {
 	return [
@@ -179,16 +222,6 @@ function Room({ machine }: { machine: MachineState; open: boolean }) {
 		<>
 			<Floor kind="terrazzo" base="#fdf0dd" />
 			<Built make={room} />
-			{DISPLAY.map(([kind, x, y, z]) => (
-				<mesh
-					key={`${x}${y}`}
-					geometry={modelOf(kind)!.solid}
-					material={materials().solid}
-					position={[x, y, z]}
-					scale={0.8}
-					userData={{ noCast: true }}
-				/>
-			))}
 			<Model id="sky-booth" height={1.3} at={[7.4, 0, 4.1]} rot={-Math.PI / 2} fallback={<Built make={booth} />} />
 			<Model
 				id="sky-podchair"
@@ -215,7 +248,7 @@ function Room({ machine }: { machine: MachineState; open: boolean }) {
 			/>
 			<Smoothies {...machine} />
 			<Bot at={WAITER} />
-			<Holo draw={menu} at={[3.75, 3.35, 1.7]} size={[2.5, 1.25]} turn={[-0.12, 0.12, 0]} />
+			<Holo draw={menu} at={[0.22, 2.75, 1.5]} size={[2, 1]} turn={[0, Math.PI / 2, 0]} />
 		</>
 	);
 }
@@ -420,7 +453,8 @@ function Smoothies({ inside, busy }: MachineState) {
 	);
 }
 
-const WAITER: V3 = [9.15, 0.5, 2.9];
+/** Behind the counter, by the till. */
+const WAITER: V3 = [4.9, 0.4, 0.95];
 /** The menu, in pictures: no words to read. */
 function menu(x: CanvasRenderingContext2D) {
 	// A tall glass, a cupcake and a star: no words to read.
@@ -460,6 +494,7 @@ function menu(x: CanvasRenderingContext2D) {
 
 export const cafe: SkyPlace = {
 	palette,
+	near: 1.28,
 	Room,
-	friend: { at: { x: WAITER[0], y: 1.3, z: WAITER[2] }, r: 0.75 },
+	friend: { at: { x: WAITER[0], y: 1.4, z: WAITER[2] }, r: 0.6 },
 };

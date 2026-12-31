@@ -9,7 +9,7 @@ import { Built, Toy } from "../paint.tsx";
 import { type Arch, type Palette, plate, shell } from "../room.ts";
 import { ball, bend, box, cyl, group, type Piece, part, ring, round, turned, type V3 } from "../sculpt.ts";
 import { Floor } from "./Floor.tsx";
-import { Bot, BRASS, CORAL, CREAM, Holo, LILAC, lamp, MINT, PEARL, plant, print, secretShelves } from "./kit.tsx";
+import { Bot, BRASS, CORAL, CREAM, Holo, LILAC, lamp, lowUnit, MINT, PEARL, plant, print, secretShelves } from "./kit.tsx";
 import type { MachineState, SkyPlace } from "./types.ts";
 
 /** The sky station: a tram with its side open to climb into, a ticket kiosk, and a tube that whisks parcels away. */
@@ -118,10 +118,35 @@ function carriage(): Piece[] {
 	return out;
 }
 
+/** A brass luggage trolley with a hooped handle. */
+const trolley = (): Piece[] => [
+	part(box(1.5, 0.12, 0.92, 0.4), CORAL, { p: [3.55, 0.36, 6.7] }, wet),
+	part(box(1.36, 0.03, 0.78, 0.3), CREAM, { p: [3.55, 0.41, 6.7] }, satin),
+	...[2.98, 4.12].flatMap((x) =>
+		[6.32, 7.08].map((z) => part(cyl(0.15, 0.15, 0.09, 20), "#5a4668", { p: [x, 0.15, z], r: [Math.PI / 2, 0, 0] }, satin)),
+	),
+	part(
+		bend(
+			[
+				[2.84, 0.4, 6.32],
+				[2.78, 1.1, 6.34],
+				[2.76, 1.28, 6.7],
+				[2.78, 1.1, 7.06],
+				[2.84, 0.4, 7.08],
+			],
+			0.04,
+			26,
+		),
+		BRASS,
+		{},
+		wet,
+	),
+];
+
 function room(): Piece[] {
 	const out = shell(palette, BACK, LEFT);
 	out.push(...carriage());
-	// ── The platform's edge, a waiting bench and a little one ──
+	// ── The platform's edge, a waiting bench ──
 	out.push(
 		part(box(5.6, 0.03, 0.16, 0.4), "#ffd76a", { p: [3.95, 0.015, 3.1] }, satin),
 		...Array.from({ length: 11 }, (_, i) => part(cyl(0.055, 0.055, 0.03, 12), "#fff6d8", { p: [1.4 + i * 0.51, 0.03, 3.1] }, satin)),
@@ -129,9 +154,9 @@ function room(): Piece[] {
 		part(box(0.14, 0.66, 2.2, 0.4), CORAL, { p: [7.17, 0.84, 5.55], r: [0, 0, 0.12] }, satin),
 		...[4.62, 5.55, 6.48].map((z) => part(box(0.56, 0.06, 0.08, 0.4), BRASS, { p: [7.54, 0.64, z] }, wet)),
 		...[4.85, 6.25].flatMap((z) => [part(cyl(0.06, 0.13, 0.36, 14), BRASS, { p: [7.55, 0.18, z] }, wet)]),
-		part(box(0.66, 0.12, 1.3, 0.4), MINT, { p: [1.15, 0.44, 6.5] }, wet),
-		...[6.1, 6.9].map((z) => part(cyl(0.07, 0.14, 0.38, 14), BRASS, { p: [1.15, 0.19, z] }, wet)),
 	);
+	// ── Left luggage along the wall, and a trolley to push it about on ──
+	out.push(...lowUnit(6.13, 7.93, 1.1, TEAL, CREAM, CORAL), ...trolley());
 	// ── The ticket kiosk ──
 	out.push(
 		part(plate(7.3, 1.3, 9.3, 2.2, 0.38, 0.86, 0.03), CORAL, { p: [0, 0.9, 0] }, vinyl),
@@ -186,11 +211,11 @@ function room(): Piece[] {
 	);
 	// ── A station clock and a print of the line ──
 	out.push(
-		part(ring(0.42, 0.06), BRASS, { p: [0.06, 2.9, 6.6], r: [0, Math.PI / 2, 0] }, wet),
-		part(cyl(0.4, 0.4, 0.05, 30), CREAM, { p: [0.05, 2.9, 6.6], r: [0, 0, Math.PI / 2] }, satin),
-		part(box(0.03, 0.26, 0.04, 0.4), "#5a4668", { p: [0.095, 3.0, 6.6] }, wet),
-		part(box(0.03, 0.04, 0.2, 0.4), CORAL, { p: [0.095, 2.9, 6.69] }, wet),
-		...print(6.6, 1.88, CORAL, [
+		part(ring(0.42, 0.06), BRASS, { p: [0.06, 2.95, 7], r: [0, Math.PI / 2, 0] }, wet),
+		part(cyl(0.4, 0.4, 0.05, 30), CREAM, { p: [0.05, 2.95, 7], r: [0, 0, Math.PI / 2] }, satin),
+		part(box(0.03, 0.26, 0.04, 0.4), "#5a4668", { p: [0.095, 3.05, 7] }, wet),
+		part(box(0.03, 0.04, 0.2, 0.4), CORAL, { p: [0.095, 2.95, 7.09] }, wet),
+		...print(7, 1.98, CORAL, [
 			part(box(0.02, 0.03, 0.34, 0.4), "#7f9cf0", { p: [0, 0.06, 0] }, satin),
 			part(box(0.02, 0.3, 0.03, 0.4), "#ffb079", {}, satin),
 			...[-0.14, 0, 0.14].map((z) => part(ball(0.035, 10), "#ffffff", { p: [0.01, 0.06, z], s: [0.4, 1, 1] }, satin)),
@@ -296,6 +321,7 @@ function Room({ machine }: { machine: MachineState; open: boolean }) {
 
 export const tram: SkyPlace = {
 	palette,
+	near: 1.28,
 	Room,
 	friend: { at: { x: PORTER[0], y: 1.5, z: PORTER[2] }, r: 0.6 },
 };

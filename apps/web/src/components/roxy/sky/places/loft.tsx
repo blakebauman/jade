@@ -14,7 +14,7 @@ import { modelOf } from "../models.ts";
 import { Built, Toy } from "../paint.tsx";
 import { DOOR, type Palette, papered, shell, WALL_H } from "../room.ts";
 import { ball, box, cone, cyl, type Piece, part, ring, type V3 } from "../sculpt.ts";
-import { BRASS, CORAL, LILAC, PEARL, secretShelves } from "./kit.tsx";
+import { BRASS, CORAL, LILAC, longShelves, PEARL, secretShelves } from "./kit.tsx";
 import type { MachineState, SkyPlace } from "./types.ts";
 
 /**
@@ -36,6 +36,8 @@ export const loftPalette: Palette = {
 
 const room = (): Piece[] => [
 	...shell(loftPalette, [], [], { papered: true }),
+	// Up over anything they hang, so it's never in the way of their own things.
+	...longShelves(1, 7.7, [3.42], "#f3bf86", LILAC),
 	...secretShelves("#a99be0", ["#fff1bd", "#c9b8ff", "#ffffff", "#8ff1ff", "#ffb9cf"]),
 ];
 
@@ -206,4 +208,4 @@ function Room({ machine, home }: { machine: MachineState; open: boolean; home: H
 	);
 }
 
-export const loft: SkyPlace = { palette: loftPalette, Room };
+export const loft: SkyPlace = { palette: loftPalette, near: 1.28, Room };

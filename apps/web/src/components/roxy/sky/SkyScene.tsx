@@ -111,6 +111,8 @@ type Pointer = {
 	moved: boolean;
 	role: "grab" | "view";
 	target?: Target | undefined;
+	/** Where it was last frame, for the swing of what's held. */
+	lx?: number;
 	/** What's held is drawn this far from the finger (px), easing to above it. */
 	dx: number;
 	dy: number;
@@ -127,10 +129,17 @@ type Live = {
 	grow: number;
 	squash: number;
 	poked: number;
+	/** How far it swings from the finger, and how fast. */
+	lean: number;
+	leaning: number;
+	/** Let go in the air: it drops. */
+	fall: boolean;
 	/** Seconds since the last footfall. */
 	stride: number;
 	route: { x: number; z: number }[];
 	walking: { current: number };
+	/** Greeting someone. */
+	smiling: boolean;
 	act: { current: Act };
 	sockets: Sockets | null;
 	held: boolean;
@@ -161,10 +170,14 @@ const liveOf = (s: Stage, uid: string): Live => {
 			grow: 0,
 			squash: 1,
 			poked: 1,
+			lean: 0,
+			leaning: 0,
+			fall: false,
 			stride: 0,
 			route: [],
 			walking: { current: 0 },
-			act: { current: { hold: [false, false], sit: false, carried: false, bite: 0 } },
+			smiling: false,
+			act: { current: { hold: [false, false], sit: false, carried: false, bite: 0, mood: "own" } },
 			sockets: null,
 			held: false,
 			seen: false,
@@ -258,7 +271,7 @@ export function SkyScene(props: Props) {
 					<Thrift />
 					{import.meta.env.DEV && <Diagnostics />}
 					<TownLights area={kit.area} rig={GOLDEN} />
-					<Rigging stage={stage} pad={props.pad} />
+					<Rigging stage={stage} pad={props.pad} near={def.near ?? 1} />
 					<def.Room machine={props.machine} open={props.state.open} home={props.home} />
 					{def.finds && <Finds at={def.finds} found={props.found} />}
 					<Door open={props.state.open} palette={def.palette} />
@@ -547,7 +560,7 @@ function where(
 // ── What's drawn ──
 
 /** The camera, eased to where the view wants it. */
-function Rigging({ stage, pad }: { stage: RefObject<Stage>; pad: Props["pad"] }) {
+function Rigging({ stage, pad, near }: { stage: RefObject<Stage>; pad: Props["pad"]; near: number }) {
 	const camera = useThree((s) => s.camera) as PerspectiveCamera;
 	const size = useThree((s) => s.size);
 	const reduced = useMemo(prefersReducedMotion, []);
@@ -556,10 +569,10 @@ function Rigging({ stage, pad }: { stage: RefObject<Stage>; pad: Props["pad"] })
 	useEffect(() => {
 		// An upright phone starts closer, or the room would be a stamp in the middle of it.
 		const tall = size.height / size.width;
-		const zoom = tall > 1.2 ? Math.min(1.75, tall * 0.85) : 1;
+		const zoom = Math.max(near, tall > 1.2 ? Math.min(1.75, tall * 0.85) : 1);
 		const s = stage.current;
 		if (s.want.zoom < zoom) s.want = s.view = hold({ zoom, x: s.want.x, y: s.want.y });
-	}, [size, stage]);
+	}, [size, stage, near]);
 	useFrame((_, dt) => {
 		const s = stage.current;
 		const k = reduced ? 1 : Math.min(1, dt * 12);
@@ -591,6 +604,7 @@ function Person({
 	stage: RefObject<Stage>;
 }) {
 	const l = liveOf(stage.current, actor.uid);
+	l.smiling = !!pose;
 	const pet = actor.who.kind === "pet" ? actor.who.id : null;
 	const shown = useMemo<Look>(() => {
 		// Their own pet keeps its colours and what it wears.
@@ -726,6 +740,8 @@ function Director({
 
 		// ── Fingers ──
 		s.land = null;
+		/** Who has something held out to them, and what they'd do with it. */
+		const offered = new Map<string, string>();
 		for (const p of s.pointers.values()) {
 			if (p.role !== "grab" || !p.moved || !p.target) continue;
 			moving = true;
@@ -734,7 +750,15 @@ function Director({
 			p.dx += (0 - p.dx) * k;
 			p.dy += (lift - p.dy) * k;
 			s.land = where(s, camera, el, p, { kit, state });
+			if (s.land?.kind === "person") offered.set(s.land.uid, s.land.do);
 			const l = liveOf(s, p.target.uid);
+			// It hangs from the finger, so it trails behind and swings back.
+			const speed = raw > 0 ? (p.x - (p.lx ?? p.x)) / Math.max(raw, 0.008) : 0;
+			p.lx = p.x;
+			const pull = Math.max(-0.6, Math.min(0.6, speed * 0.0009));
+			const st = Math.min(dt, 0.033);
+			l.leaning += ((pull - l.lean) * 110 - l.leaning * 9) * st;
+			l.lean = reduced ? 0 : l.lean + l.leaning * st;
 			// In front of where it would land, so nothing hides it.
 			const ray = rayAt(camera, el, p.x + p.dx, p.y + p.dy);
 			const c = s.land?.at ?? { x: 5, y: 1, z: 4 };
@@ -798,7 +822,7 @@ function Director({
 						l.off.subVectors(l.pos, goal);
 						l.k = reduced ? 1 : 0;
 						l.route = [];
-						if (l.key === "held") l.squash = 0;
+						l.fall = l.key === "held";
 					}
 					l.key = key;
 				}
@@ -827,13 +851,28 @@ function Director({
 					if (l.k < 1) {
 						moving = true;
 						l.k = Math.min(1, l.k + dt / 0.26);
+						if (l.k >= 1 && l.fall) {
+							l.fall = false;
+							l.squash = 0;
+							if (!seat && !reduced) fx.current?.burst("land", { x: goal.x, y: 0, z: goal.z });
+						}
 					}
-					const e = 1 - (1 - l.k) ** 3;
+					const e = l.fall ? l.k * l.k : 1 - (1 - l.k) ** 3;
 					l.pos.copy(goal).addScaledVector(l.off, 1 - e);
-					l.pos.y += Math.sin(Math.PI * l.k) * Math.min(0.35, l.off.length() * 0.3);
+					if (!l.fall) l.pos.y += Math.sin(Math.PI * l.k) * Math.min(0.35, l.off.length() * 0.3);
 				}
 				l.act.current.sit = !!seat && !b.lying && !l.route.length && l.k > 0.35;
 			}
+			const gift = offered.get(a.uid);
+			l.act.current.mood = l.held
+				? "surprised"
+				: gift === "eat"
+					? "yum"
+					: gift || l.smiling
+						? "happy"
+						: b.lying && !l.route.length
+							? "sleep"
+							: "own";
 			const walking = l.route.length ? 1 : 0;
 			l.walking.current += (walking - l.walking.current) * Math.min(1, dt * 10);
 			if (l.walking.current > 0.01) moving = true;
@@ -852,6 +891,7 @@ function Director({
 			moving = shape(l, g, dt, reduced) || moving;
 			g.position.copy(l.pos);
 			if (l.poked < 1) g.position.y += Math.sin(Math.PI * l.poked) * 0.18;
+			moving = sway(l, g, camera, a.who.kind === "pet" ? 0.6 : 1.7, dt) || moving;
 			g.visible = l.seen = true;
 			g.updateMatrixWorld();
 			const pet = a.who.kind === "pet";
@@ -912,6 +952,7 @@ function Director({
 				if (l.key !== key) {
 					l.off.subVectors(l.pos, goal);
 					l.k = 0;
+					l.fall = l.key === "held";
 					l.key = key;
 				}
 				s.dropped.delete(th.uid);
@@ -924,14 +965,15 @@ function Director({
 						if ("x" in th.at && !reduced) fx.current?.burst("land", th.at);
 					}
 				}
-				const e = l.k * l.k * (3 - 2 * l.k);
+				const e = l.fall ? l.k * l.k : l.k * l.k * (3 - 2 * l.k);
 				l.pos.copy(goal).addScaledVector(l.off, 1 - e);
-				l.pos.y += Math.sin(Math.PI * l.k) * Math.min(0.4, l.off.length() * 0.25);
+				if (!l.fall) l.pos.y += Math.sin(Math.PI * l.k) * Math.min(0.4, l.off.length() * 0.25);
 			}
 			g.quaternion.copy(spin);
 			moving = shape(l, g, dt, reduced) || moving;
 			g.scale.multiplyScalar(size);
 			g.position.copy(l.pos);
+			moving = sway(l, g, camera, 0.4, dt) || moving;
 			if (l.poked < 1) {
 				g.position.y += Math.abs(Math.sin(Math.PI * 2 * l.poked)) * 0.35 * (1 - l.poked);
 				g.rotateY(l.poked * Math.PI * 2);
@@ -984,6 +1026,26 @@ function Director({
 }
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
+
+const away = new Vector3();
+const tip = new Vector3();
+const swing = new Quaternion();
+/** Hangs it from `top` above its foot, by as much as it's swinging; let go, it straightens up. True while it hasn't. */
+function sway(l: Live, g: Group, camera: PerspectiveCamera, top: number, dt: number) {
+	if (!l.held) {
+		l.leaning = 0;
+		l.lean *= Math.exp(-dt * 16);
+	}
+	if (Math.abs(l.lean) < 0.002) {
+		l.lean = 0;
+		return false;
+	}
+	swing.setFromAxisAngle(camera.getWorldDirection(away), l.lean);
+	g.quaternion.premultiply(swing);
+	g.position.y += top;
+	g.position.sub(tip.set(0, top, 0).applyQuaternion(swing));
+	return true;
+}
 
 /** Growing in, giving a little on landing, and a wobble when poked. True while any of it is going on. */
 function shape(l: Live, g: Group, dt: number, reduced: boolean) {

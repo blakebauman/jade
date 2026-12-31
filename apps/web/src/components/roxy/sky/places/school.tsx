@@ -7,14 +7,30 @@ import { Model } from "../../world/Model.tsx";
 import { useWake } from "../../world/pace.tsx";
 import { Built } from "../paint.tsx";
 import { type Arch, type Palette, plate, shell } from "../room.ts";
-import { ball, bend, box, cone, cut, cyl, group, type Piece, part, ring, round, star, turned, type V3 } from "../sculpt.ts";
+import { ball, bend, box, cut, cyl, group, type Piece, part, ring, round, star, turned, type V3 } from "../sculpt.ts";
 import { Floor } from "./Floor.tsx";
-import { Bot, BRASS, BUTTER, CORAL, CREAM, Holo, LILAC, MINT, PEARL, plant, print, rug, secretShelves, stool, wallShelf } from "./kit.tsx";
+import {
+	Bot,
+	BRASS,
+	BUTTER,
+	CORAL,
+	CREAM,
+	Holo,
+	LILAC,
+	longShelves,
+	lowUnit,
+	MINT,
+	PEARL,
+	print,
+	rug,
+	secretShelves,
+	stool,
+} from "./kit.tsx";
 import type { MachineState, SkyPlace } from "./types.ts";
 
 /** The star school: desks under a hanging solar system, a big glowing board, and a lab that makes planets. */
 
-const { wet, vinyl, satin, matte } = FINISH;
+const { wet, vinyl, satin } = FINISH;
 const palette: Palette = {
 	wall: "#e9f1ff",
 	side: "#dfe9fb",
@@ -81,45 +97,8 @@ function room(): Piece[] {
 		...rug(2.8, 4.85, 1.3, "#b7cdf9", "#cfdefc"),
 		...rug(6.8, 4.85, 1.3, "#ffd9b8", "#ffe8d3"),
 	);
-	// ── A low bookcase along the left wall ──
-	const books = [CORAL, "#7f9cf0", BUTTER, "#7ccf9d", LILAC, "#ffb079"];
-	out.push(
-		part(box(0.6, 0.08, 2.3, 0.4), CREAM, { p: [0.36, 0.96, 1.6] }, wet),
-		part(box(0.56, 0.92, 2.2, 0.08), SKY_BLUE, { p: [0.32, 0.46, 1.6] }, vinyl),
-		part(box(0.06, 0.66, 1.98, 0.2), "#5e74b8", { p: [0.585, 0.5, 1.6] }, matte),
-	);
-	for (let i = 0; i < 12; i++) {
-		const h = 0.46 - (i % 3) * 0.05;
-		out.push(part(box(0.1, h, 0.11, 0.2), books[i % books.length]!, { p: [0.62, 0.2 + h / 2, 0.76 + i * 0.152] }, satin));
-	}
-	out.push(...wallShelf(SKY_BLUE, "#fff8e6"), ...plant([8.05, 2.695, 0.36], CORAL));
-	// A model rocket on top of the shelf.
-	out.push(
-		...group(
-			[
-				part(
-					turned(
-						[
-							[0, 0.62],
-							[0.05, 0.56],
-							[0.12, 0.36],
-							[0.13, 0.2],
-							[0.09, 0.06],
-							[0, 0.06],
-						],
-						24,
-					),
-					PEARL,
-					{},
-					wet,
-				),
-				part(cone(0.075, 0.17, 20), CORAL, { p: [0, 0.57, 0] }, wet),
-				part(ball(0.05, 12), "#8ff1ff", { p: [0, 0.34, 0.1], s: [1, 1, 0.5] }, wet, "glow"),
-				...round(3, (a) => part(box(0.03, 0.2, 0.14, 0.4), CORAL, { p: [Math.sin(a) * 0.14, 0.1, Math.cos(a) * 0.14], r: [0, a, 0] }, wet)),
-			],
-			{ p: [9.2, 2.69, 0.36] },
-		),
-	);
+	// ── A low bookcase along the left wall, and the lab's shelves ──
+	out.push(...lowUnit(0.45, 2.75, 1, SKY_BLUE, CREAM, BUTTER), ...longShelves(7.45, 9.75, [1.95, 2.85], SKY_BLUE, BUTTER));
 	// ── The solar system overhead ──
 	out.push(
 		...planet([2.1, 3.62, 2.9], 0.24, "#ffb079", "#ffe3a8"),
@@ -336,6 +315,7 @@ function Room({ machine }: { machine: MachineState; open: boolean }) {
 
 export const school: SkyPlace = {
 	palette,
+	near: 1.28,
 	Room,
 	spots: [{ id: "board", at: { x: 4.5, y: 2.6, z: 0.2 }, r: 1.1 }],
 	friend: { at: { x: TEACHER[0], y: 1.2, z: TEACHER[2] }, r: 0.65 },
@@ -343,7 +323,7 @@ export const school: SkyPlace = {
 		"school-pencil": { x: 4.8, y: 0, z: 5.9 },
 		"school-star": { x: 7.15, y: 3.05, z: 0.1, turn: 0 },
 		"school-apple": { x: 5.5, y: 0.9, z: 1.7 },
-		"school-book": { x: 1.05, y: 0, z: 2.75 },
+		"school-book": { x: 1.2, y: 0, z: 2.75 },
 		"school-globe": { x: 0.38, y: 1, z: 0.85 },
 	},
 };

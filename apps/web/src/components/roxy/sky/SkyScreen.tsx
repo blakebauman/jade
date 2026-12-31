@@ -104,7 +104,7 @@ export function SkyScreen({ childId, place, data }: { childId: string; place: Sk
 	const kit = useMemo(() => (place === "loft" ? loftKit(home) : PLACE_KIT[place]), [place, home]);
 	// Furniture may have moved since they were last here.
 	useEffect(() => {
-		if (place === "loft") set(settle(now(), place, kit));
+		set(settle(now(), place, kit));
 	}, [place, kit, set, now]);
 	const looks = useMemo<ReadonlyMap<string, Look>>(() => new Map(data.looks.map((l) => [l.id, l.look])), [data.looks]);
 	const [noScene, setNoScene] = useState(false);
