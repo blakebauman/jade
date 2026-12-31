@@ -5,13 +5,14 @@ import { Kit, PART, type Paint, ring, round } from "./kit.ts";
 export const LOOKS = { full: 5, light: 3 };
 const W = PART.windows;
 const G = PART.glow;
+const C = PART.clad;
 
 /**
  * Every home, shop and works, drawn from the kit. One tile is 1 wide. `far` is the cheap one for the distance: the
  * same outline with the small things left off.
  */
 export function building(zone: ZoneId, level: number, look: number, far: boolean) {
-	const k = new Kit();
+	const k = new Kit(true);
 	const bend = far ? 1 : 3;
 	const pick = <T>(...list: T[]) => list[look % list.length]!;
 	const lot = (paint: Paint) => k.rise(round(0.94, 0.94, 0.08, far ? 0 : 1), 0, 0, 0, 0.03, { paint });
@@ -233,7 +234,7 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			k.box(0.86, 0.045, 0.1, 0, 0.2, 0.22, { paint: sign, part: G });
 			k.plate(0.34, 0.26, pick(0.2, -0.2, 0), h + 0.05, 0.14, sign, G, { turn: 0.1 });
 			if (!far) {
-				k.box(0.14, 0.07, 0.12, pick(0.26, -0.26, 0.28), h, -0.22, { paint: "titanium" });
+				k.fan(pick(0.26, -0.26, 0.28), -0.22, h, 0.12).parapet(round(0.84 * 0.92, 0.6 * 0.92, 0.02, 0), 0, -0.1, h, "pearl", 0.025, 0.02);
 				for (const x of [-0.3, 0, 0.3]) k.box(0.02, 0.2, 0.02, x, 0.03, 0.27, { paint: "pearl" });
 				k.bush(0.06, -0.38, 0.38, 0.03).bush(0.06, 0.38, 0.38, 0.03, "fern");
 			}
@@ -255,7 +256,7 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			k.plate(0.17, 0.72, pick(-0.36, 0.36, -0.36), 0.42, 0.2, sign, G, { turn: pick(-0.5, 0.5, -0.5) });
 			k.band(s, 0, -0.06, 0.38, 0.03, sign, G, 1.03);
 			if (!far) {
-				k.box(0.6, 0.02, 0.2, 0, 0.2, 0.33, { paint: "pearl" }).box(0.12, 0.09, 0.1, 0.3, 0.4, -0.2, { paint: "titanium" });
+				k.box(0.6, 0.02, 0.2, 0, 0.2, 0.33, { paint: "pearl" }).fan(0.33, -0.22, 0.4, 0.1);
 				k.bush(0.07, 0.37, 0.36, 0.03).bush(0.07, -0.37, 0.38, 0.03, "moss");
 			}
 			return;
@@ -365,12 +366,30 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 		const shell: Paint = pick("slate", "mist", "titanium");
 		lot("slate");
 		const tank = (x: number, z: number, r: number, h: number, paint: Paint = "mist") => {
-			k.rise(ring(r, far ? 6 : 12), x, z, 0.03, h, { paint, top: null }, { soft: true });
+			k.rise(ring(r, far ? 6 : 12), x, z, 0.03, h, { paint, part: C, top: null }, { soft: true });
 			k.dome(r, x, z, h, { paint }, far ? 6 : 12, far ? 1 : 2, 0.45);
 			if (!far) k.hoop(r * 1.04, 0.02, x, z, h * 0.6, "lime", G, 12);
 		};
 		const stack = (x: number, z: number, h: number) => {
-			k.rise(ring(0.075, far ? 5 : 9), x, z, 0.03, h, { paint: "graphite", top: "graphite" }, { grow: 0.68, soft: true });
+			// Dark at the bottom, painted in bands near the top so nothing flies into it.
+			const [n, r] = [far ? 5 : 10, (t: number) => 0.075 * (1 - 0.32 * t)];
+			const cuts = [0, 0.56, 0.68, 0.8, 1];
+			for (let i = 0; i < 4; i++) {
+				const [a, b] = [cuts[i]!, cuts[i + 1]!];
+				const paint: Paint = i === 0 ? "titanium" : i % 2 ? "pearl" : "copper";
+				const part = i === 0 ? C : PART.solid;
+				k.rise(
+					ring(r(a), n),
+					x,
+					z,
+					0.03 + (h - 0.03) * a,
+					0.03 + (h - 0.03) * b,
+					{ paint, part, top: null },
+					{ grow: r(b) / r(a), soft: true },
+				);
+			}
+			if (far) k.rise(ring(0.051, n), x, z, h - 0.01, h, { paint: "graphite" });
+			else k.mouth(0.053, x, z, h, 0.07, n, "graphite").rise(ring(0.1, 8), x, z, 0.03, 0.09, { paint: "slate" });
 			k.hoop(0.063, 0.03, x, z, h - 0.06, "lime", G, far ? 5 : 9);
 		};
 		const saw = (w: number, d: number, x: number, z: number, y: number, n: number) => {
@@ -388,7 +407,7 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			}
 		};
 		if (level === 1) {
-			k.rise(round(0.62, 0.46, 0.03, 0), pick(-0.1, 0.1, 0), -0.14, 0.03, 0.26, { paint: shell, top: "graphite" });
+			k.rise(round(0.62, 0.46, 0.03, 0), pick(-0.1, 0.1, 0), -0.14, 0.03, 0.26, { paint: shell, part: C, top: "graphite" });
 			saw(0.62, 0.46, pick(-0.1, 0.1, 0), -0.14, 0.26, 3);
 			tank(pick(0.3, -0.32, 0.3), 0.26, 0.12, 0.22);
 			if (!far)
@@ -398,7 +417,7 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			return;
 		}
 		if (level === 2) {
-			k.rise(round(0.86, 0.44, 0.03, 0), 0, -0.2, 0.03, 0.34, { paint: shell, top: "graphite" });
+			k.rise(round(0.86, 0.44, 0.03, 0), 0, -0.2, 0.03, 0.34, { paint: shell, part: C, top: "graphite" });
 			saw(0.86, 0.44, 0, -0.2, 0.34, 4);
 			tank(-0.28, 0.24, 0.15, 0.36);
 			tank(0.04, 0.26, 0.12, 0.28, "titanium");
@@ -408,7 +427,7 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			return;
 		}
 		if (level === 3) {
-			k.rise(round(0.56, 0.86, 0.04, 0), -0.17, 0, 0.03, 0.5, { paint: shell, part: PART.solid, top: "graphite" });
+			k.rise(round(0.56, 0.86, 0.04, 0), -0.17, 0, 0.03, 0.5, { paint: shell, part: C, top: "graphite" });
 			k.rise(round(0.4, 0.4, 0.03, 0), -0.17, pick(-0.2, 0.2, 0), 0.5, 0.78, { paint: "graphite", part: W, top: "slate" });
 			stack(0.25, -0.3, 1.35);
 			stack(0.38, -0.1, 1.15);
@@ -418,7 +437,11 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 				k.box(0.03, 0.5, 0.6, 0.12, 0.1, 0, { paint: "copper" })
 					.box(0.02, 0.03, 0.8, 0.115, 0.4, 0, { paint: "lime", part: G })
 					.box(0.16, 0.1, 0.16, -0.3, 0.5, 0.26, { paint: "titanium" });
-				k.hoop(0.12, 0.03, -0.12, 0.27, 0.5, "graphite", PART.solid, 10);
+				k.parapet(round(0.56, 0.86, 0.04, 0), -0.17, 0, 0.5, "slate");
+				k.fan(-0.08, 0.3, 0.5).fan(-0.3, pick(0.1, -0.34, -0.3), 0.5, 0.11);
+				k.box(0.05, 0.05, 0.24, 0.03, 0.51, -0.28, { paint: "mist" });
+				k.parapet(round(0.4, 0.4, 0.03, 0), -0.17, pick(-0.2, 0.2, 0), 0.78, "titanium", 0.025, 0.02);
+				k.fan(-0.2, pick(-0.2, 0.2, 0), 0.78, 0.12);
 			}
 			return;
 		}
@@ -427,13 +450,24 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			for (const x of [-0.27, 0.05]) {
 				// Cooling drums, pinched at the waist.
 				k.rise(ring(0.19, far ? 7 : 14), x, -0.15, 0.62, 0.98, { paint: "pearl", top: null }, { grow: 0.72, soft: true });
-				k.rise(ring(0.137, far ? 7 : 14), x, -0.15, 0.98, 1.24, { paint: "pearl", top: "graphite" }, { grow: 1.22, soft: true });
+				k.rise(
+					ring(0.137, far ? 7 : 14),
+					x,
+					-0.15,
+					0.98,
+					1.24,
+					{ paint: "pearl", top: far ? "graphite" : null },
+					{ grow: 1.22, soft: true },
+				);
+				if (!far) k.mouth(0.167, x, -0.15, 1.245, 0.2, 14, "pearl");
 				k.hoop(0.172, 0.028, x, -0.15, 1.22, "lime", G, far ? 7 : 14);
 			}
 			stack(0.35, -0.2, 1.75);
 			tank(-0.3, 0.3, 0.13, 0.4, "titanium");
 			tank(0, 0.31, 0.13, 0.4, "titanium");
 			if (far) return;
+			k.parapet(round(0.9, 0.56, 0.05, 1), 0, -0.15, 0.62, "titanium");
+			k.fan(0.22, 0.02, 0.62, 0.11).box(0.5, 0.04, 0.05, -0.12, 0.63, 0.06, { paint: "mist" });
 			for (const x of [0.2, 0.42]) k.box(0.03, 0.8, 0.03, x, 0.03, 0.34, { paint: "lime" });
 			k.box(0.3, 0.05, 0.06, 0.31, 0.8, 0.34, { paint: "lime" })
 				.box(0.08, 0.12, 0.08, 0.3, 0.56, 0.34, { paint: "copper" })
@@ -461,9 +495,8 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			] as const) {
 				k.rise(round(w, d, 0.05, far ? 0 : 1), 0, -0.02, lo, hi, { paint: lo > 1 ? "graphite" : "mist", part: W, top: "slate" });
 				k.band(round(w, d, 0.05, far ? 0 : 1), 0, -0.02, hi - 0.05, 0.035, "lime", G, 1.02);
-				if (!far)
-					for (const x of [-0.3, -0.1, 0.1, 0.3])
-						if (Math.abs(x) < w / 2 - 0.08) k.box(0.09, 0.07, 0.09, x, hi, d / 2 - 0.09, { paint: "titanium" });
+				if (!far) k.parapet(round(w, d, 0.05, 1), 0, -0.02, hi, "titanium", 0.03, 0.025);
+				if (!far) for (const x of [-0.3, -0.1, 0.1, 0.3]) if (Math.abs(x) < w / 2 - 0.08) k.fan(x, d / 2 - 0.09, hi, 0.09);
 			}
 			stack(0.12, -0.05, 2.25);
 			stack(-0.12, -0.05, 2.0);
@@ -479,7 +512,10 @@ export function building(zone: ZoneId, level: number, look: number, far: boolean
 			k.rise(s, 0, 0, y, y + h / n - 0.13, { paint: i % 2 ? "mist" : "pearl", part: W, top: "graphite" }, { bottom: true });
 			if (far) continue;
 			k.band(s, 0, 0, y + h / n - 0.17, 0.03, "graphite", PART.solid, 1.03);
-			k.box(0.1, 0.08, 0.1, i % 2 ? 0.1 : 0.32, y + h / n - 0.13, i % 2 ? 0.32 : 0.1, { paint: "titanium" });
+			const top = y + h / n - 0.13;
+			k.parapet(s, 0, 0, top, "titanium", 0.028, 0.025);
+			k.fan(i % 2 ? 0.1 : 0.32, i % 2 ? 0.32 : 0.1, top, 0.11).fan(i % 2 ? -0.12 : -0.33, i % 2 ? -0.33 : -0.1, top, 0.1);
+			k.box(i % 2 ? 0.2 : 0.045, 0.04, i % 2 ? 0.045 : 0.2, i % 2 ? -0.1 : 0.32, top, i % 2 ? 0.34 : -0.12, { paint: "mist" });
 		}
 		k.dome(0.26, 0, 0, h + 0.03, { paint: "teal", part: PART.glass }, far ? 6 : 12, 3, 0.8);
 		if (!far)

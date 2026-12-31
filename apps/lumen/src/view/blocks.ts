@@ -50,7 +50,7 @@ export function joined(c: Grown, pack: Int32Array, was: Int32Array) {
 
 /** A great building on four plots: two tiles wide, with a shape that can be picked out from across the bay. */
 export function block(zone: ZoneId, look: number, far: boolean) {
-	const k = new Kit();
+	const k = new Kit(true);
 	const bend = far ? 1 : 4;
 	const sides = far ? 10 : 24;
 	const lot = (paint: Paint) => k.rise(round(1.92, 1.92, 0.16, far ? 0 : 2), 0, 0, 0, 0.04, { paint });
@@ -282,6 +282,13 @@ export function block(zone: ZoneId, look: number, far: boolean) {
 			for (const x of [-0.5, 0.5])
 				k.rise(ring(0.17, far ? 7 : 14), x, -0.42, 3.64, 4.5, { paint: "pearl", top: "lime", topPart: G }, { grow: 0.8, soft: true });
 			k.rise(round(0.7, 0.5, 0.08, 1), 0, 0.3, 3.64, 4.05, { paint: "graphite", part: W, top: "slate" });
+			if (!far) {
+				k.parapet(round(0.7, 0.5, 0.08, 1), 0, 0.3, 4.05, "titanium")
+					.fan(-0.18, 0.3, 4.05, 0.17)
+					.fan(0.1, 0.36, 4.05, 0.15);
+				for (const x of [-0.66, 0.66]) k.fan(x, 0.32, 3.64, 0.16).fan(x, 0.08, 3.64, 0.16);
+				k.box(0.05, 0.07, 0.6, 0, 3.66, -0.32, { paint: "mist" }).box(0.9, 0.05, 0.06, 0, 3.66, -0.66, { paint: "copper" });
+			}
 			return;
 		}
 		// Four towers and a gantry: where the city's hover cars are put together.
@@ -295,6 +302,11 @@ export function block(zone: ZoneId, look: number, far: boolean) {
 			k.rise(s, x, z, 0.04, h, { paint: x * z > 0 ? "mist" : "titanium", part: W, top: "graphite" });
 			for (const y of [0.3, 0.62, 0.94]) k.band(s, x, z, h * y, 0.04, "lime", G, 1.02);
 			k.rise(round(0.44, 0.44, 0.08, 1), x, z, h, h + 0.26, { paint: "graphite", part: W, top: "slate" });
+			if (!far)
+				k.parapet(s, x, z, h, "titanium")
+					.fan(x - 0.06, z, h + 0.26, 0.16)
+					.fan(x - 0.29, z + 0.06, h, 0.1)
+					.fan(x - 0.29, z - 0.1, h, 0.1);
 			if (!far) k.rise(ring(0.07, 8), x + 0.2, z + 0.2, h, h + 0.5, { paint: "pearl", top: "lime", topPart: G });
 		}
 		for (const y of [1.1, 1.9]) {
