@@ -20,6 +20,19 @@ async function findThings(page: Page, h: Record<string, string>, childId: string
 	for (const findId of findIds) await page.request.post(`/api/children/${childId}/roxy/find`, { headers: h, data: { findId } });
 }
 
+/**
+ * Hold the page's date still, and nothing else. `page.clock` also swaps requestAnimationFrame for timers, which don't
+ * wait for the last frame to be drawn: without a GPU the studio's drawing piles up until a tap can't get through.
+ */
+async function fixDate(page: Page, at: string) {
+	await page.addInitScript((now) => {
+		window.Date = new Proxy(Date, {
+			construct: (real, args) => Reflect.construct(real, args.length ? args : [now]),
+			get: (real, key) => (key === "now" ? () => now : Reflect.get(real, key)),
+		});
+	}, new Date(at).getTime());
+}
+
 /** The panel beside the scene, opened if it isn't already. */
 async function showPanel(page: Page) {
 	const show = page.getByRole("button", { name: /^Show / });
@@ -121,9 +134,9 @@ test("locked items cost tickets, stars too once a parent links them, and an exac
 	await expect(page.getByText("Someone already made this exact look! Change one thing to make it yours.")).toBeVisible();
 });
 
-test("a holiday's collection shows in its week, and a parent can turn it off", async ({ page }) => {
-	await page.clock.setFixedTime(new Date("2026-11-05T12:00:00"));
-	const { h, ids } = await setup(page);
+test("a holiday's collection shows in its week, with a free gift", async ({ page }) => {
+	await fixDate(page, "2026-11-05T12:00:00");
+	const { ids } = await setup(page);
 	await page.goto(`/play/${ids[0]}/games/roxy`);
 	await expect(page.getByRole("tab", { name: "Diwali" })).toHaveAttribute("aria-selected", "true");
 	await expect(page.getByRole("heading", { name: "Diwali" })).toBeVisible();
@@ -135,9 +148,14 @@ test("a holiday's collection shows in its week, and a parent can turn it off", a
 	await expect(page.getByText(/for \d+ stars/)).toHaveCount(0);
 	await page.getByRole("button", { name: "Open it" }).click();
 	await expect(page.getByText("Couldn’t open the gift. Check the date on this device.")).toBeVisible();
+});
 
+// Its own test, since opening the studio takes most of a test's time on a machine without a GPU.
+test("a parent can turn a holiday off", async ({ page }) => {
+	await fixDate(page, "2026-11-05T12:00:00");
+	const { h, ids } = await setup(page);
 	expect((await page.request.put("/api/parent", { headers: h, data: { roxyHolidaysOff: ["diwali"] } })).ok()).toBe(true);
-	await page.reload();
+	await page.goto(`/play/${ids[0]}/games/roxy`);
 	await page.getByRole("tab", { name: "Clothes" }).click();
 	await expect(page.getByRole("tab", { name: "Diwali" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: /^Lehenga/ })).toHaveCount(0);
